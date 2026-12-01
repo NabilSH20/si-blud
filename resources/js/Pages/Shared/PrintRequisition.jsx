@@ -33,34 +33,33 @@ export default function PrintRequisition({ requisition }) {
     const details = requisition.requisition_details || requisition.requisitionDetails || [];
     const verifikatorPerencanaan = requisition.verified_by_perencanaan || requisition.verifiedByPerencanaan;
 
-    const unitName = requisition.unit?.name || 'Instalasi Laboratorium';
-    const divisionName = requisition.division?.name || 'Bidang Penunjang Medik & Diklit';
-    const isLab = unitName.toLowerCase().includes('lab') || divisionName.toLowerCase().includes('lab');
+    const unitName = requisition.unit?.name || 'Unit Kerja';
+    const divisionName = requisition.division?.name || 'Bidang Terkait';
 
-    // Smart default signatories from official document
+    // Default neutral signatory placeholders when DB fields are not provided
     const [signerUnitName, setSignerUnitName] = useState(
-        requisition.user?.name || (isLab ? 'dr. RICCA FITRIA, SpPK' : 'Kepala Unit Kerja')
+        requisition.user?.name || 'Kepala Unit Kerja'
     );
     const [signerUnitNip, setSignerUnitNip] = useState(
-        requisition.user?.nip || (isLab ? '19830712 200903 2007' : '....................................')
+        requisition.user?.nip || '....................................'
     );
     const [signerUnitTitle, setSignerUnitTitle] = useState(
-        requisition.unit?.name ? `Ka. ${requisition.unit.name}` : 'Ka. Instalasi Laboratorium'
+        requisition.unit?.name ? `Ka. ${requisition.unit.name}` : 'Kepala Unit Kerja'
     );
 
-    const [signerBidangName, setSignerBidangName] = useState(
-        divisionName.includes('Penunjang') || isLab ? 'ARIEF RAKHMAN, SE.MM.Ak' : 'Kepala Bidang'
-    );
-    const [signerBidangNip, setSignerBidangNip] = useState(
-        divisionName.includes('Penunjang') || isLab ? '19780821 200903 1 002' : '....................................'
-    );
+    const [signerBidangName, setSignerBidangName] = useState('Kepala Bidang');
+    const [signerBidangNip, setSignerBidangNip] = useState('....................................');
     const [signerBidangTitle, setSignerBidangTitle] = useState(
-        requisition.division?.name ? `Ka. ${requisition.division.name}` : 'Ka. Bidang Penunjang Medik dan Diklit'
+        requisition.division?.name ? `Ka. ${requisition.division.name}` : 'Kepala Bidang'
     );
 
-    const [signerWadirName, setSignerWadirName] = useState('dr. ELITA SARI');
-    const [signerWadirRank, setSignerWadirRank] = useState('Pembina TK I');
-    const [signerWadirNip, setSignerWadirNip] = useState('19721017 200801 2 010');
+    const [signerWadirName, setSignerWadirName] = useState(
+        system_settings.wadir_medik_name || 'Wakil Direktur Medik dan Keperawatan'
+    );
+    const [signerWadirRank, setSignerWadirRank] = useState('');
+    const [signerWadirNip, setSignerWadirNip] = useState(
+        system_settings.wadir_medik_nip || '....................................'
+    );
     const [signerWadirTitle, setSignerWadirTitle] = useState('Wakil Direktur Medik dan Keperawatan');
 
     const grandTotal = details.reduce((acc, item) => {
@@ -84,7 +83,7 @@ export default function PrintRequisition({ requisition }) {
         return acc + qty * price;
     }, 0);
 
-    const activeYear = requisition.budget_year || requisition.fiscal_year || 2026;
+    const activeYear = requisition.budget_year || requisition.fiscal_year || new Date().getFullYear();
     const programText = requisition.program || 'Program Peningkatan Pelayanan Kesehatan Pada BLUD';
     const kegiatanText = requisition.kegiatan || '1. Pelayanan Kesehatan';
     const subKegiatanText = requisition.sub_kegiatan || `PELAYANAN ${unitName.toUpperCase()} ${activeYear}`;
@@ -610,7 +609,7 @@ export default function PrintRequisition({ requisition }) {
                             {/* Kanan: Kepala Instalasi / Pengusul */}
                             <div className="flex flex-col justify-between h-40 text-right sm:text-left">
                                 <div>
-                                    <p className="font-medium">Pekanbaru, {formatTanggal(requisition.submission_date || new Date())}</p>
+                                    <p className="font-medium">{system_settings.city_name || 'Pekanbaru'}, {formatTanggal(requisition.submission_date || new Date())}</p>
                                     <p className="font-bold">{signerUnitTitle}</p>
                                     <p className="font-medium">RS Jiwa Tampan Prov. Riau</p>
                                 </div>
@@ -857,7 +856,7 @@ export default function PrintRequisition({ requisition }) {
                         {/* 1. Pemohon Unit Kerja */}
                         <div className="flex flex-col justify-between h-40">
                             <div>
-                                <p className="font-medium">Pekanbaru, {formatTanggal(requisition.submission_date || new Date())}</p>
+                                <p className="font-medium">{system_settings.city_name || 'Pekanbaru'}, {formatTanggal(requisition.submission_date || new Date())}</p>
                                 <p className="font-bold mt-0.5">{signerUnitTitle}</p>
                             </div>
                             <div>
@@ -871,7 +870,7 @@ export default function PrintRequisition({ requisition }) {
                             <div>
                                 <p className="font-medium">
                                     {requisition.verified_perencanaan_at
-                                        ? `Pekanbaru, ${formatTanggal(requisition.verified_perencanaan_at)}`
+                                        ? `${system_settings.city_name || 'Pekanbaru'}, ${formatTanggal(requisition.verified_perencanaan_at)}`
                                         : 'Diverifikasi Oleh,'}
                                 </p>
                                 <p className="font-bold mt-0.5">Bagian Perencanaan RSJ Tampan</p>

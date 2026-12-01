@@ -14,7 +14,7 @@ export default function PrintRincianBelanja({
     shift,
     expense_items = [],
     accounts_with_proposed = [],
-    selected_year = 2026,
+    selected_year = new Date().getFullYear(),
 }) {
     const { system_settings = {} } = usePage().props;
 
@@ -25,7 +25,7 @@ export default function PrintRincianBelanja({
     // 1. Process active approved items for print
     const withActive = (accounts_with_proposed || []).map((acc) => {
         const rawItems = acc?.proposed_items || [];
-        const activeItems = rawItems.filter((it) => it && (it.status === 'Disetujui' || it.status === 'Disetujui_Selesai' || !it.status));
+        const activeItems = rawItems.filter((it) => it && (it.status === 'Disetujui' || !it.status));
         const directNominal = activeItems.reduce((s, it) => s + Number(it?.resolved_subtotal || it?.subtotal || 0), 0);
         const directCount = activeItems.length;
 
@@ -376,18 +376,18 @@ export default function PrintRincianBelanja({
                         <div>
                             <p className="font-medium">Wakil Direktur Medik dan Keperawatan</p>
                             <div className="h-20" />
-                            <p className="font-bold underline">dr. Elita Sari</p>
-                            <p className="text-[11px] text-slate-600">NIP. 19721017 200801 2 010</p>
+                            <p className="font-bold underline">{system_settings.wadir_medik_name || '( .................................... )'}</p>
+                            <p className="text-[11px] text-slate-600">NIP. {system_settings.wadir_medik_nip || '........................................'}</p>
                         </div>
 
                         {/* Wadir Umum & Keuangan */}
                         <div>
-                            <p className="text-[11px] text-slate-600">Pekanbaru, {shift?.period_month || 'Tahun Anggaran ' + selected_year}</p>
+                            <p className="text-[11px] text-slate-600">{system_settings.city_name || 'Pekanbaru'}, {shift?.period_month || 'Tahun Anggaran ' + selected_year}</p>
                             <p className="font-medium">Mengetahui</p>
                             <p className="font-medium">Wakil Direktur Umum dan Keuangan</p>
                             <div className="h-16" />
-                            <p className="font-bold underline">Ns. Widodo, S.Kep.SH</p>
-                            <p className="text-[11px] text-slate-600">NIP. 19741003 199312 1 001</p>
+                            <p className="font-bold underline">{system_settings.wadir_keuangan_name || '( .................................... )'}</p>
+                            <p className="text-[11px] text-slate-600">NIP. {system_settings.wadir_keuangan_nip || '........................................'}</p>
                         </div>
 
                         {/* Direktur Selaku Pimpinan BLUD */}
@@ -395,8 +395,8 @@ export default function PrintRincianBelanja({
                             <p className="font-medium">Disetujui</p>
                             <p className="font-medium">Direktur Selaku Pimpinan BLUD RS Jiwa Tampan</p>
                             <div className="h-20" />
-                            <p className="font-bold underline">{system_settings.director_name || 'dr. Prima Wulandari, M.K.M'}</p>
-                            <p className="text-[11px] text-slate-600">NIP. {system_settings.director_nip || '19810606 201001 2 041'}</p>
+                            <p className="font-bold underline">{system_settings.director_name || '( .................................... )'}</p>
+                            <p className="text-[11px] text-slate-600">NIP. {system_settings.director_nip || '........................................'}</p>
                         </div>
 
                         {/* Kepala Bagian Perencanaan */}
@@ -404,8 +404,8 @@ export default function PrintRincianBelanja({
                             <p className="font-medium">Diperiksa Oleh :</p>
                             <p className="font-medium">Kepala Bagian Perencanaan</p>
                             <div className="h-20" />
-                            <p className="font-bold underline">{system_settings.planning_head_name || 'Hawari Dinal, S.Sos.M.Si'}</p>
-                            <p className="text-[11px] text-slate-600">NIP. {system_settings.planning_head_nip || '19700211 199703 1 005'}</p>
+                            <p className="font-bold underline">{system_settings.planning_head_name || '( .................................... )'}</p>
+                            <p className="text-[11px] text-slate-600">NIP. {system_settings.planning_head_nip || '........................................'}</p>
                         </div>
                     </div>
                 </div>

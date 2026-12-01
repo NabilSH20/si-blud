@@ -18,7 +18,7 @@ const formatSisaAnggaran = (value) => {
 };
 
 export default function PrintRevenueMonthlyMatrix({
-    selected_year = 2027,
+    selected_year = new Date().getFullYear(),
     matrix = {},
     category_totals = {},
     grand_total = {},
@@ -210,7 +210,7 @@ export default function PrintRevenueMonthlyMatrix({
                     </p>
                 </div>
                 <div>
-                    <p className="text-slate-500 text-[10px]">Pekanbaru, {printed_at || new Date().toLocaleDateString('id-ID')}</p>
+                    <p className="text-slate-500 text-[10px]">{system_settings.city_name || 'Pekanbaru'}, {printed_at || new Date().toLocaleDateString('id-ID')}</p>
                     <p className="font-bold uppercase mt-0.5">Bendahara Penerimaan BLUD</p>
                     <div className="h-20" />
                     <p className="font-bold underline uppercase">

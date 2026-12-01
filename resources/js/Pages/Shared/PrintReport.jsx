@@ -153,7 +153,7 @@ export default function PrintReport({ budgets = [], summary = {}, active_year })
             {/* Footer / Tanda Tangan PPK di sisi kanan */}
             <div className="mt-12 flex justify-end text-sm">
                 <div className="w-80 text-center">
-                    <p className="font-medium">Pekanbaru, {currentDate}</p>
+                    <p className="font-medium">{system_settings.city_name || 'Pekanbaru'}, {currentDate}</p>
                     <p className="font-bold mt-1">Direktur Keuangan /</p>
                     <p className="font-bold">Pejabat Penatausahaan Keuangan (PPK)</p>
 

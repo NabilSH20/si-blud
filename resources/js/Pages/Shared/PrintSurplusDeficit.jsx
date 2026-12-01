@@ -10,7 +10,7 @@ const formatRupiah = (value) =>
     }).format(Number(value || 0));
 
 export default function PrintSurplusDeficit({
-    period_year = 2026,
+    period_year = new Date().getFullYear(),
     summary = {},
     revenue_sources = [],
     expense_categories = [],
@@ -214,16 +214,16 @@ export default function PrintSurplusDeficit({
                     <p>Mengetahui,</p>
                     <p className="font-bold">Direktur RSJ Tampan</p>
                     <div className="h-20" />
-                    <p className="font-black underline uppercase">{system_settings.director_name || 'dr. Zulkifli, Sp.KJ'}</p>
-                    <p>NIP. {system_settings.director_nip || '19740512 200212 1 004'}</p>
+                    <p className="font-black underline uppercase">{system_settings.director_name || '( .................................... )'}</p>
+                    <p>NIP. {system_settings.director_nip || '........................................'}</p>
                 </div>
 
                 <div className="text-center w-64">
-                    <p>Pekanbaru, {printed_at || new Date().toLocaleDateString('id-ID')}</p>
+                    <p>{system_settings.city_name || 'Pekanbaru'}, {printed_at || new Date().toLocaleDateString('id-ID')}</p>
                     <p className="font-bold">Pejabat Penatausahaan Keuangan (PPK)</p>
                     <div className="h-20" />
-                    <p className="font-black underline uppercase">{system_settings.treasurer_name || 'H. Ahmad Fauzi, SE, M.Ak'}</p>
-                    <p>NIP. {system_settings.treasurer_nip || '19800315 200604 1 009'}</p>
+                    <p className="font-black underline uppercase">{system_settings.treasurer_name || '( .................................... )'}</p>
+                    <p>NIP. {system_settings.treasurer_nip || '........................................'}</p>
                 </div>
             </div>
         </div>

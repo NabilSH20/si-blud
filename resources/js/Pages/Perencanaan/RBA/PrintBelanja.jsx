@@ -18,7 +18,7 @@ export default function PrintBelanja({ shift, items = [] }) {
 
     return (
         <>
-            <Head title={`Cetak - RBA Belanja ${shift?.shift_name || ''} T.A. ${shift?.year || 2026}`} />
+            <Head title={`Cetak - RBA Belanja ${shift?.shift_name || ''} T.A. ${shift?.year || new Date().getFullYear()}`} />
 
             <div className="min-h-screen bg-white text-slate-900 font-sans p-6 print:p-0">
                 {/* Print Controls (Hidden on paper print) */}
@@ -69,7 +69,7 @@ export default function PrintBelanja({ shift, items = [] }) {
                             {shift?.doc_title || `RENCANA BISNIS DAN ANGGARAN ${shift?.shift_name?.toUpperCase()}`}
                         </h1>
                         <h3 className="text-xs font-bold tracking-wider uppercase text-slate-800 mt-0.5">
-                            ANGGARAN BELANJA BLUD TAHUN ANGGARAN {shift?.year || 2026}
+                            ANGGARAN BELANJA BLUD TAHUN ANGGARAN {shift?.year || new Date().getFullYear()}
                         </h3>
                     </div>
 
@@ -186,18 +186,18 @@ export default function PrintBelanja({ shift, items = [] }) {
                         <div>
                             <p className="font-medium">Wakil Direktur Medik dan Keperawatan</p>
                             <div className="h-20" />
-                            <p className="font-bold underline">dr. Elita Sari</p>
-                            <p className="text-[11px] text-slate-600">NIP. 19721017 200801 2 010</p>
+                            <p className="font-bold underline">{system_settings.wadir_medik_name || '( .................................... )'}</p>
+                            <p className="text-[11px] text-slate-600">NIP. {system_settings.wadir_medik_nip || '........................................'}</p>
                         </div>
 
                         {/* Wadir Umum & Keuangan */}
                         <div>
-                            <p className="text-[11px] text-slate-600">Pekanbaru, {shift?.period_month || 'Juli 2026'}</p>
+                            <p className="text-[11px] text-slate-600">{system_settings.city_name || 'Pekanbaru'}, {shift?.period_month || `Desember ${shift?.year || new Date().getFullYear()}`}</p>
                             <p className="font-medium">Mengetahui</p>
                             <p className="font-medium">Wakil Direktur Umum dan Keuangan</p>
                             <div className="h-16" />
-                            <p className="font-bold underline">Ns. Widodo, S.Kep.SH</p>
-                            <p className="text-[11px] text-slate-600">NIP. 19741003 199312 1 001</p>
+                            <p className="font-bold underline">{system_settings.wadir_keuangan_name || '( .................................... )'}</p>
+                            <p className="text-[11px] text-slate-600">NIP. {system_settings.wadir_keuangan_nip || '........................................'}</p>
                         </div>
 
                         {/* Direktur Selaku Pimpinan BLUD */}
@@ -205,8 +205,8 @@ export default function PrintBelanja({ shift, items = [] }) {
                             <p className="font-medium">Disetujui</p>
                             <p className="font-medium">Direktur Selaku Pimpinan BLUD RS Jiwa Tampan</p>
                             <div className="h-20" />
-                            <p className="font-bold underline">{system_settings.director_name || 'dr. Prima Wulandari, M.K.M'}</p>
-                            <p className="text-[11px] text-slate-600">NIP. {system_settings.director_nip || '19810606 201001 2 041'}</p>
+                            <p className="font-bold underline">{system_settings.director_name || '( .................................... )'}</p>
+                            <p className="text-[11px] text-slate-600">NIP. {system_settings.director_nip || '........................................'}</p>
                         </div>
 
                         {/* Kepala Bagian Perencanaan */}
@@ -214,8 +214,8 @@ export default function PrintBelanja({ shift, items = [] }) {
                             <p className="font-medium">Diperiksa Oleh :</p>
                             <p className="font-medium">Kepala Bagian Perencanaan</p>
                             <div className="h-20" />
-                            <p className="font-bold underline">{system_settings.planning_head_name || 'Hawari Dinal, S.Sos.M.Si'}</p>
-                            <p className="text-[11px] text-slate-600">NIP. {system_settings.planning_head_nip || '19700211 199703 1 005'}</p>
+                            <p className="font-bold underline">{system_settings.planning_head_name || '( .................................... )'}</p>
+                            <p className="text-[11px] text-slate-600">NIP. {system_settings.planning_head_nip || '........................................'}</p>
                         </div>
                     </div>
                 </div>

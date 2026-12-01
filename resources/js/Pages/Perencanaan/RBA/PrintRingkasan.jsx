@@ -31,7 +31,7 @@ export default function PrintRingkasan({ shift, ringkasan = {} }) {
 
     return (
         <>
-            <Head title={`Cetak - Ringkasan RBA ${shift?.shift_name || ''} T.A. ${shift?.year || 2026}`} />
+            <Head title={`Cetak - Ringkasan RBA ${shift?.shift_name || ''} T.A. ${shift?.year || new Date().getFullYear()}`} />
 
             <div className="min-h-screen bg-white text-slate-900 font-sans p-6 print:p-0">
                 {/* Print Controls (Hidden on paper) */}
@@ -97,7 +97,7 @@ export default function PrintRingkasan({ shift, ringkasan = {} }) {
                             RINGKASAN {shift?.doc_title || `RENCANA BISNIS DAN ANGGARAN ${shift?.shift_name?.toUpperCase()}`}
                         </h1>
                         <h3 className="text-xs font-bold tracking-wider uppercase text-slate-800 mt-0.5">
-                            PENDAPATAN, BELANJA DAN PEMBIAYAAN TAHUN ANGGARAN {shift?.year || 2026}
+                            PENDAPATAN, BELANJA DAN PEMBIAYAAN TAHUN ANGGARAN {shift?.year || new Date().getFullYear()}
                         </h3>
                     </div>
 
@@ -145,9 +145,9 @@ export default function PrintRingkasan({ shift, ringkasan = {} }) {
                             <tr>
                                 <td className="border border-black p-1 text-center"></td>
                                 <td className="border border-black p-1 pl-5">Hibah</td>
-                                <td className="border border-black p-1 text-right font-mono">-</td>
-                                <td className="border border-black p-1 text-right font-mono">-</td>
-                                <td className="border border-black p-1 text-right font-mono">-</td>
+                                <td className="border border-black p-1 text-right font-mono">{formatRupiah(p.hibah?.before)}</td>
+                                <td className="border border-black p-1 text-right font-mono">{formatRupiah(p.hibah?.after)}</td>
+                                <td className="border border-black p-1 text-right font-mono">{formatRupiah(p.hibah?.diff)}</td>
                             </tr>
                             <tr>
                                 <td className="border border-black p-1 text-center"></td>
@@ -406,16 +406,16 @@ export default function PrintRingkasan({ shift, ringkasan = {} }) {
                     {/* Official Signature (Direktur Selaku Pimpinan BLUD RS Jiwa Tampan) */}
                     <div className="mt-8 flex justify-end break-inside-avoid">
                         <div className="text-center text-xs w-72">
-                            <p className="text-slate-700">Pekanbaru, {shift?.period_month || 'Juli 2026'}</p>
+                            <p className="text-slate-700">{system_settings.city_name || 'Pekanbaru'}, {shift?.period_month || `Desember ${shift?.year || new Date().getFullYear()}`}</p>
                             <p className="font-bold text-slate-900 mt-1">
                                 Direktur Selaku Pimpinan BLUD RS Jiwa Tampan
                             </p>
                             <div className="h-24" />
                             <p className="font-bold underline text-black">
-                                {system_settings.director_name || 'dr. Prima Wulandari, M.K.M'}
+                                {system_settings.director_name || '( .................................... )'}
                             </p>
                             <p className="text-[11px] text-slate-600">
-                                NIP. {system_settings.director_nip || '19810606 201001 2 041'}
+                                NIP. {system_settings.director_nip || '........................................'}
                             </p>
                         </div>
                     </div>
