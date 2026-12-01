@@ -18,6 +18,10 @@ export default function Index({ budgets = [], success, error }) {
     const [currentPage, setCurrentPage] = useState(1);
     const itemsPerPage = 10;
 
+    const parentCodeSet = useMemo(() => {
+        return new Set(budgets.map((b) => b.parent_code).filter(Boolean));
+    }, [budgets]);
+
     const years = useMemo(() => {
         const set = new Set(budgets.map((b) => b.period_year).filter(Boolean));
         return ['ALL', ...Array.from(set).sort((a, b) => b - a)];
@@ -150,26 +154,29 @@ export default function Index({ budgets = [], success, error }) {
                                     </td>
                                 </tr>
                             ) : (
-                                paginatedBudgets.map((budget, idx) => (
-                                    <tr
-                                        key={budget.id}
-                                        className="hover:bg-slate-50/50 transition-colors duration-150"
-                                    >
-                                        <td className="whitespace-nowrap px-4 py-4 text-center text-xs font-semibold text-slate-500">
-                                            #{(currentPage - 1) * itemsPerPage + idx + 1}
-                                        </td>
-                                        <td className="whitespace-nowrap px-5 py-4 font-mono text-xs font-bold text-slate-900">
-                                            {budget.account_code}
-                                        </td>
-                                        <td 
-                                            className={`px-5 py-4 text-sm text-slate-800 ${budget.account_code.split('.').length <= 4 ? 'font-bold' : 'font-medium'}`}
-                                            style={{ paddingLeft: `${Math.max(1, budget.account_code.split('.').length - 1) * 1.25}rem` }}
-                                        >
-                                            {budget.account_code.split('.').length <= 4 && (
-                                                <span className="inline-block w-1.5 h-1.5 rounded-full bg-slate-400 mr-2 -translate-y-px"></span>
-                                            )}
-                                            {budget.account_name}
-                                        </td>
+                                    paginatedBudgets.map((budget, idx) => {
+                                        const isParent = parentCodeSet.has(budget.account_code);
+                                        const levelCount = Math.max(0, (budget.account_code?.split('.').length || 1) - 1);
+                                        return (
+                                            <tr
+                                                key={budget.id}
+                                                className="hover:bg-slate-50/50 transition-colors duration-150"
+                                            >
+                                                <td className="whitespace-nowrap px-4 py-4 text-center text-xs font-semibold text-slate-500">
+                                                    #{(currentPage - 1) * itemsPerPage + idx + 1}
+                                                </td>
+                                                <td className="whitespace-nowrap px-5 py-4 font-mono text-xs font-bold text-slate-900">
+                                                    {budget.account_code}
+                                                </td>
+                                                <td
+                                                    className={`px-5 py-4 text-sm text-slate-800 ${isParent ? 'font-bold' : 'font-medium'}`}
+                                                    style={{ paddingLeft: `${levelCount * 1.25 + 1}rem` }}
+                                                >
+                                                    {isParent && (
+                                                        <span className="inline-block w-1.5 h-1.5 rounded-full bg-slate-400 mr-2 -translate-y-px"></span>
+                                                    )}
+                                                    {budget.account_name}
+                                                </td>
                                         <td className="whitespace-nowrap px-4 py-4 text-center">
                                             <span className="inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 text-xs font-black text-slate-600 border border-slate-200">
                                                 {budget.period_year}
@@ -181,8 +188,9 @@ export default function Index({ budgets = [], success, error }) {
                                         <td className="whitespace-nowrap px-5 py-4 text-right text-sm font-black text-emerald-700">
                                             {formatRupiah(budget.remaining_budget)}
                                         </td>
-                                    </tr>
-                                ))
+                                        </tr>
+                                        );
+                                    })
                             )}
                         </tbody>
                     </table>

@@ -33,8 +33,6 @@ const getStatusBadge = (status) => {
                 isPending: true,
             };
         case 'Disetujui':
-        case 'Disetujui_Selesai':
-        case 'Diproses_Keuangan':
             return {
                 label: 'Disetujui (ACC Final)',
                 bg: 'bg-emerald-50 text-emerald-800 border-emerald-200',
@@ -63,10 +61,10 @@ const normalizeDateStr = (raw) => {
     return String(raw).slice(0, 10);
 };
 
-export default function Index({ requisitions = [], units = [], success, error, selectedYear = '2026' }) {
+export default function Index({ requisitions = [], units = [], bludCashSummary = null, success, error, selectedYear = String(new Date().getFullYear()) }) {
     const page = usePage();
     const pageProps = page.props;
-    const currentActiveYear = pageProps.active_year || selectedYear || '2026';
+    const currentActiveYear = pageProps.active_year || selectedYear || String(new Date().getFullYear());
 
     const [search, setSearch] = useState('');
     const [statusFilter, setStatusFilter] = useState('ALL');
@@ -104,10 +102,7 @@ export default function Index({ requisitions = [], units = [], success, error, s
     const filteredRequisitions = useMemo(() => {
         return requisitions.filter((req) => {
             const matchesStatus =
-                statusFilter === 'ALL' ||
-                (statusFilter === 'Disetujui'
-                    ? req.status === 'Disetujui' || req.status === 'Disetujui_Selesai'
-                    : req.status === statusFilter);
+                statusFilter === 'ALL' || req.status === statusFilter;
             const matchesJenis =
                 jenisFilter === 'ALL' || req.jenis_belanja === jenisFilter;
             const matchesUnit =
@@ -211,6 +206,47 @@ export default function Index({ requisitions = [], units = [], success, error, s
                         </svg>
                     </div>
                     <p className="flex-1">{error}</p>
+                </div>
+            )}
+
+            {/* Posisi Dana Kas BLUD Riil (Pendapatan Didapat vs Belanja Disetujui) */}
+            {bludCashSummary && (
+                <div className="mb-5 grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div className="rounded-2xl border border-emerald-200 bg-white p-4 shadow-2xs">
+                        <span className="block text-[10px] font-black uppercase tracking-wider text-emerald-700">
+                            Dana BLUD Didapatkan + SiLPA (T.A. {bludCashSummary.fiscal_year})
+                        </span>
+                        <div className="mt-1 text-lg font-black text-emerald-800 font-mono">
+                            {formatRupiah(bludCashSummary.total_cash_inflow)}
+                        </div>
+                        <p className="mt-0.5 text-[11px] text-slate-500 font-medium">
+                            Kas masuk: {formatRupiah(bludCashSummary.collected_revenue)} • SiLPA: {formatRupiah(bludCashSummary.silpa_awal)}
+                        </p>
+                    </div>
+                    <div className="rounded-2xl border border-amber-200 bg-white p-4 shadow-2xs">
+                        <span className="block text-[10px] font-black uppercase tracking-wider text-amber-700">
+                            Belanja Dikonfirmasi (ACC Final)
+                        </span>
+                        <div className="mt-1 text-lg font-black text-amber-800 font-mono">
+                            {formatRupiah(bludCashSummary.spent_approved)}
+                        </div>
+                        <p className="mt-0.5 text-[11px] text-slate-500 font-medium">
+                            Akumulasi pengajuan disetujui menggunakan dana BLUD
+                        </p>
+                    </div>
+                    <div className={`rounded-2xl border bg-white p-4 shadow-2xs ${Number(bludCashSummary.available_blud_cash || 0) >= 0 ? 'border-teal-200' : 'border-rose-300 bg-rose-50/40'}`}>
+                        <span className={`block text-[10px] font-black uppercase tracking-wider ${Number(bludCashSummary.available_blud_cash || 0) >= 0 ? 'text-teal-700' : 'text-rose-700'}`}>
+                            Sisa Dana Kas BLUD Tersedia
+                        </span>
+                        <div className={`mt-1 text-lg font-black font-mono ${Number(bludCashSummary.available_blud_cash || 0) >= 0 ? 'text-teal-900' : 'text-rose-800'}`}>
+                            {formatRupiah(bludCashSummary.available_blud_cash)}
+                        </div>
+                        <p className="mt-0.5 text-[11px] text-slate-500 font-medium">
+                            {Number(bludCashSummary.available_blud_cash || 0) >= 0
+                                ? 'Kas BLUD tersedia mencukupi untuk realisasi belanja'
+                                : 'Kas BLUD saat ini defisit; ACC besar memerlukan catatan'}
+                        </p>
+                    </div>
                 </div>
             )}
 
@@ -528,6 +564,7 @@ export default function Index({ requisitions = [], units = [], success, error, s
                 show={quickVerifyReq !== null}
                 onClose={() => setQuickVerifyReq(null)}
                 requisition={quickVerifyReq}
+                bludCashSummary={bludCashSummary}
             />
 
             {/* Modal Card Rincian Usulan Belanja */}

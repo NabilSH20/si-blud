@@ -30,7 +30,7 @@ const MONTHS = [
 export default function RevenueTargetModal({
     show = false,
     onClose = () => {},
-    fiscal_year = 2027,
+    fiscal_year = new Date().getFullYear(),
     grouped_sources = {},
     existing_targets = [],
 }) {

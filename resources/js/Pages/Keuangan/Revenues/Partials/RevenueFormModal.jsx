@@ -138,7 +138,7 @@ export default function RevenueFormModal({
                                     Pencatatan Penerimaan Pendapatan E-BLUD
                                 </h2>
                                 <p className="text-xs text-slate-500 font-medium mt-0.5">
-                                    Penerimaan kas masuk dari 23 unit layanan resmi berstandar RBA RSJ Tampan
+                                    Penerimaan kas masuk dari {grouped_sources ? Object.values(grouped_sources).flat().length : (sources?.length || 21)} pos layanan resmi berstandar RBA RSJ Tampan
                                 </p>
                             </div>
                         </div>

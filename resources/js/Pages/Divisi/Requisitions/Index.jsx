@@ -35,7 +35,6 @@ const getStatusBadge = (status) => {
                 dot: 'bg-amber-500',
             };
         case 'Disetujui':
-        case 'Disetujui_Selesai':
             return {
                 label: 'Disetujui Perencanaan',
                 className: 'bg-emerald-50 text-emerald-800 border-emerald-200',
@@ -61,7 +60,7 @@ export default function Index({
     rbaAccounts = [],
     items = [],
     subKegiatanOptions = [],
-    defaultFiscalYear = 2026,
+    defaultFiscalYear = new Date().getFullYear(),
     active_year,
     userDivision,
     userUnit,
@@ -151,10 +150,7 @@ export default function Index({
     const filteredRequisitions = useMemo(() => {
         return requisitions.filter((req) => {
             const matchesStatus =
-                statusFilter === 'ALL' ||
-                (statusFilter === 'Disetujui'
-                    ? req.status === 'Disetujui' || req.status === 'Disetujui_Selesai'
-                    : req.status === statusFilter);
+                statusFilter === 'ALL' || req.status === statusFilter;
             const matchesJenis =
                 jenisFilter === 'ALL' || req.jenis_belanja === jenisFilter;
 
@@ -372,7 +368,7 @@ export default function Index({
                                                     <div className="flex items-center gap-1.5 text-[11px] text-slate-500 font-medium mt-0.5">
                                                         <span>{formatTanggal(req.submission_date || req.created_at)}</span>
                                                         <span>&bull;</span>
-                                                        <span className="font-bold text-teal-800">TA {req.budget_year || req.fiscal_year || '2026'}</span>
+                                                        <span className="font-bold text-teal-800">TA {req.budget_year || req.fiscal_year || new Date().getFullYear()}</span>
                                                     </div>
                                                 </div>
                                             </td>

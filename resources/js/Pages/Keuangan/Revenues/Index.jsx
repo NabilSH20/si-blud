@@ -33,7 +33,7 @@ export default function Index({
     sources = [],
     targets = [],
     default_date = '',
-    active_year = 2026,
+    active_year = new Date().getFullYear(),
     selected_year = null,
 }) {
     const { url } = usePage();
@@ -152,7 +152,15 @@ export default function Index({
                             </span>
                         </div>
                         <p className="mt-1 text-blue-800 leading-relaxed font-medium">
-                            Realisasi kas tahun {selected_year || active_year} masih Rp 0 karena periode tahun anggaran belum berjalan. Sebagai acuan dasar kinerja, total realisasi pendapatan kas tahun berjalan ({stats.current_input_year}) saat ini tercatat sebesar <strong className="font-black text-blue-950">{formatRupiah(stats.ongoing_year_realized)}</strong>.
+                            {Number(stats.total_revenue || 0) > 0 ? (
+                                <>
+                                    Realisasi kas tahun {selected_year || active_year} tercatat sebesar <strong className="font-black text-blue-950">{formatRupiah(stats.total_revenue)}</strong>. Total realisasi pendapatan kas tahun penginputan berjalan ({stats.current_input_year}) tercatat sebesar <strong className="font-black text-blue-950">{formatRupiah(stats.ongoing_year_realized)}</strong>.
+                                </>
+                            ) : (
+                                <>
+                                    Realisasi kas tahun {selected_year || active_year} masih Rp 0 karena periode tahun anggaran belum berjalan. Sebagai acuan dasar kinerja, total realisasi pendapatan kas tahun berjalan ({stats.current_input_year}) saat ini tercatat sebesar <strong className="font-black text-blue-950">{formatRupiah(stats.ongoing_year_realized)}</strong>.
+                                </>
+                            )}
                         </p>
                     </div>
                 </div>

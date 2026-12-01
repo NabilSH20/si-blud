@@ -30,7 +30,6 @@ const getStatusBadge = (status) => {
                 dot: 'bg-amber-500',
             };
         case 'Disetujui':
-        case 'Disetujui_Selesai':
             return {
                 label: 'Disetujui (ACC Final)',
                 desc: 'Usulan belanja telah disetujui penuh oleh Bagian Perencanaan, alokasi pagu anggaran belanja RBA BLUD telah terpotong.',
@@ -102,7 +101,7 @@ export default function RequisitionDetailModal({
                                     {requisition.requisition_number}
                                 </span>
                                 <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
-                                    TA {requisition.fiscal_year || '2027'}
+                                    TA {requisition.budget_year || requisition.fiscal_year || new Date().getFullYear()}
                                 </span>
                             </div>
                             <p className="text-xs text-slate-500 mt-1 font-medium">
@@ -175,7 +174,7 @@ export default function RequisitionDetailModal({
                                     {formatTanggal(requisition.submission_date)}
                                 </p>
                                 <p className="text-slate-500">
-                                    Tahun Anggaran: <span className="font-bold text-teal-700">TA {requisition.fiscal_year || '2027'}</span>
+                                    Tahun Anggaran: <span className="font-bold text-teal-700">TA {requisition.budget_year || requisition.fiscal_year || new Date().getFullYear()}</span>
                                 </p>
                             </div>
 
@@ -400,7 +399,7 @@ export default function RequisitionDetailModal({
                                             Total Biaya:
                                         </td>
                                         <td className="whitespace-nowrap px-4 py-3 text-right text-sm font-black text-emerald-700">
-                                            {formatRupiah(requisition.total_approved && Number(requisition.total_approved) > 0 ? requisition.total_approved : (requisition.status === 'Disetujui' || requisition.status === 'Disetujui_Selesai' ? totalApprovedCost : totalCost))}
+                                            {formatRupiah(requisition.total_approved && Number(requisition.total_approved) > 0 ? requisition.total_approved : (requisition.status === 'Disetujui' ? totalApprovedCost : totalCost))}
                                         </td>
                                     </tr>
                                 </tfoot>

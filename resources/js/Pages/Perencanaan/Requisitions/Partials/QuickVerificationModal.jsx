@@ -41,6 +41,7 @@ export default function QuickVerificationModal({
     show = false,
     onClose = () => {},
     requisition = null,
+    bludCashSummary = null,
 }) {
     const [itemsState, setItemsState] = useState([]);
     const [notesPerencanaan, setNotesPerencanaan] = useState('');
@@ -213,6 +214,13 @@ export default function QuickVerificationModal({
         });
     }, [details, itemsState]);
 
+    const availableBludCash = bludCashSummary ? Number(bludCashSummary.available_blud_cash || 0) : null;
+    const remainingCashAfter = availableBludCash !== null ? availableBludCash - totalEstimatedApproved : null;
+    const isExceedingBludCash = Boolean(
+        availableBludCash !== null && totalEstimatedApproved > 0 && totalEstimatedApproved > availableBludCash
+    );
+    const requiresMandatoryNotes = isAnyItemExceedingSSH || isExceedingBludCash;
+
     // Handle Verification Submission (Frictionless / Direct with Toast)
     const handleSubmitApprove = (e) => {
         e.preventDefault();
@@ -232,11 +240,13 @@ export default function QuickVerificationModal({
             return;
         }
 
-        if (isAnyItemExceedingSSH && !notesPerencanaan.trim()) {
+        if (requiresMandatoryNotes && !notesPerencanaan.trim()) {
             Swal.fire({
                 icon: 'warning',
                 title: 'Catatan Pengesahan Wajib Diisi',
-                text: 'Terdapat pengajuan yang melebihi SSH. Mohon isi catatan pengesahan.',
+                text: isExceedingBludCash
+                    ? 'Nilai pengesahan melebihi sisa Dana Kas BLUD yang sudah masuk saat ini. Mohon isi catatan alasan pengesahan.'
+                    : 'Terdapat pengajuan yang melebihi SSH. Mohon isi catatan pengesahan.',
             });
             return;
         }
@@ -247,6 +257,7 @@ export default function QuickVerificationModal({
             {
                 status: 'Disetujui',
                 notes_perencanaan: notesPerencanaan,
+                enforce_cash_note: true,
                 items: itemsState,
             },
             {
@@ -315,7 +326,7 @@ export default function QuickVerificationModal({
     if (!requisition) return null;
 
     const unitName = requisition.unit?.name || requisition.division?.name || 'Unit Pengusul';
-    const fiscalYear = requisition.budget_year || requisition.fiscal_year || '2026';
+    const fiscalYear = requisition.budget_year || requisition.fiscal_year || new Date().getFullYear();
 
     return (
         <Modal show={show} onClose={onClose} maxWidth="6xl">
@@ -654,6 +665,29 @@ export default function QuickVerificationModal({
                         </div>
                     </div>
 
+                    {/* Indikator Ketersediaan Dana Kas BLUD Riil */}
+                    {bludCashSummary && (
+                        <div className={`rounded-xl border p-3.5 text-xs ${
+                            isExceedingBludCash
+                                ? 'border-amber-300 bg-amber-50/80 text-amber-950'
+                                : 'border-emerald-200 bg-emerald-50/60 text-emerald-950'
+                        }`}>
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                <span className="font-bold">
+                                    Ketersediaan Dana Kas BLUD (T.A. {bludCashSummary.fiscal_year})
+                                </span>
+                                <span className="font-mono font-black">
+                                    Sisa Kas: {formatRupiah(availableBludCash)} &rarr; Setelah ACC: {formatRupiah(remainingCashAfter)}
+                                </span>
+                            </div>
+                            {isExceedingBludCash && (
+                                <p className="mt-1 text-[11px] font-semibold text-amber-900">
+                                    Perhatian: Nilai pengesahan melampaui kas BLUD terkumpul saat ini. Pengesahan tetap dapat dilanjutkan selama pagu RBA cukup, dengan wajib mencantumkan catatan alasan.
+                                </p>
+                            )}
+                        </div>
+                    )}
+
                     {/* Catatan / Rekomendasi Perencanaan */}
                     <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs space-y-1.5">
                         {isAnyItemExceedingSSH && (
@@ -669,7 +703,7 @@ export default function QuickVerificationModal({
                             htmlFor="modal_notes_perencanaan"
                             className="block text-xs font-semibold text-slate-700"
                         >
-                            Catatan / Rekomendasi Telaah Perencanaan {isAnyItemExceedingSSH ? <span className="text-rose-500 font-bold">* (Wajib)</span> : <span className="text-slate-400 font-normal">(Opsional)</span>}
+                            Catatan / Rekomendasi Telaah Perencanaan {requiresMandatoryNotes ? <span className="text-rose-500 font-bold">* (Wajib)</span> : <span className="text-slate-400 font-normal">(Opsional)</span>}
                         </label>
                         <textarea
                             id="modal_notes_perencanaan"

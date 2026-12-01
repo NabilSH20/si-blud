@@ -55,7 +55,7 @@ export default function RequisitionFormModal({
     const isEdit = Boolean(requisition && requisition.id);
     const { auth, active_year } = usePage().props;
     const authUser = auth?.user;
-    const resolvedYear = active_year || defaultFiscalYear || 2026;
+    const resolvedYear = active_year || defaultFiscalYear || new Date().getFullYear();
     const division = userDivision || authUser?.division;
     const unit = userUnit || authUser?.unit;
 
@@ -120,9 +120,15 @@ export default function RequisitionFormModal({
         return map;
     }, [rbaAccounts]);
 
-    // Akun transaksi (Leaf): Akun yang tidak menjadi parent dari akun lain di database
+    // Akun transaksi efektif: akun daun, atau akun detail (level >= 5) yang seluruh sub-akunnya masih Rp 0
     const leafAccounts = useMemo(() => {
-        return rbaAccounts.filter((a) => !parentCodeSet.has(a.account_code));
+        return rbaAccounts.filter((a) => {
+            if (!parentCodeSet.has(a.account_code)) return true;
+            const children = rbaAccounts.filter((c) => c.parent_code === a.account_code);
+            const hasAllocatedChild = children.some((c) => Number(c.total_budget || c.remaining_budget || 0) > 0);
+            if (hasAllocatedChild) return false;
+            return Number(a.total_budget || a.remaining_budget || 0) > 0 || a.account_code.split('.').length >= 5;
+        });
     }, [rbaAccounts, parentCodeSet]);
 
     // Filter akun transaksi berdasarkan Kategori Belanja ('Operasi' vs 'Modal')

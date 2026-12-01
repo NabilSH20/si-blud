@@ -24,7 +24,7 @@ const formatRupiah = (value) =>
     }).format(Number(value || 0));
 
 export default function SurplusDeficit({
-    period_year = 2026,
+    period_year = new Date().getFullYear(),
     summary = {},
     revenue_sources = [],
     expense_categories = [],

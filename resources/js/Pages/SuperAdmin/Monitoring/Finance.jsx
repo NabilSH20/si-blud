@@ -17,6 +17,9 @@ export default function MonitoringFinance({
     revenues = { data: [], links: [] },
     total_revenue = 0,
     total_dpa = 0,
+    total_disbursed = null,
+    surplus_deficit = null,
+    disbursed_count = null,
     disbursed_requisitions = [],
 }) {
     const formatRp = (val) =>
@@ -26,12 +29,13 @@ export default function MonitoringFinance({
             maximumFractionDigits: 0,
         }).format(Number(val || 0));
 
-    const totalDisbursed = disbursed_requisitions.reduce(
-        (sum, r) => sum + (parseFloat(r.total_amount) || 0),
+    const fallbackDisbursed = disbursed_requisitions.reduce(
+        (sum, r) => sum + (parseFloat(r.total_amount ?? r.total_approved ?? r.total_estimated) || 0),
         0
     );
-
-    const surplusDeficit = total_revenue - totalDisbursed;
+    const totalDisbursed = total_disbursed !== null ? Number(total_disbursed) : fallbackDisbursed;
+    const totalDisbursedCount = disbursed_count !== null ? Number(disbursed_count) : disbursed_requisitions.length;
+    const surplusDeficit = surplus_deficit !== null ? Number(surplus_deficit) : Number(total_revenue) - totalDisbursed;
 
     return (
         <SuperAdminLayout>
@@ -113,7 +117,7 @@ export default function MonitoringFinance({
                             <div className="text-xl sm:text-2xl font-bold font-mono text-rose-700 truncate">
                                 {formatRp(totalDisbursed)}
                             </div>
-                            <p className="mt-1 text-[11px] font-medium text-slate-400">{disbursed_requisitions.length} berkas disahkan (ACC Final)</p>
+                            <p className="mt-1 text-[11px] font-medium text-slate-400">{totalDisbursedCount} berkas disahkan (ACC Final)</p>
                         </div>
                     </div>
 
@@ -254,7 +258,7 @@ export default function MonitoringFinance({
                                                 {req.requisition_number}
                                             </span>
                                             <span className="font-mono text-xs font-bold text-rose-700">
-                                                {formatRp(req.total_amount)}
+                                                {formatRp(req.total_amount ?? req.total_approved ?? req.total_estimated)}
                                             </span>
                                         </div>
                                         <div className="text-[11px] text-slate-500 flex items-center justify-between">
@@ -264,9 +268,9 @@ export default function MonitoringFinance({
                                                 Disetujui Perencanaan
                                             </span>
                                         </div>
-                                        {req.purpose && (
+                                        {(req.urgency_reason || req.sub_kegiatan) && (
                                             <p className="text-[11px] text-slate-600 line-clamp-1 mt-1 leading-relaxed">
-                                                {req.purpose}
+                                                {req.urgency_reason || req.sub_kegiatan}
                                             </p>
                                         )}
                                     </div>

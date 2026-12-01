@@ -15,8 +15,7 @@ export default function AuditTrailTimeline({ requisition }) {
 
     const verifikatorPerencanaan = requisition.verified_by_perencanaan || requisition.verifiedByPerencanaan;
 
-    const isApproved =
-        requisition.status === 'Disetujui' || requisition.status === 'Disetujui_Selesai';
+    const isApproved = requisition.status === 'Disetujui';
     const isRejected = requisition.status === 'Ditolak';
     const isPending = requisition.status === 'Pending_Perencanaan';
     const isRevision =

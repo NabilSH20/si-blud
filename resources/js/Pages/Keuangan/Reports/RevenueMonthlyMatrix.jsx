@@ -20,9 +20,9 @@ const formatSisaAnggaran = (value) => {
 };
 
 export default function RevenueMonthlyMatrix({
-    selected_year = 2027,
-    active_year = 2027,
-    available_years = [2027, 2026],
+    selected_year = new Date().getFullYear(),
+    active_year = new Date().getFullYear(),
+    available_years = [],
     matrix = {},
     category_totals = {},
     grand_total = {},

@@ -42,7 +42,7 @@ export default function Dashboard({
     total_verified = 0,
     total_items = 0,
     pending_requisitions = [],
-    active_year = 2026,
+    active_year = new Date().getFullYear(),
     status_data = {},
     chart_data = {},
 }) {

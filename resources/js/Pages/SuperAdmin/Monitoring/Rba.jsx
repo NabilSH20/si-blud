@@ -32,12 +32,15 @@ export default function MonitoringRba({
             maximumFractionDigits: 0,
         }).format(Number(val || 0));
 
+    const parentCodeSet = new Set(accounts.map((a) => a.parent_code).filter(Boolean));
+
     const filteredAccounts = accounts.filter((acc) => {
         const matchSearch =
             !searchTerm ||
             acc.account_code?.toLowerCase().includes(searchTerm.toLowerCase()) ||
             acc.account_name?.toLowerCase().includes(searchTerm.toLowerCase());
-        const matchType = typeFilter === 'ALL' || acc.type === typeFilter;
+        const normalizedCat = (acc.kategori_belanja || acc.type || '').toLowerCase();
+        const matchType = typeFilter === 'ALL' || normalizedCat === typeFilter;
         return matchSearch && matchType;
     });
 
@@ -204,10 +207,9 @@ export default function MonitoringRba({
                                     onChange={(e) => setTypeFilter(e.target.value)}
                                     className="text-xs font-semibold rounded-xl border border-slate-300 bg-white py-2 pl-3 pr-8 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 text-slate-700 cursor-pointer"
                                 >
-                                    <option value="ALL">Semua Tipe</option>
-                                    <option value="belanja">Belanja</option>
-                                    <option value="pendapatan">Pendapatan</option>
-                                    <option value="pembiayaan">Pembiayaan</option>
+                                    <option value="ALL">Semua Kategori</option>
+                                    <option value="operasi">Belanja Operasi</option>
+                                    <option value="modal">Belanja Modal</option>
                                 </select>
                             </div>
                         )}
@@ -237,7 +239,7 @@ export default function MonitoringRba({
                                     ) : (
                                         filteredAccounts.map((acc) => {
                                             const diff = (acc.allocated_amount || 0) - (acc.original_amount || 0);
-                                            const isSubHeader = !acc.parent_id;
+                                            const isSubHeader = parentCodeSet.has(acc.account_code);
 
                                             return (
                                                 <tr
@@ -339,7 +341,7 @@ export default function MonitoringRba({
                                                     Dasar Hukum / Nomor SK:
                                                 </span>
                                                 <span className="font-bold text-slate-800">
-                                                    {shift.reference_document || 'SK Direktur RSJ Tampan'}
+                                                    {shift.reference_document || '-'}
                                                 </span>
                                             </div>
                                             <div>

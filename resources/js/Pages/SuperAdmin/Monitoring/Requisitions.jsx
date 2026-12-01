@@ -64,8 +64,6 @@ export default function MonitoringRequisitions({
                     dot: 'bg-amber-500',
                 };
             case 'Disetujui':
-            case 'Disetujui_Selesai':
-            case 'Disetujui_Perencanaan':
                 return {
                     label: 'Disetujui (ACC Final)',
                     bg: 'bg-emerald-50 text-emerald-800 border-emerald-200',

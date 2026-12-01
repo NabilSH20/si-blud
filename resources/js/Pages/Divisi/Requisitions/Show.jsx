@@ -38,7 +38,6 @@ const getStatusBadge = (status) => {
                 dot: 'bg-amber-500',
             };
         case 'Disetujui':
-        case 'Disetujui_Selesai':
             return {
                 label: 'Disetujui Perencanaan (ACC Final)',
                 desc: 'Usulan belanja telah disahkan oleh Bagian Perencanaan, saldo pagu RBA belanja telah dipotong otomatis, dan siap direalisasikan.',
@@ -102,7 +101,7 @@ export default function Show({ requisition }) {
                                 {statusInfo.label}
                             </span>
                             <span className="inline-flex items-center rounded-md bg-slate-100 px-2.5 py-0.5 text-xs font-bold text-slate-700">
-                                TA {requisition.fiscal_year || '2026'}
+                                TA {requisition.budget_year || requisition.fiscal_year || new Date().getFullYear()}
                             </span>
                         </div>
                     </div>
@@ -214,7 +213,7 @@ export default function Show({ requisition }) {
                                 {formatTanggal(requisition.submission_date || requisition.created_at)}
                             </p>
                             <p className="text-[11px] text-slate-500">
-                                Tahun Anggaran: <span className="font-semibold text-teal-800">TA {requisition.fiscal_year || '2026'}</span>
+                                Tahun Anggaran: <span className="font-semibold text-teal-800">TA {requisition.budget_year || requisition.fiscal_year || new Date().getFullYear()}</span>
                             </p>
                         </div>
 

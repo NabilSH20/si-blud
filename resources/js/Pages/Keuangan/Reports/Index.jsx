@@ -136,7 +136,7 @@ export default function Index({ budgets = [], summary = {}, filters = {}, availa
 
                     {/* Data Count */}
                     <div className="text-xs font-bold text-slate-500 sm:ml-auto">
-                        {budgets.length} dari {budgets.length} pengajuan
+                        {budgets.length} rekening anggaran
                     </div>
                 </div>
 

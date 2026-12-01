@@ -3,7 +3,7 @@ import PerencanaanLayout from '@/Layouts/PerencanaanLayout';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { useMemo, useState, useEffect, Fragment } from 'react';
 
-import { X, Sparkles, ClipboardList, Printer, Settings, CircleDollarSign, Lightbulb, Zap, BarChart3, Plus, AlertTriangle, Pin } from 'lucide-react';
+import { X, Sparkles, ClipboardList, Printer, Settings, CircleDollarSign, Lightbulb, Zap, BarChart3, Plus, AlertTriangle, Pin, Lock } from 'lucide-react';
 
 const formatRupiah = (value, zeroAsDash = true) => {
     const val = Number(value || 0);
@@ -56,7 +56,6 @@ export default function Index({
     const [showShiftModal, setShowShiftModal] = useState(false);
     const [showPembiayaanModal, setShowPembiayaanModal] = useState(false);
     const [editingItem, setEditingItem] = useState(null);
-    const [editingRevenueItem, setEditingRevenueItem] = useState(null);
     const [activatingShift, setActivatingShift] = useState(null);
     const [deletingShift, setDeletingShift] = useState(null);
     const [printDropdownOpen, setPrintDropdownOpen] = useState(false);
@@ -86,11 +85,6 @@ export default function Index({
         keterangan: '',
     });
 
-    // Form for editing revenue item
-    const revenueItemForm = useForm({
-        after_amount: 0,
-    });
-
     // Form for editing Pembiayaan
     const pembiayaanForm = useForm({
         penerimaan_silpa: current_shift?.penerimaan_silpa || 0,
@@ -101,7 +95,7 @@ export default function Index({
     });
 
     const handleOpenEditModal = (item) => {
-        if (item.is_header) return;
+        if (item.is_effective_header ?? item.is_header) return;
         setEditingItem(item);
         itemForm.setData({
             after_jasa_layanan: item.after_jasa_layanan || 0,
@@ -110,14 +104,6 @@ export default function Index({
             after_silpa: item.after_silpa || 0,
             after_apbd: item.after_apbd || 0,
             keterangan: item.keterangan || '',
-        });
-    };
-
-    const handleOpenEditRevenueModal = (item) => {
-        if (item.is_header || item.item_code === '0') return;
-        setEditingRevenueItem(item);
-        revenueItemForm.setData({
-            after_amount: item.after_amount || 0,
         });
     };
 
@@ -139,16 +125,6 @@ export default function Index({
         itemForm.patch(route('perencanaan.rba.items.update', editingItem.id), {
             preserveScroll: true,
             onSuccess: () => setEditingItem(null),
-        });
-    };
-
-    const submitRevenueItemEdit = (e) => {
-        e.preventDefault();
-        if (!editingRevenueItem) return;
-
-        revenueItemForm.patch(route('perencanaan.rba.revenue-items.update', editingRevenueItem.id), {
-            preserveScroll: true,
-            onSuccess: () => setEditingRevenueItem(null),
         });
     };
 
@@ -329,7 +305,7 @@ export default function Index({
             const rawItems = acc.proposed_items || [];
             const activeItems = rawItems.filter((it) => {
                 if (statusFilter === 'DISETUJUI') {
-                    return it.status === 'Disetujui' || it.status === 'Disetujui_Selesai';
+                    return it.status === 'Disetujui';
                 }
                 return true;
             });
@@ -570,7 +546,9 @@ export default function Index({
                                             </div>
                                             <div>
                                                 <p className="font-bold text-slate-900">RBA Target Pendapatan</p>
-                                                <p className="text-[11px] text-slate-500 font-normal">23 Pos target layanan RS Jiwa Tampan</p>
+                                                <p className="text-[11px] text-slate-500 font-normal">
+                                                    {revenue_items.filter((i) => !i.is_header).length} Pos target layanan RS Jiwa Tampan
+                                                </p>
                                             </div>
                                         </a>
                                         <a
@@ -744,6 +722,53 @@ export default function Index({
                             </p>
                         </div>
                     </div>
+
+                    {/* Sinkronisasi Realisasi Keuangan E-BLUD (100% Sama dengan Laporan Operasional Keuangan) */}
+                    {ringkasan_rba?.realisasi_keuangan && (() => {
+                        const rk = ringkasan_rba.realisasi_keuangan;
+                        const actualSd = Number(rk.surplus_defisit_realisasi || 0);
+                        const isActualSurplus = actualSd >= 0;
+                        return (
+                            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                                <div className="flex items-start gap-3">
+                                    <div className="rounded-xl bg-emerald-100 p-2 text-emerald-700 shrink-0">
+                                        <CircleDollarSign className="h-5 w-5" />
+                                    </div>
+                                    <div>
+                                        <div className="flex flex-wrap items-center gap-2">
+                                            <h4 className="text-xs font-black uppercase tracking-wider text-slate-900">
+                                                Realisasi Kas & Surplus Operasional (Sinkron Keuangan)
+                                            </h4>
+                                            <span className="rounded-md bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
+                                                Sumber Tunggal Keuangan
+                                            </span>
+                                        </div>
+                                        <p className="text-[11px] text-slate-500 mt-0.5">
+                                            Perbandingan realisasi kas masuk &amp; pengadaan disetujui T.A. {selected_year}, selaras dengan Laporan Surplus/Defisit Keuangan.
+                                        </p>
+                                    </div>
+                                </div>
+                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs shrink-0">
+                                    <div className="rounded-xl bg-emerald-50/70 border border-emerald-200 px-3.5 py-2">
+                                        <span className="block text-[10px] font-bold uppercase text-emerald-700">Realisasi Pendapatan</span>
+                                        <span className="font-mono font-black text-emerald-900 text-sm">{formatRupiah(rk.realisasi_pendapatan)}</span>
+                                    </div>
+                                    <div className="rounded-xl bg-amber-50/70 border border-amber-200 px-3.5 py-2">
+                                        <span className="block text-[10px] font-bold uppercase text-amber-700">Realisasi Belanja Riil</span>
+                                        <span className="font-mono font-black text-amber-900 text-sm">{formatRupiah(rk.realisasi_belanja)}</span>
+                                    </div>
+                                    <div className={`rounded-xl border px-3.5 py-2 ${isActualSurplus ? 'bg-teal-50/80 border-teal-200' : 'bg-rose-50/80 border-rose-200'}`}>
+                                        <span className={`block text-[10px] font-bold uppercase ${isActualSurplus ? 'text-teal-700' : 'text-rose-700'}`}>
+                                            {isActualSurplus ? 'Surplus Operasional' : 'Defisit Operasional'}
+                                        </span>
+                                        <span className={`font-mono font-black text-sm ${isActualSurplus ? 'text-teal-900' : 'text-rose-900'}`}>
+                                            {formatRupiah(Math.abs(actualSd))}
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                        );
+                    })()}
 
                     {/* Equilibrium / Budget Balance Status & Alert */}
                     {k.is_balanced === false && (
@@ -1111,9 +1136,29 @@ export default function Index({
                 </div>
             )}
 
-            {/* TAB 2: TARGET PENDAPATAN BLUD */}
+            {/* TAB 2: TARGET PENDAPATAN BLUD (READ-ONLY — DIKELOLA KEUANGAN) */}
             {activeTab === 'PENDAPATAN' && (
                 <div className="space-y-6">
+                    {/* Single Source of Truth Read-Only Banner */}
+                    <div className="rounded-2xl border border-teal-200 bg-teal-50/80 p-4 shadow-2xs flex items-start gap-3.5 text-teal-950">
+                        <div className="rounded-xl bg-teal-100 p-2 text-teal-700 shrink-0 mt-0.5">
+                            <Lock className="h-5 w-5" />
+                        </div>
+                        <div className="flex-1 text-xs">
+                            <div className="flex flex-wrap items-center gap-2">
+                                <p className="font-bold text-teal-900">
+                                    Target Pendapatan BLUD T.A. {selected_year} (Mode Lihat Saja)
+                                </p>
+                                <span className="rounded-md bg-teal-200/80 px-2 py-0.5 text-[10px] font-black uppercase text-teal-900">
+                                    Otoritas Bagian Keuangan
+                                </span>
+                            </div>
+                            <p className="mt-1 text-teal-800 leading-relaxed font-medium">
+                                Penetapan dan perubahan target pendapatan dilakukan oleh Bagian Keuangan melalui menu <strong>Pendapatan BLUD &rarr; Atur Target Pendapatan</strong>. Data di halaman ini serta Ringkasan &amp; SiLPA otomatis tersinkronisasi dengan Bagian Keuangan.
+                            </p>
+                        </div>
+                    </div>
+
                     {/* Baseline Reference Banner for Future Planning Years */}
                     {revenue_summary.is_future_planning && (
                         <div className="rounded-2xl border border-blue-200 bg-blue-50/80 p-4 shadow-2xs flex items-start gap-3.5 text-blue-950">
@@ -1123,14 +1168,22 @@ export default function Index({
                             <div className="flex-1 text-xs">
                                 <div className="flex flex-wrap items-center gap-2">
                                     <p className="font-bold text-blue-900">
-                                        Penyusunan Target Anggaran Masa Depan (T.A. {selected_year})
+                                        Proyeksi Target Anggaran T.A. {selected_year}
                                     </p>
                                     <span className="rounded-md bg-blue-200 px-2 py-0.5 text-[10px] font-bold text-blue-800">
                                         Tahun Penginputan {revenue_summary.current_input_year}
                                     </span>
                                 </div>
                                 <p className="mt-1 text-blue-800 leading-relaxed font-medium">
-                                    Realisasi kas tahun {selected_year} masih Rp 0 karena periode pelaksanaan anggaran belum berjalan. Sebagai acuan dasar perencanaan, total realisasi pendapatan riil tahun penginputan berjalan ({revenue_summary.current_input_year}) saat ini tercatat sebesar <strong className="font-black text-blue-950">{formatRupiah(revenue_summary.ongoing_year_realized)}</strong>.
+                                    {Number(revenue_summary.realized_total || 0) > 0 ? (
+                                        <>
+                                            Realisasi kas masuk T.A. {selected_year} tercatat sebesar <strong className="font-black text-blue-950">{formatRupiah(revenue_summary.realized_total)}</strong>. Total realisasi pendapatan tahun penginputan berjalan ({revenue_summary.current_input_year}) saat ini sebesar <strong className="font-black text-blue-950">{formatRupiah(revenue_summary.ongoing_year_realized)}</strong>.
+                                        </>
+                                    ) : (
+                                        <>
+                                            Realisasi kas tahun {selected_year} masih Rp 0 karena periode pelaksanaan anggaran belum berjalan. Sebagai acuan dasar perencanaan, total realisasi pendapatan riil tahun penginputan berjalan ({revenue_summary.current_input_year}) saat ini tercatat sebesar <strong className="font-black text-blue-950">{formatRupiah(revenue_summary.ongoing_year_realized)}</strong>.
+                                        </>
+                                    )}
                                 </p>
                             </div>
                         </div>
@@ -1270,13 +1323,12 @@ export default function Index({
                                         )}
                                         <th className="px-4 py-3 text-right w-40 border-b border-slate-200">Realisasi Kas (Rp)</th>
                                         <th className="px-3 py-3 text-center w-24 border-b border-slate-200">Capaian</th>
-                                        <th className="px-3 py-3 text-center w-24 border-b border-slate-200">Aksi</th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-slate-200/60 bg-white">
                                     {filteredRevenueItems.length === 0 ? (
                                         <tr>
-                                            <td colSpan={(!is_murni && revenueViewMode === 'PERGESERAN') ? 8 : 6} className="py-12 text-center text-slate-400 font-medium">
+                                            <td colSpan={(!is_murni && revenueViewMode === 'PERGESERAN') ? 7 : 5} className="py-12 text-center text-slate-400 font-medium">
                                                 Tidak ditemukan pos pendapatan yang sesuai dengan filter.
                                             </td>
                                         </tr>
@@ -1314,9 +1366,6 @@ export default function Index({
                                                             <span className="inline-flex items-center rounded-full bg-teal-500/20 text-teal-300 px-2.5 py-0.5 text-xs font-bold">
                                                                 {rate}%
                                                             </span>
-                                                        </td>
-                                                        <td className="px-3 py-3 text-center text-xs opacity-50 font-normal">
-                                                            Total
                                                         </td>
                                                     </tr>
                                                 );
@@ -1360,9 +1409,6 @@ export default function Index({
                                                             <span className="font-bold text-[11px] text-teal-900">
                                                                 {rate}%
                                                             </span>
-                                                        </td>
-                                                        <td className="px-3 py-2.5 text-center text-[10px] text-slate-400">
-                                                            Grup
                                                         </td>
                                                     </tr>
                                                 );
@@ -1413,16 +1459,6 @@ export default function Index({
                                                         }`}>
                                                             {rate}%
                                                         </span>
-                                                    </td>
-                                                    <td className="px-3 py-2.5 text-center">
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => handleOpenEditRevenueModal(item)}
-                                                            className="inline-flex items-center justify-center rounded-lg bg-teal-50/50 px-3 py-1.5 text-[11px] font-black tracking-wide text-teal-700 transition-all hover:bg-teal-600 hover:text-white border border-teal-200/80 shadow-sm cursor-pointer active:scale-95"
-                                                            title="Atur Target Pendapatan Pos Ini"
-                                                        >
-                                                            Atur Target
-                                                        </button>
                                                     </td>
                                                 </tr>
                                             );
@@ -1555,7 +1591,7 @@ export default function Index({
                                             </tr>
                                         ) : (
                                             filteredExpenseItems.map((item) => {
-                                                const isHeader = item.is_header;
+                                                const isHeader = item.is_effective_header ?? item.is_header;
                                                 const isRoot = item.level === 1;
                                                 const jl = Number(item.after_jasa_layanan || 0);
                                                 const ks = Number(item.after_hasil_kerjasama || 0);
@@ -1744,7 +1780,7 @@ export default function Index({
                                     </thead>
                                     <tbody>
                                         {filteredExpenseItems.map((item) => {
-                                            const isHeader = item.is_header;
+                                            const isHeader = item.is_effective_header ?? item.is_header;
                                             const isRoot = item.level === 1;
                                             const diff = Number(item.difference || 0);
 
@@ -2032,20 +2068,20 @@ export default function Index({
                                                                         {item.requisition?.requisition_number}
                                                                     </span>
                                                                     <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[10px] font-black mt-1 w-fit ${
-                                                                        item.status === 'Disetujui' || item.status === 'Disetujui_Selesai'
+                                                                        item.status === 'Disetujui'
                                                                             ? 'bg-teal-50 text-teal-700 border border-teal-200/80 shadow-sm'
                                                                             : item.status === 'Ditolak'
                                                                             ? 'bg-rose-50 text-rose-700 border border-rose-200/80 shadow-sm'
                                                                             : 'bg-amber-50 text-amber-700 border border-amber-200/80 shadow-sm'
                                                                     }`}>
                                                                         <span className={`h-1.5 w-1.5 rounded-full ${
-                                                                            item.status === 'Disetujui' || item.status === 'Disetujui_Selesai'
+                                                                            item.status === 'Disetujui'
                                                                                 ? 'bg-teal-500'
                                                                                 : item.status === 'Ditolak'
                                                                                 ? 'bg-rose-500'
                                                                                 : 'bg-amber-500'
                                                                         }`} />
-                                                                        {item.status === 'Disetujui' || item.status === 'Disetujui_Selesai'
+                                                                        {item.status === 'Disetujui'
                                                                             ? 'Disetujui (ACC Final)'
                                                                             : item.status === 'Ditolak'
                                                                             ? 'Ditolak'
@@ -2176,20 +2212,20 @@ export default function Index({
                                                                         {item.requisition?.requisition_number}
                                                                     </span>
                                                                     <span className={`inline-flex items-center gap-1 text-[10px] font-black mt-0.5 ${
-                                                                        item.status === 'Disetujui' || item.status === 'Disetujui_Selesai'
+                                                                        item.status === 'Disetujui'
                                                                             ? 'text-teal-700'
                                                                             : item.status === 'Ditolak'
                                                                             ? 'text-rose-700'
                                                                             : 'text-amber-700'
                                                                     }`}>
                                                                         <span className={`h-1.5 w-1.5 rounded-full ${
-                                                                            item.status === 'Disetujui' || item.status === 'Disetujui_Selesai'
+                                                                            item.status === 'Disetujui'
                                                                                 ? 'bg-teal-500'
                                                                                 : item.status === 'Ditolak'
                                                                                 ? 'bg-rose-500'
                                                                                 : 'bg-amber-500'
                                                                         }`} />
-                                                                        {item.status === 'Disetujui' || item.status === 'Disetujui_Selesai'
+                                                                        {item.status === 'Disetujui'
                                                                             ? 'Disetujui (ACC Final)'
                                                                             : item.status === 'Ditolak'
                                                                             ? 'Ditolak'
@@ -2365,93 +2401,6 @@ export default function Index({
                         </div>
                     </div>
                 </div>
-            )}
-
-            {/* MODAL 1: EDIT REVENUE ITEM (TARGET PENDAPATAN) */}
-            {editingRevenueItem && (
-                <Modal show={!!editingRevenueItem} onClose={() => setEditingRevenueItem(null)} maxWidth="md">
-                    <form onSubmit={submitRevenueItemEdit} className="p-6">
-                        <div className="flex items-center gap-3 border-b border-slate-200 pb-4">
-                            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-teal-100 text-teal-800 text-xl font-bold">
-                                <CircleDollarSign size={18} className="inline mr-1 text-emerald-500" />
-                            </span>
-                            <div>
-                                <h3 className="text-base font-black text-slate-900">
-                                    Penetapan Target Pendapatan
-                                </h3>
-                                <p className="text-xs text-slate-500 font-medium">
-                                    Pos: <span className="font-bold text-slate-800">{editingRevenueItem.item_name}</span>
-                                </p>
-                            </div>
-                        </div>
-
-                        <div className="my-5 space-y-4">
-                            {/* Visual Info Chips */}
-                            <div className="grid grid-cols-2 gap-2 text-xs">
-                                <div className="rounded-xl bg-slate-50 p-3 border border-slate-200/80">
-                                    <span className="text-slate-500 block text-[11px]">Target Saat Ini:</span>
-                                    <span className="font-mono font-bold text-slate-900 text-sm block mt-0.5">
-                                        {formatRupiah(editingRevenueItem.after_amount || editingRevenueItem.before_amount)}
-                                    </span>
-                                </div>
-                                <div className="rounded-xl bg-teal-50/60 p-3 border border-teal-200/80">
-                                    <span className="text-teal-700 block text-[11px]">Realisasi Kas Masuk:</span>
-                                    <span className="font-mono font-bold text-teal-900 text-sm block mt-0.5">
-                                        {formatRupiah(editingRevenueItem.realized_amount)}
-                                    </span>
-                                </div>
-                            </div>
-
-                            <div>
-                                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                                    Target Pendapatan Baru (Rp)
-                                </label>
-                                <div className="relative">
-                                    <span className="absolute left-3.5 top-2.5 text-xs font-bold text-slate-400">Rp</span>
-                                    <input
-                                        type="number"
-                                        min="0"
-                                        step="1000"
-                                        value={revenueItemForm.data.after_amount}
-                                        onChange={(e) => revenueItemForm.setData('after_amount', e.target.value)}
-                                        className="w-full rounded-xl font-mono font-bold text-slate-900 focus:border-teal-600 focus:ring-teal-500 text-sm py-2 pl-10 pr-3 shadow-2xs"
-                                        required
-                                    />
-                                </div>
-                                <div className="mt-2 flex items-center justify-between text-xs">
-                                    <span className="text-slate-500">Format Nilai:</span>
-                                    <span className="font-mono font-bold text-teal-800">
-                                        {formatRupiah(revenueItemForm.data.after_amount)}
-                                    </span>
-                                </div>
-                            </div>
-
-                            <div className="rounded-xl bg-teal-50 p-3 text-[11px] text-teal-800 border border-teal-200/80 flex items-start gap-2">
-                                <span className="text-sm shrink-0"><Lightbulb size={18} className="inline mr-1 text-amber-500" /></span>
-                                <p className="font-medium leading-relaxed">
-                                    Target yang Anda tetapkan akan otomatis mengakumulasi kelompok pos induk dan langsung memperbarui neraca <strong>Ringkasan & SiLPA</strong>.
-                                </p>
-                            </div>
-                        </div>
-
-                        <div className="flex items-center justify-end gap-2.5 border-t border-slate-200 pt-4">
-                            <button
-                                type="button"
-                                onClick={() => setEditingRevenueItem(null)}
-                                className="rounded-xl bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 transition cursor-pointer"
-                            >
-                                Batal
-                            </button>
-                            <button
-                                type="submit"
-                                disabled={revenueItemForm.processing}
-                                className="rounded-xl bg-teal-600 hover:bg-teal-700 px-5 py-2 text-xs font-bold text-white shadow-md transition disabled:opacity-50 cursor-pointer"
-                            >
-                                {revenueItemForm.processing ? 'Menyimpan...' : 'Simpan Target Pendapatan'}
-                            </button>
-                        </div>
-                    </form>
-                </Modal>
             )}
 
             {/* MODAL 2: EDIT EXPENSE ITEM (MULTI-SUMBER DANA) */}

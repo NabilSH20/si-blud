@@ -35,8 +35,6 @@ const getStatusBadge = (status) => {
                 dot: 'bg-amber-500',
             };
         case 'Disetujui':
-        case 'Disetujui_Selesai':
-        case 'Diproses_Keuangan':
             return {
                 label: 'Disetujui (ACC Final)',
                 desc: 'Pengajuan telah disahkan oleh Bagian Perencanaan, memotong pagu rekening belanja RBA, dan sah direalisasikan.',
@@ -103,19 +101,25 @@ const mapDetailToFormItem = (d) => {
     };
 };
 
-export default function Show({ requisition, rbaList = [] }) {
+export default function Show({ requisition, rbaList = [], bludCashSummary = null }) {
     const statusInfo = getStatusBadge(requisition.status);
     const details = requisition.requisition_details || requisition.requisitionDetails || [];
     const isPending = requisition.status === 'Pending_Perencanaan';
     const [showRejectConfirmation, setShowRejectConfirmation] = useState(false);
 
-    // Filter leaf accounts (rekening definitif siap dibebani anggaran)
+    // Filter akun efektif (rekening daun, atau rekening detail level >= 5 yang sub-anaknya berpagu 0)
     const leafAccounts = useMemo(() => {
         return rbaList.filter((acc) => {
-            const hasChildren = rbaList.some(
+            const children = rbaList.filter(
+                (other) => other.account_code !== acc.account_code && other.parent_code === acc.account_code
+            );
+            const hasDescendant = rbaList.some(
                 (other) => other.account_code !== acc.account_code && other.account_code.startsWith(acc.account_code + '.')
             );
-            return !hasChildren;
+            if (!hasDescendant) return true;
+            const hasAllocatedChild = children.some((c) => Number(c.total_budget || c.available_budget || c.remaining_budget || 0) > 0);
+            if (hasAllocatedChild) return false;
+            return Number(acc.total_budget || acc.available_budget || acc.remaining_budget || 0) > 0 || acc.account_code.split('.').length >= 5;
         });
     }, [rbaList]);
 
@@ -124,6 +128,7 @@ export default function Show({ requisition, rbaList = [] }) {
         status: 'Disetujui',
         rba_account_id: requisition.rba_account_id || '',
         notes_perencanaan: requisition.notes_perencanaan || '',
+        enforce_cash_note: true,
         items: details.map(mapDetailToFormItem),
     });
 
@@ -261,6 +266,13 @@ export default function Show({ requisition, rbaList = [] }) {
         });
     }, [details, data.items, isPending]);
 
+    const availableBludCash = bludCashSummary ? Number(bludCashSummary.available_blud_cash || 0) : null;
+    const remainingCashAfter = availableBludCash !== null ? availableBludCash - totalEstimatedApproved : null;
+    const isExceedingBludCash = Boolean(
+        availableBludCash !== null && totalEstimatedApproved > 0 && totalEstimatedApproved > availableBludCash
+    );
+    const requiresMandatoryNotes = isAnyItemExceedingSSH || isExceedingBludCash;
+
     // Handle Verification Submission (Frictionless Submission with Toast)
     const handleApprove = (e) => {
         e.preventDefault();
@@ -279,11 +291,13 @@ export default function Show({ requisition, rbaList = [] }) {
             return;
         }
 
-        if (isAnyItemExceedingSSH && !data.notes_perencanaan.trim()) {
+        if (requiresMandatoryNotes && !data.notes_perencanaan.trim()) {
             Swal.fire({
                 icon: 'warning',
                 title: 'Catatan Pengesahan Wajib Diisi',
-                text: 'Terdapat harga pengajuan yang melebihi Standar Satuan Harga (SSH). Mohon isi Catatan Pengesahan sebagai justifikasi.',
+                text: isExceedingBludCash
+                    ? 'Nilai pengesahan melebihi sisa Dana Kas BLUD yang sudah masuk saat ini. Mohon isi Catatan Pengesahan sebagai justifikasi.'
+                    : 'Terdapat harga pengajuan yang melebihi Standar Satuan Harga (SSH). Mohon isi Catatan Pengesahan sebagai justifikasi.',
             });
             return;
         }
@@ -342,7 +356,7 @@ export default function Show({ requisition, rbaList = [] }) {
     };
 
     const unitName = requisition.unit?.name || requisition.division?.name || 'Unit Pengusul';
-    const fiscalYear = requisition.budget_year || requisition.fiscal_year || '2026';
+    const fiscalYear = requisition.budget_year || requisition.fiscal_year || new Date().getFullYear();
     const activeRbaAccount = rbaList.find((a) => String(a.id) === String(data.rba_account_id)) || requisition.rba_account;
 
     return (
@@ -856,7 +870,28 @@ export default function Show({ requisition, rbaList = [] }) {
 
                         {/* Catatan / Rekomendasi Tim Perencanaan */}
                         <div className="px-6 pb-6 pt-2">
-                            <div className="border-t border-slate-100 pt-4 space-y-1.5">
+                            <div className="border-t border-slate-100 pt-4 space-y-2.5">
+                                {bludCashSummary && isPending && (
+                                    <div className={`rounded-xl border p-3.5 text-xs ${
+                                        isExceedingBludCash
+                                            ? 'border-amber-300 bg-amber-50 text-amber-950'
+                                            : 'border-emerald-200 bg-emerald-50/70 text-emerald-950'
+                                    }`}>
+                                        <div className="flex flex-wrap items-center justify-between gap-2">
+                                            <span className="font-bold">
+                                                Ketersediaan Dana Kas BLUD (T.A. {bludCashSummary.fiscal_year})
+                                            </span>
+                                            <span className="font-mono font-black">
+                                                Sisa Kas: {formatRupiah(availableBludCash)} &rarr; Setelah ACC: {formatRupiah(remainingCashAfter)}
+                                            </span>
+                                        </div>
+                                        {isExceedingBludCash && (
+                                            <p className="mt-1 text-[11px] font-semibold text-amber-900">
+                                                Perhatian: Total ACC melampaui kas BLUD terkumpul saat ini. Pengesahan tetap dapat dilanjutkan selama pagu RBA mencukupi, dengan wajib mencantumkan catatan alasan di bawah.
+                                            </p>
+                                        )}
+                                    </div>
+                                )}
                                 {isAnyItemExceedingSSH && (
                                     <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 mb-4 flex items-start gap-3">
                                         <div className="text-amber-500 mt-0.5 shrink-0">
@@ -873,7 +908,7 @@ export default function Show({ requisition, rbaList = [] }) {
                                     htmlFor="notes_perencanaan"
                                     className="block text-xs font-bold text-slate-700 mb-1"
                                 >
-                                    Catatan / Rekomendasi Tim Perencanaan {isAnyItemExceedingSSH ? <span className="text-rose-500 font-bold">* (Wajib karena melebihi SSH)</span> : <span className="text-slate-400 font-normal">(Opsional)</span>}
+                                    Catatan / Rekomendasi Tim Perencanaan {requiresMandatoryNotes ? <span className="text-rose-500 font-bold">* (Wajib)</span> : <span className="text-slate-400 font-normal">(Opsional)</span>}
                                 </label>
                                 {isPending ? (
                                     <textarea

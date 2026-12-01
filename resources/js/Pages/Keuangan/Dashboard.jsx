@@ -27,13 +27,12 @@ const formatRupiahShort = (number) => {
 export default function Dashboard({
     total_budgets = 0,
     total_budget_remaining = 0,
-    total_processed = 0,
     total_revenue = 0,
     total_spent = 0,
     budget_chart_data = [],
     top_budgets = [],
     revenue_trend = [],
-    active_year = 2026,
+    active_year = new Date().getFullYear(),
 }) {
     const { auth } = usePage().props;
     const [currentTime, setCurrentTime] = useState(new Date());

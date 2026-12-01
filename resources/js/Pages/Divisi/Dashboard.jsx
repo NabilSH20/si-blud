@@ -30,8 +30,6 @@ const getStatusBadge = (status) => {
                 className: 'bg-amber-50 text-amber-800 border-amber-200',
             };
         case 'Disetujui':
-        case 'Disetujui_Selesai':
-        case 'Diproses_Keuangan':
             return {
                 label: 'Disetujui (ACC Final)',
                 className: 'bg-teal-50 text-teal-800 border-teal-200',
@@ -52,13 +50,12 @@ const getStatusBadge = (status) => {
 export default function Dashboard({
     total_requests = 0,
     pending_requests = 0,
-    in_finance_requests = 0,
     approved_requests = 0,
     rejected_requests = 0,
     total_estimated = 0,
     total_approved = 0,
     recent_requisitions = [],
-    active_year = 2026,
+    active_year = new Date().getFullYear(),
     user_division = null,
     user_unit = null,
 }) {
