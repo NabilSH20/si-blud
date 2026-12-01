@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Unit;
+use App\Services\AuditLogService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -33,7 +34,15 @@ class UnitController extends Controller
 
         $validated['unit_code'] = strtoupper(trim($validated['unit_code']));
 
-        Unit::create($validated);
+        $unit = Unit::create($validated);
+
+        AuditLogService::log(
+            'ORGANIZATIONS',
+            'CREATE_UNIT',
+            "Menambahkan unit kerja baru: {$unit->name} ({$unit->unit_code})",
+            null,
+            $unit->only(['id', 'division_id', 'unit_code', 'name'])
+        );
 
         return redirect()
             ->route('divisions.index')
@@ -66,8 +75,17 @@ class UnitController extends Controller
         ]);
 
         $validated['unit_code'] = strtoupper(trim($validated['unit_code']));
+        $before = $unit->only(['id', 'division_id', 'unit_code', 'name']);
 
         $unit->update($validated);
+
+        AuditLogService::log(
+            'ORGANIZATIONS',
+            'UPDATE_UNIT',
+            "Memperbarui data unit kerja: {$unit->name} ({$unit->unit_code})",
+            $before,
+            $unit->only(['id', 'division_id', 'unit_code', 'name'])
+        );
 
         return redirect()
             ->route('divisions.index')
@@ -90,7 +108,15 @@ class UnitController extends Controller
         }
 
         $name = $unit->name;
+        $before = $unit->only(['id', 'division_id', 'unit_code', 'name']);
         $unit->delete();
+
+        AuditLogService::log(
+            'ORGANIZATIONS',
+            'DELETE_UNIT',
+            "Menghapus unit kerja: {$name} ({$before['unit_code']})",
+            $before
+        );
 
         return redirect()
             ->route('divisions.index')

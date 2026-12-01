@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Division;
 use App\Models\Unit;
+use App\Services\AuditLogService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -59,7 +60,15 @@ class DivisionController extends Controller
 
         $validated['division_code'] = strtoupper(trim($validated['division_code']));
 
-        Division::create($validated);
+        $division = Division::create($validated);
+
+        AuditLogService::log(
+            'ORGANIZATIONS',
+            'CREATE_DIVISION',
+            "Menambahkan divisi baru: {$division->name} ({$division->division_code})",
+            null,
+            $division->only(['id', 'division_code', 'name', 'group'])
+        );
 
         return redirect()
             ->route('divisions.index')
@@ -89,8 +98,17 @@ class DivisionController extends Controller
         ]);
 
         $validated['division_code'] = strtoupper(trim($validated['division_code']));
+        $before = $division->only(['id', 'division_code', 'name', 'group']);
 
         $division->update($validated);
+
+        AuditLogService::log(
+            'ORGANIZATIONS',
+            'UPDATE_DIVISION',
+            "Memperbarui data divisi: {$division->name} ({$division->division_code})",
+            $before,
+            $division->only(['id', 'division_code', 'name', 'group'])
+        );
 
         return redirect()
             ->route('divisions.index')
@@ -117,7 +135,15 @@ class DivisionController extends Controller
         }
 
         $name = $division->name;
+        $before = $division->only(['id', 'division_code', 'name', 'group']);
         $division->delete();
+
+        AuditLogService::log(
+            'ORGANIZATIONS',
+            'DELETE_DIVISION',
+            "Menghapus divisi: {$name} ({$before['division_code']})",
+            $before
+        );
 
         return redirect()
             ->route('divisions.index')

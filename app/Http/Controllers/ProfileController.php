@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Services\AuditLogService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -19,6 +20,7 @@ class ProfileController extends Controller
     {
         $role = $request->user()?->role;
         $dashboardRoute = match ($role) {
+            'super_admin' => 'superadmin.dashboard',
             'admin' => 'admin.dashboard',
             'perencanaan' => 'perencanaan.dashboard',
             'keuangan' => 'keuangan.dashboard',
@@ -49,7 +51,15 @@ class ProfileController extends Controller
             'avatar' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:2048'],
         ]);
 
-        if ($request->hasFile('avatar')) {
+        $before = [
+            'name' => $user->name,
+            'email' => $user->email,
+            'has_avatar' => (bool) $user->avatar,
+        ];
+
+        $hasNewAvatar = $request->hasFile('avatar');
+
+        if ($hasNewAvatar) {
             if ($user->avatar && Storage::disk('public')->exists($user->avatar)) {
                 Storage::disk('public')->delete($user->avatar);
             }
@@ -67,6 +77,18 @@ class ProfileController extends Controller
 
         $user->save();
 
+        AuditLogService::log(
+            'PROFILE',
+            'UPDATE_PROFILE',
+            "Pengguna {$user->name} ({$user->role}) memperbarui profil akun",
+            $before,
+            [
+                'name' => $user->name,
+                'email' => $user->email,
+                'avatar_updated' => $hasNewAvatar,
+            ]
+        );
+
         return redirect()->back(fallback: route('profile.edit'))->with('success', 'Profil dan foto akun berhasil diperbarui.');
     }
 
@@ -83,6 +105,13 @@ class ProfileController extends Controller
         $request->user()->update([
             'password' => Hash::make($validated['password']),
         ]);
+
+        $user = $request->user();
+        AuditLogService::log(
+            'PROFILE',
+            'UPDATE_PASSWORD',
+            "Pengguna {$user->name} ({$user->role}) mengubah kata sandi akunnya"
+        );
 
         return back()->with('success', 'Kata sandi berhasil diperbarui.');
     }

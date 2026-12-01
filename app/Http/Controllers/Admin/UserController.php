@@ -11,7 +11,9 @@ use App\Services\AuditLogService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
@@ -265,6 +267,10 @@ class UserController extends Controller
             'is_active' => ! $user->is_active,
         ]);
 
+        if (! $user->is_active && Schema::hasTable('sessions')) {
+            DB::table('sessions')->where('user_id', $user->id)->delete();
+        }
+
         $statusLabel = $user->is_active ? 'diaktifkan' : 'dinonaktifkan';
 
         AuditLogService::log(
@@ -303,6 +309,9 @@ class UserController extends Controller
 
         $name = $user->name;
         $deletedData = $user->only(['id', 'name', 'email', 'role', 'nip', 'nik']);
+        if (Schema::hasTable('sessions')) {
+            DB::table('sessions')->where('user_id', $user->id)->delete();
+        }
         $user->delete();
 
         AuditLogService::log(

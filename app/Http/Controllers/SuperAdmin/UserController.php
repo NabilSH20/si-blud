@@ -5,12 +5,15 @@ namespace App\Http\Controllers\SuperAdmin;
 use App\Http\Controllers\Controller;
 use App\Models\Division;
 use App\Models\Requisition;
+use App\Models\Unit;
 use App\Models\User;
 use App\Services\AuditLogService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
@@ -66,6 +69,15 @@ class UserController extends Controller
             ],
         ]);
 
+        if (! empty($validated['division_id']) && ! empty($validated['unit_id'])) {
+            $unitBelongs = Unit::where('id', $validated['unit_id'])
+                ->where('division_id', $validated['division_id'])
+                ->exists();
+            if (! $unitBelongs) {
+                return back()->withErrors(['unit_id' => 'Unit kerja yang dipilih tidak sesuai dengan bidang yang dipilih.'])->withInput();
+            }
+        }
+
         $user = User::create([
             'name' => $validated['name'],
             'nip' => $validated['nip'] ?? null,
@@ -118,6 +130,19 @@ class UserController extends Controller
                 Rule::requiredIf($request->role === 'divisi'),
             ],
         ]);
+
+        if ($user->id === Auth::id() && $validated['role'] !== $user->role) {
+            return back()->with('error', 'Anda tidak dapat mengubah role akun Anda sendiri.')->withInput();
+        }
+
+        if (! empty($validated['division_id']) && ! empty($validated['unit_id'])) {
+            $unitBelongs = Unit::where('id', $validated['unit_id'])
+                ->where('division_id', $validated['division_id'])
+                ->exists();
+            if (! $unitBelongs) {
+                return back()->withErrors(['unit_id' => 'Unit kerja yang dipilih tidak sesuai dengan bidang yang dipilih.'])->withInput();
+            }
+        }
 
         $before = $user->only(['name', 'email', 'role', 'nip', 'nik', 'is_active', 'position']);
 
@@ -187,6 +212,10 @@ class UserController extends Controller
             'is_active' => ! $user->is_active,
         ]);
 
+        if (! $user->is_active && Schema::hasTable('sessions')) {
+            DB::table('sessions')->where('user_id', $user->id)->delete();
+        }
+
         $statusLabel = $user->is_active ? 'diaktifkan' : 'dinonaktifkan';
 
         AuditLogService::log(
@@ -217,6 +246,9 @@ class UserController extends Controller
 
         $name = $user->name;
         $deletedData = $user->only(['id', 'name', 'email', 'role', 'nip', 'nik']);
+        if (Schema::hasTable('sessions')) {
+            DB::table('sessions')->where('user_id', $user->id)->delete();
+        }
         $user->delete();
 
         AuditLogService::log(

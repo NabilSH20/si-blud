@@ -77,7 +77,7 @@ class A6UserDeletionPolicyTest extends TestCase
             'unit_id' => $unit->id,
             'rba_account_id' => $account->id,
             'total_estimated' => 75000,
-            'status' => 'Diproses_Keuangan',
+            'status' => Requisition::STATUS_DISETUJUI,
             'verified_by_perencanaan_id' => $verifier->id,
         ]);
 
