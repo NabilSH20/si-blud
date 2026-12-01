@@ -9,9 +9,9 @@ use App\Models\FiscalYear;
 use App\Models\Item;
 use App\Models\RbaAccount;
 use App\Models\Requisition;
-use App\Models\Revenue;
 use App\Models\Unit;
 use App\Models\User;
+use App\Services\BludFinancialService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
@@ -24,13 +24,15 @@ class DashboardController extends Controller
      */
     public function index(Request $request): Response
     {
-        $activeYear = (int) session('active_year', date('Y'));
+        $activeYear = (int) (session('active_year') ?? FiscalYear::getDefaultYear() ?? date('Y'));
         $fiscalYear = FiscalYear::where('year', $activeYear)->first();
 
         // 1. KPI Perencanaan (RBA & Usulan)
         $reqQuery = Requisition::where(function ($q) use ($activeYear) {
             $q->where('budget_year', $activeYear)
-                ->orWhere('fiscal_year', $activeYear);
+                ->orWhere(function ($sq) use ($activeYear) {
+                    $sq->whereNull('budget_year')->where('fiscal_year', $activeYear);
+                });
         });
 
         $totalRequisitions = (clone $reqQuery)->count();
@@ -39,15 +41,20 @@ class DashboardController extends Controller
         $ditolak = (clone $reqQuery)->where('status', 'Ditolak')->count();
         $totalEstimatedUsulan = (float) (clone $reqQuery)->sum('total_estimated');
 
-        $rbaQuery = RbaAccount::where(function ($q) use ($activeYear) {
+        $rbaAccounts = RbaAccount::where(function ($q) use ($activeYear) {
             $q->where('period_year', $activeYear)->orWhere('year', $activeYear);
-        });
-        $totalPaguMurni = (float) (clone $rbaQuery)->sum('total_budget');
-        $totalPaguPergeseran = (float) (clone $rbaQuery)->selectRaw('COALESCE(SUM(COALESCE(budget_after_revision, total_budget)), 0) as total')->value('total');
+        })->get();
+        $rootRbaAccounts = RbaAccount::filterRootAccounts($rbaAccounts);
 
-        // 2. KPI Keuangan (Pendapatan & Realisasi Kas Belanja Disetujui)
-        $totalRevenue = (float) Revenue::whereYear('date', $activeYear)->sum('amount');
-        $totalRealisasiBelanja = (float) (clone $reqQuery)->where('status', 'Disetujui')->sum('total_approved');
+        $totalPaguMurni = (float) $rootRbaAccounts->sum('total_budget');
+        $totalPaguPergeseran = (float) $rootRbaAccounts->sum(
+            fn ($acc) => $acc->budget_after_revision !== null ? (float) $acc->budget_after_revision : (float) $acc->total_budget
+        );
+
+        // 2. KPI Keuangan (Pendapatan & Realisasi Kas Belanja Disetujui - Single Source of Truth)
+        $realization = app(BludFinancialService::class)->getRealizationSummary($activeYear);
+        $totalRevenue = $realization['total_revenue'];
+        $totalRealisasiBelanja = $realization['total_expense'];
 
         // 3. KPI Pengguna & Sistem
         $totalUsers = User::count();

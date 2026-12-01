@@ -264,7 +264,7 @@ class MultiYearRbaIsolationAndShiftProtectionTest extends TestCase
     }
 
     /**
-     * Test 4: Verifikasi Perencanaan memvalidasi komitmen pagu (Diproses_Keuangan)
+     * Test 4: Verifikasi Perencanaan memvalidasi komitmen pagu
      */
     public function test_perencanaan_verification_validates_budget_commitments(): void
     {
@@ -466,7 +466,7 @@ class MultiYearRbaIsolationAndShiftProtectionTest extends TestCase
     }
 
     /**
-     * Test 6: Proteksi pergeseran RBA (updateItem & activate) memperhitungkan komitmen pagu (Diproses_Keuangan)
+     * Test 6: Proteksi pergeseran RBA (updateItem & activate) memperhitungkan pagu terpakai
      */
     public function test_rba_shift_update_and_activation_prevents_reduction_below_spent_plus_committed_budget(): void
     {

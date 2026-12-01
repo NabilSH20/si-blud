@@ -88,24 +88,34 @@ class RbaBelanjaPergeseranTest extends TestCase
         $this->assertGreaterThan(0, (float) $header1121->after_total);
     }
 
-    public function test_perencanaan_can_update_revenue_item_and_recalculate_headers(): void
+    public function test_perencanaan_views_keuangan_revenue_targets_read_only_and_rejects_mutation(): void
     {
         $perencanaan = User::factory()->create(['role' => 'perencanaan']);
-        // Find leaf revenue item for Rawat Jalan
+        $keuangan = User::factory()->create(['role' => 'keuangan']);
         $revItem = RbaRevenueItem::where('item_name', 'Pendapatan Pelayanan Rawat Jalan')->firstOrFail();
 
-        $response = $this->actingAs($perencanaan)->patch(route('perencanaan.rba.revenue-items.update', $revItem->id), [
-            'after_amount' => 6000000000, // Rp 6 Milyar
-        ]);
+        $this->actingAs($perencanaan)
+            ->patch(route('perencanaan.rba.revenue-items.update', $revItem->id), [
+                'after_amount' => 6000000000,
+            ])
+            ->assertForbidden();
 
-        $response->assertRedirect();
+        // Keuangan sets authoritative target -> synced into RBA revenue_items & Ringkasan
+        $this->actingAs($keuangan)
+            ->post(route('revenues.targets.store'), [
+                'fiscal_year' => 2026,
+                'targets' => [
+                    [
+                        'source_name' => 'Pendapatan Pelayanan Rawat Jalan',
+                        'category' => 'Jasa Layanan',
+                        'target_yearly' => 6000000000,
+                    ],
+                ],
+            ])
+            ->assertRedirect();
 
-        $revItem->refresh();
-        $this->assertEquals(6000000000, (float) $revItem->after_amount);
-
-        // Verify root header '0' total reflects the update
         $rootHeader = RbaRevenueItem::where('item_code', '0')->firstOrFail();
-        $this->assertGreaterThan(0, (float) $rootHeader->after_amount);
+        $this->assertEquals(6000000000, (float) $rootHeader->after_amount);
     }
 
     public function test_perencanaan_can_activate_shift_and_sync_to_budgets(): void

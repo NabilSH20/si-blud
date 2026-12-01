@@ -4,8 +4,9 @@ namespace Database\Seeders;
 
 use App\Models\RbaAccount;
 use App\Models\RbaExpenseItem;
-use App\Models\RbaRevenueItem;
 use App\Models\RbaShift;
+use App\Models\RevenueTarget;
+use App\Services\BludFinancialService;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 
@@ -36,69 +37,15 @@ class RbaMurni2027Seeder extends Seeder
                 ]
             );
 
-            // Bersihkan item lama shift ini jika ada
-            RbaRevenueItem::where('rba_shift_id', $shift->id)->delete();
-            RbaExpenseItem::where('rba_shift_id', $shift->id)->delete();
-
             // =========================================================================
-            // 2. TARGET PENDAPATAN BLUD RSJ TAMPAN TA 2027 (Total Rp 45.000.000.000)
+            // 2. TARGET PENDAPATAN BLUD TA 2027 (Single Source: Keuangan RevenueTarget)
             // =========================================================================
-            $revenues = [
-                // Root
-                ['code' => '0', 'name' => 'PENDAPATAN', 'parent' => null, 'level' => 1, 'is_header' => true, 'amount' => 45000000000],
-
-                // 1. Jasa Layanan BLUD (Total: Rp 25.500.000.000)
-                ['code' => '1', 'name' => 'JASA LAYANAN', 'parent' => '0', 'level' => 1, 'is_header' => true, 'amount' => 25500000000],
-                ['code' => 'a', 'name' => 'Pendapatan Pelayanan Gawat Darurat (IGD)', 'parent' => '1', 'level' => 2, 'is_header' => false, 'amount' => 120000000],
-                ['code' => 'b', 'name' => 'Pendapatan Pelayanan Intensif/UPIP', 'parent' => '1', 'level' => 2, 'is_header' => false, 'amount' => 250000000],
-                ['code' => 'c', 'name' => 'Pendapatan Pelayanan Rawat Jalan (Poliklinik)', 'parent' => '1', 'level' => 2, 'is_header' => false, 'amount' => 6500000000],
-                ['code' => 'd', 'name' => 'Pendapatan Pelayanan Rawat Inap Psikiatri', 'parent' => '1', 'level' => 2, 'is_header' => false, 'amount' => 14500000000],
-                ['code' => 'e', 'name' => 'Pendapatan Pelayanan Rawat Inap-Napza', 'parent' => '1', 'level' => 2, 'is_header' => false, 'amount' => 900000000],
-                ['code' => 'f', 'name' => 'Pendapatan Pelayanan Rehabilitasi Psikososial', 'parent' => '1', 'level' => 2, 'is_header' => false, 'amount' => 150000000],
-                ['code' => 'g', 'name' => 'Pendapatan Pelayanan Psikologi & Psikometri', 'parent' => '1', 'level' => 2, 'is_header' => false, 'amount' => 750000000],
-                ['code' => 'h', 'name' => 'Pendapatan Pelayanan Konseling Keperawatan Jiwa', 'parent' => '1', 'level' => 2, 'is_header' => false, 'amount' => 50000000],
-                ['code' => 'i', 'name' => 'Pendapatan Pelayanan Forensik Psikiatri (Visum)', 'parent' => '1', 'level' => 2, 'is_header' => false, 'amount' => 180000000],
-                ['code' => 'j', 'name' => 'Pendapatan Pelayanan Laboratorium', 'parent' => '1', 'level' => 2, 'is_header' => false, 'amount' => 1200000000],
-                ['code' => 'k', 'name' => 'Pendapatan Pelayanan Radiologi', 'parent' => '1', 'level' => 2, 'is_header' => false, 'amount' => 50000000],
-                ['code' => 'l', 'name' => 'Pendapatan Pelayanan Gizi', 'parent' => '1', 'level' => 2, 'is_header' => false, 'amount' => 50000000],
-                ['code' => 'm', 'name' => 'Pendapatan Pelayanan Farmasi & Apotek', 'parent' => '1', 'level' => 2, 'is_header' => false, 'amount' => 2500000000],
-                ['code' => 'n', 'name' => 'Pendapatan Pelayanan Rekam Medik', 'parent' => '1', 'level' => 2, 'is_header' => false, 'amount' => 400000000],
-                ['code' => 'o', 'name' => 'Pendapatan Pelayanan Ambulance/Kereta Jenazah', 'parent' => '1', 'level' => 2, 'is_header' => false, 'amount' => 50000000],
-
-                // 2. Hibah
-                ['code' => '2', 'name' => 'HIBAH', 'parent' => '0', 'level' => 1, 'is_header' => true, 'amount' => 0],
-
-                // 3. Hasil Kerja Sama (Total: Rp 500.000.000)
-                ['code' => '3', 'name' => 'HASIL KERJA SAMA', 'parent' => '0', 'level' => 1, 'is_header' => true, 'amount' => 500000000],
-                ['code' => 'a', 'name' => 'Hasil Kerjasama Diklat & Praktik Mahasiswa', 'parent' => '3', 'level' => 2, 'is_header' => false, 'amount' => 250000000],
-                ['code' => 'b', 'name' => 'Pendapatan Pengelolaan Parkir Rumah Sakit', 'parent' => '3', 'level' => 2, 'is_header' => false, 'amount' => 60000000],
-                ['code' => 'c', 'name' => 'Hasil Kerjasama Sewa Lahan & Kantin RS', 'parent' => '3', 'level' => 2, 'is_header' => false, 'amount' => 190000000],
-
-                // 4. APBD (Total: Rp 18.600.000.000)
-                ['code' => '4', 'name' => 'ANGGARAN PENDAPATAN BELANJA DAERAH (APBD)', 'parent' => '0', 'level' => 1, 'is_header' => true, 'amount' => 18600000000],
-                ['code' => '-', 'name' => 'Bantuan Operasional APBD Provinsi Riau', 'parent' => '4', 'level' => 2, 'is_header' => false, 'amount' => 18600000000],
-
-                // 5. Lain-lain Pendapatan BLUD Sah (Total: Rp 400.000.000)
-                ['code' => '5', 'name' => 'LAIN-LAIN PENDAPATAN BADAN LAYANAN UMUM DAERAH YANG SAH', 'parent' => '0', 'level' => 1, 'is_header' => true, 'amount' => 400000000],
-                ['code' => '-', 'name' => 'Jasa Giro Operasional BLUD', 'parent' => '5', 'level' => 2, 'is_header' => false, 'amount' => 350000000],
-                ['code' => '-', 'name' => 'Pendapatan Bunga Deposito BLUD', 'parent' => '5', 'level' => 2, 'is_header' => false, 'amount' => 50000000],
-            ];
-
-            $orderRev = 1;
-            foreach ($revenues as $rev) {
-                RbaRevenueItem::create([
-                    'rba_shift_id' => $shift->id,
-                    'item_code' => $rev['code'],
-                    'item_name' => $rev['name'],
-                    'parent_code' => $rev['parent'],
-                    'level' => $rev['level'],
-                    'is_header' => $rev['is_header'],
-                    'before_amount' => $rev['amount'],
-                    'after_amount' => $rev['amount'],
-                    'difference' => 0,
-                    'order_index' => $orderRev++,
-                ]);
+            if (! RevenueTarget::where('fiscal_year', 2027)->exists()) {
+                $this->call(RevenueTargetSeeder::class);
             }
+            app(BludFinancialService::class)->syncRevenueTargetsToRbaShifts(2027);
+
+            RbaExpenseItem::where('rba_shift_id', $shift->id)->delete();
 
             // =========================================================================
             // 3. PAGU BELANJA BLUD RSJ TAMPAN TA 2027 (Total Rp 44.500.000.000)

@@ -433,7 +433,7 @@ class RequesterRequisitionTest extends TestCase
             'sumber_dana' => 'BLUD',
             'sub_kegiatan' => 'Pelayanan dan Penunjang Pelayanan BLUD RS Jiwa Tampan',
             'fiscal_year' => 2027,
-            'status' => 'Diproses_Keuangan', // Sudah diverifikasi oleh perencanaan
+            'status' => Requisition::STATUS_DISETUJUI, // Sudah disetujui final oleh perencanaan
             'submission_date' => today(),
             'total_estimated' => 750000,
         ]);
@@ -717,7 +717,7 @@ class RequesterRequisitionTest extends TestCase
             'sub_kegiatan' => 'Pelayanan Farmasi',
             'fiscal_year' => 2027,
             'budget_year' => 2027,
-            'status' => 'Disetujui_Selesai',
+            'status' => Requisition::STATUS_DISETUJUI,
             'total_estimated' => 50000,
         ]);
 

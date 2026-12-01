@@ -3,12 +3,14 @@
 namespace App\Http\Controllers\Divisi;
 
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\CheckFiscalYearLock;
 use App\Models\FiscalYear;
 use App\Models\Item;
 use App\Models\RbaAccount;
 use App\Models\Requisition;
 use App\Models\RequisitionDetail;
 use App\Models\User;
+use App\Services\AuditLogService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -28,14 +30,14 @@ class RequisitionController extends Controller
             ->where('sumber_dana', 'BLUD')
             ->orderBy('account_code')
             ->get([
-                'id', 'account_code', 'account_name', 'kategori_belanja', 'parent_code', 'sumber_dana', 'remaining_budget', 'period_year',
+                'id', 'account_code', 'account_name', 'kategori_belanja', 'parent_code', 'sumber_dana', 'total_budget', 'remaining_budget', 'period_year',
             ]);
 
         if ($accounts->isEmpty()) {
             $accounts = RbaAccount::where('sumber_dana', 'BLUD')
                 ->orderBy('account_code')
                 ->get([
-                    'id', 'account_code', 'account_name', 'kategori_belanja', 'parent_code', 'sumber_dana', 'remaining_budget', 'period_year',
+                    'id', 'account_code', 'account_name', 'kategori_belanja', 'parent_code', 'sumber_dana', 'total_budget', 'remaining_budget', 'period_year',
                 ])
                 ->unique('account_code')
                 ->values();
@@ -145,20 +147,28 @@ class RequisitionController extends Controller
         }
 
         $validated = $this->validateRequisitionPayload($request);
+        $targetBudgetYear = (int) ($validated['budget_year'] ?? $validated['fiscal_year'] ?? session('active_year', FiscalYear::getDefaultYear()));
 
-        DB::transaction(function () use ($user, $validated) {
+        if ($lockedResponse = CheckFiscalYearLock::guardYear($request, $targetBudgetYear)) {
+            return $lockedResponse;
+        }
+
+        $requisition = DB::transaction(function () use ($user, $validated, $targetBudgetYear) {
             // Generate unique requisition number: REQ-YYYYMMDD-XXXX
             $datePrefix = 'REQ-'.now()->format('Ymd').'-';
-            $countToday = Requisition::whereDate('created_at', today())->count() + 1;
-            $requisitionNumber = $datePrefix.str_pad($countToday, 4, '0', STR_PAD_LEFT);
+            $lastNumber = Requisition::where('requisition_number', 'like', $datePrefix.'%')
+                ->lockForUpdate()
+                ->orderByDesc('requisition_number')
+                ->value('requisition_number');
+            $nextSeq = $lastNumber ? ((int) substr($lastNumber, strlen($datePrefix))) + 1 : 1;
+            $requisitionNumber = $datePrefix.str_pad($nextSeq, 4, '0', STR_PAD_LEFT);
 
             while (Requisition::where('requisition_number', $requisitionNumber)->exists()) {
-                $countToday++;
-                $requisitionNumber = $datePrefix.str_pad($countToday, 4, '0', STR_PAD_LEFT);
+                $nextSeq++;
+                $requisitionNumber = $datePrefix.str_pad($nextSeq, 4, '0', STR_PAD_LEFT);
             }
 
-            $targetBudgetYear = (int) ($validated['budget_year'] ?? $validated['fiscal_year'] ?? session('active_year', date('Y')));
-            $inputFiscalYear = (int) ($validated['fiscal_year'] ?? date('Y'));
+            $inputFiscalYear = (int) ($validated['fiscal_year'] ?? $targetBudgetYear);
             $firstAccountId = ! empty($validated['rba_account_id'])
                 ? RbaAccount::resolveForYear($validated['rba_account_id'], $targetBudgetYear)?->id
                 : null;
@@ -199,7 +209,23 @@ class RequisitionController extends Controller
             ]);
 
             $this->persistRequisitionDetails($requisition, $summary['processedItems']);
+
+            return $requisition;
         });
+
+        AuditLogService::log(
+            'REQUISITIONS',
+            'CREATE_REQUISITION',
+            "Unit mengajukan usulan belanja baru {$requisition->requisition_number} ({$requisition->sub_kegiatan})",
+            null,
+            [
+                'requisition_id' => $requisition->id,
+                'requisition_number' => $requisition->requisition_number,
+                'budget_year' => $requisition->budget_year,
+                'total_estimated' => (float) $requisition->total_estimated,
+                'status' => $requisition->status,
+            ]
+        );
 
         return redirect()->route('requisitions.index')
             ->with('success', 'Pengajuan belanja E-BLUD berhasil diajukan untuk perencanaan 1 tahun ke depan dan diteruskan ke Tim Perencanaan.');
@@ -218,11 +244,28 @@ class RequisitionController extends Controller
         }
 
         $wasRejected = ($requisition->status === 'Ditolak');
+        $beforeSnapshot = [
+            'status' => $requisition->status,
+            'budget_year' => $requisition->budget_year,
+            'sub_kegiatan' => $requisition->sub_kegiatan,
+            'total_estimated' => (float) $requisition->total_estimated,
+        ];
         $validated = $this->validateRequisitionPayload($request);
 
-        DB::transaction(function () use ($requisition, $validated, $request) {
-            $targetBudgetYear = (int) ($validated['budget_year'] ?? $requisition->budget_year ?? $validated['fiscal_year'] ?? session('active_year', date('Y')));
-            $inputFiscalYear = (int) ($validated['fiscal_year'] ?? $requisition->fiscal_year ?? date('Y'));
+        $existingYear = (int) ($requisition->budget_year ?? $requisition->fiscal_year ?? session('active_year', FiscalYear::getDefaultYear()));
+        $targetBudgetYear = (int) ($validated['budget_year'] ?? $requisition->budget_year ?? $validated['fiscal_year'] ?? session('active_year', FiscalYear::getDefaultYear()));
+
+        if ($lockedResponse = CheckFiscalYearLock::guardYear($request, $existingYear)) {
+            return $lockedResponse;
+        }
+        if ($targetBudgetYear !== $existingYear) {
+            if ($lockedResponse = CheckFiscalYearLock::guardYear($request, $targetBudgetYear)) {
+                return $lockedResponse;
+            }
+        }
+
+        DB::transaction(function () use ($requisition, $validated, $request, $targetBudgetYear) {
+            $inputFiscalYear = (int) ($validated['fiscal_year'] ?? $requisition->fiscal_year ?? $targetBudgetYear);
             $firstAccountId = ! empty($validated['rba_account_id'])
                 ? RbaAccount::resolveForYear($validated['rba_account_id'], $targetBudgetYear)?->id
                 : RbaAccount::resolveForYear($requisition->rba_account_id, $targetBudgetYear)?->id;
@@ -236,7 +279,8 @@ class RequisitionController extends Controller
                 $unitId,
                 $firstAccountId,
                 $requisition->rba_account_id,
-                $requisition->jenis_belanja
+                $requisition->jenis_belanja,
+                $requisition->id
             );
 
             $requisition->update([
@@ -264,6 +308,21 @@ class RequisitionController extends Controller
             $requisition->requisitionDetails()->delete();
             $this->persistRequisitionDetails($requisition, $summary['processedItems']);
         });
+
+        $requisition->refresh();
+
+        AuditLogService::log(
+            'REQUISITIONS',
+            'UPDATE_REQUISITION',
+            "Unit memperbarui usulan belanja {$requisition->requisition_number}".($wasRejected ? ' (revisi dari status Ditolak)' : ''),
+            $beforeSnapshot,
+            [
+                'status' => $requisition->status,
+                'budget_year' => $requisition->budget_year,
+                'sub_kegiatan' => $requisition->sub_kegiatan,
+                'total_estimated' => (float) $requisition->total_estimated,
+            ]
+        );
 
         $message = $wasRejected
             ? "Pengajuan {$requisition->requisition_number} berhasil direvisi dan diajukan ulang ke Tim Perencanaan."
@@ -344,7 +403,8 @@ class RequisitionController extends Controller
         int $unitId,
         ?int $firstAccountId,
         ?int $fallbackRequisitionAccountId = null,
-        ?string $fallbackRequisitionJenis = null
+        ?string $fallbackRequisitionJenis = null,
+        ?int $excludeRequisitionId = null
     ): array {
         $processedItems = [];
         $totalOperasional = 0;
@@ -369,7 +429,15 @@ class RequisitionController extends Controller
                 $unitPrice = isset($itemData['unit_price']) && $itemData['unit_price'] !== '' ? (float) $itemData['unit_price'] : 0;
 
                 $existingItem = ! empty($itemData['item_id']) ? Item::find($itemData['item_id']) : null;
-                if ($existingItem && $existingItem->source === 'USULAN_UNIT') {
+                $canMutateExistingUnitItem = $existingItem
+                    && $existingItem->source === 'USULAN_UNIT'
+                    && (int) $existingItem->origin_unit_id === $unitId
+                    && ! RequisitionDetail::where('item_id', $existingItem->id)
+                        ->when($excludeRequisitionId, fn ($q) => $q->where('requisition_id', '!=', $excludeRequisitionId))
+                        ->whereHas('requisition', fn ($q) => $q->where('unit_id', '!=', $unitId))
+                        ->exists();
+
+                if ($canMutateExistingUnitItem) {
                     $existingItem->update([
                         'rba_account_id' => $itemAccountId ?: $existingItem->rba_account_id,
                         'name' => $itemName ?: $existingItem->name,
@@ -386,7 +454,7 @@ class RequisitionController extends Controller
                     $item = $queryItem->first();
 
                     if ($item) {
-                        if ($item->source === 'USULAN_UNIT' && $unitPrice > 0 && (float) $item->standard_price !== $unitPrice) {
+                        if ($item->source === 'USULAN_UNIT' && (int) $item->origin_unit_id === $unitId && $unitPrice > 0 && (float) $item->standard_price !== $unitPrice) {
                             $item->update(['standard_price' => $unitPrice]);
                         }
                     } else {
@@ -446,11 +514,19 @@ class RequisitionController extends Controller
                         'price_origin_unit_id' => $unitId ?: null,
                     ]);
                 } elseif ($item->price_status === 'PENDING' && abs($unitPrice - $baseStandardPrice) <= 0.001) {
-                    $item->update([
-                        'pending_price' => null,
-                        'price_status' => 'NONE',
-                        'price_origin_unit_id' => null,
-                    ]);
+                    $hasOtherPendingPrice = RequisitionDetail::where('item_id', $item->id)
+                        ->when($excludeRequisitionId, fn ($q) => $q->where('requisition_id', '!=', $excludeRequisitionId))
+                        ->where('price_validation_status', 'PENDING')
+                        ->whereHas('requisition', fn ($q) => $q->where('status', 'Pending_Perencanaan'))
+                        ->exists();
+
+                    if (! $hasOtherPendingPrice) {
+                        $item->update([
+                            'pending_price' => null,
+                            'price_status' => 'NONE',
+                            'price_origin_unit_id' => null,
+                        ]);
+                    }
                 }
             }
 
@@ -551,19 +627,39 @@ class RequisitionController extends Controller
     /**
      * Remove the specified requisition from storage.
      */
-    public function destroy(Requisition $requisition): RedirectResponse
+    public function destroy(Request $request, Requisition $requisition): RedirectResponse
     {
         $this->authorizeAccess($requisition);
+
+        $reqYear = (int) ($requisition->budget_year ?? $requisition->fiscal_year ?? session('active_year', FiscalYear::getDefaultYear()));
+        if ($lockedResponse = CheckFiscalYearLock::guardYear($request, $reqYear)) {
+            return $lockedResponse;
+        }
 
         // Hanya usulan dengan status Pending_Perencanaan atau Ditolak yang boleh dihapus oleh unit
         if (! in_array($requisition->status, ['Pending_Perencanaan', 'Ditolak'])) {
             return back()->with('error', 'Usulan belanja yang sedang diproses atau sudah disetujui tidak dapat dihapus.');
         }
 
+        $beforeSnapshot = [
+            'requisition_id' => $requisition->id,
+            'requisition_number' => $requisition->requisition_number,
+            'status' => $requisition->status,
+            'budget_year' => $requisition->budget_year,
+            'total_estimated' => (float) $requisition->total_estimated,
+        ];
+
         DB::transaction(function () use ($requisition) {
             $requisition->requisitionDetails()->delete();
             $requisition->delete();
         });
+
+        AuditLogService::log(
+            'REQUISITIONS',
+            'DELETE_REQUISITION',
+            "Unit menghapus usulan belanja {$beforeSnapshot['requisition_number']}",
+            $beforeSnapshot
+        );
 
         return redirect()->route('requisitions.index')
             ->with('success', 'Usulan belanja berhasil dihapus.');
@@ -578,7 +674,7 @@ class RequisitionController extends Controller
         $user = Auth::user();
 
         // 1. Role pengawas dan verifikator memiliki izin sah meninjau dan mencetak seluruh berkas usulan belanja
-        if (in_array($user->role, ['admin', 'perencanaan', 'keuangan'])) {
+        if (in_array($user->role, ['super_admin', 'admin', 'perencanaan', 'keuangan'])) {
             return;
         }
 

@@ -3,11 +3,14 @@
 namespace App\Http\Controllers\Keuangan;
 
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\CheckFiscalYearLock;
 use App\Models\FiscalYear;
 use App\Models\RbaShift;
 use App\Models\Revenue;
 use App\Models\RevenueTarget;
 use App\Models\User;
+use App\Services\AuditLogService;
+use App\Services\BludFinancialService;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -20,37 +23,12 @@ use Inertia\Response;
 class RevenueController extends Controller
 {
     /**
-     * Grouped official revenue categories matching Document 2 of RS Jiwa Tampan.
+     * Grouped official revenue categories matching canonical BLUD structure.
      */
-    protected array $groupedSources = [
-        '1. JASA LAYANAN' => [
-            'Pendapatan Pelayanan Gawat Darurat',
-            'Pendapatan Pelayanan Intensif/UPIP',
-            'Pendapatan Pelayanan Rawat Jalan',
-            'Pendapatan Pelayanan Rawat Inap',
-            'Pendapatan Pelayanan Rawat Inap-Napza',
-            'Pendapatan Pelayanan Rehabilitasi Psikososial',
-            'Pendapatan Pelayanan Psikologi & Psikometri',
-            'Pendapatan Pelayanan Konseling Keperawatan Jiwa',
-            'Pendapatan Pelayanan Forensik Psikiatri',
-            'Pendapatan Pelayanan Laboratorium',
-            'Pendapatan Pelayanan Radiologi',
-            'Pendapatan Pelayanan Gizi',
-            'Pendapatan Pelayanan Farmasi',
-            'Pendapatan Pelayanan Rekam Medik',
-            'Pendapatan Pelayanan Ambulance/Kereta Jenazah',
-        ],
-        '2. HASIL KERJA SAMA' => [
-            'Hasil Kerjasama Diklat',
-            'Pendapatan Hasil Kerja Sama Fasilitas ( Parkir )',
-            'Hasil Kerjasama Penggunaan Fasilitas RSJ Tampan',
-        ],
-        '3. LAIN-LAIN PENDAPATAN BADAN LAYANAN UMUM DAERAH YANG SAH' => [
-            'Jasa Giro',
-            'Pendapatan Bunga',
-            'Pendapatan Lain-Lain BLUD',
-        ],
-    ];
+    public function getGroupedSources(): array
+    {
+        return Revenue::officialGroupedSources();
+    }
 
     /**
      * Get flat list of all official sources.
@@ -58,7 +36,7 @@ class RevenueController extends Controller
     public function getFlatSources(): array
     {
         $all = [];
-        foreach ($this->groupedSources as $group => $items) {
+        foreach ($this->getGroupedSources() as $group => $items) {
             foreach ($items as $item) {
                 $all[] = $item;
             }
@@ -173,7 +151,7 @@ class RevenueController extends Controller
                 'is_future_planning' => $isFuturePlanning,
             ],
             'categories' => ['Semua', 'Jasa Layanan', 'Hasil Kerja Sama', 'Lain-lain BLUD Sah'],
-            'grouped_sources' => $this->groupedSources,
+            'grouped_sources' => $this->getGroupedSources(),
             'sources' => $this->getFlatSources(),
             'targets' => $dbTargets->values(),
             'default_date' => $defaultDate,
@@ -202,22 +180,30 @@ class RevenueController extends Controller
             'targets.*.target_feb' => ['nullable', 'numeric', 'min:0'],
             'targets.*.target_mar' => ['nullable', 'numeric', 'min:0'],
             'targets.*.target_apr' => ['nullable', 'numeric', 'min:0'],
+            'targets.*.target_may' => ['nullable', 'numeric', 'min:0'],
             'targets.*.target_mei' => ['nullable', 'numeric', 'min:0'],
             'targets.*.target_jun' => ['nullable', 'numeric', 'min:0'],
             'targets.*.target_jul' => ['nullable', 'numeric', 'min:0'],
+            'targets.*.target_aug' => ['nullable', 'numeric', 'min:0'],
             'targets.*.target_agu' => ['nullable', 'numeric', 'min:0'],
             'targets.*.target_sep' => ['nullable', 'numeric', 'min:0'],
+            'targets.*.target_oct' => ['nullable', 'numeric', 'min:0'],
             'targets.*.target_okt' => ['nullable', 'numeric', 'min:0'],
             'targets.*.target_nov' => ['nullable', 'numeric', 'min:0'],
+            'targets.*.target_dec' => ['nullable', 'numeric', 'min:0'],
             'targets.*.target_des' => ['nullable', 'numeric', 'min:0'],
         ]);
+
+        if ($lockedResponse = CheckFiscalYearLock::guardYear($request, (int) $validated['fiscal_year'])) {
+            return $lockedResponse;
+        }
 
         DB::transaction(function () use ($validated) {
             foreach ($validated['targets'] as $item) {
                 $sourceName = $item['source_name'];
                 $category = $item['category'] ?? self::resolveCategory($sourceName);
                 $targetYearly = isset($item['target_yearly']) ? (float) $item['target_yearly'] : 0;
-                $targetWeekly = isset($item['target_weekly']) ? (float) $item['target_weekly'] : ($targetYearly / 52);
+                $targetWeekly = isset($item['target_weekly']) ? (float) $item['target_weekly'] : round($targetYearly / 52, 2);
 
                 RevenueTarget::updateOrCreate(
                     [
@@ -227,23 +213,39 @@ class RevenueController extends Controller
                     [
                         'category' => $category,
                         'target_yearly' => $targetYearly,
-                        'target_weekly' => $targetWeekly,
+                        'weekly_breakdown' => ['weekly_target' => $targetWeekly],
                         'target_jan' => (float) ($item['target_jan'] ?? ($targetYearly / 12)),
                         'target_feb' => (float) ($item['target_feb'] ?? ($targetYearly / 12)),
                         'target_mar' => (float) ($item['target_mar'] ?? ($targetYearly / 12)),
                         'target_apr' => (float) ($item['target_apr'] ?? ($targetYearly / 12)),
-                        'target_mei' => (float) ($item['target_mei'] ?? ($targetYearly / 12)),
+                        'target_may' => (float) ($item['target_may'] ?? $item['target_mei'] ?? ($targetYearly / 12)),
                         'target_jun' => (float) ($item['target_jun'] ?? ($targetYearly / 12)),
                         'target_jul' => (float) ($item['target_jul'] ?? ($targetYearly / 12)),
-                        'target_agu' => (float) ($item['target_agu'] ?? ($targetYearly / 12)),
+                        'target_aug' => (float) ($item['target_aug'] ?? $item['target_agu'] ?? ($targetYearly / 12)),
                         'target_sep' => (float) ($item['target_sep'] ?? ($targetYearly / 12)),
-                        'target_okt' => (float) ($item['target_okt'] ?? ($targetYearly / 12)),
+                        'target_oct' => (float) ($item['target_oct'] ?? $item['target_okt'] ?? ($targetYearly / 12)),
                         'target_nov' => (float) ($item['target_nov'] ?? ($targetYearly / 12)),
-                        'target_des' => (float) ($item['target_des'] ?? ($targetYearly / 12)),
+                        'target_dec' => (float) ($item['target_dec'] ?? $item['target_des'] ?? ($targetYearly / 12)),
                     ]
                 );
             }
         });
+
+        app(BludFinancialService::class)->syncRevenueTargetsToRbaShifts((int) $validated['fiscal_year']);
+
+        $totalTargetYearly = collect($validated['targets'])->sum(fn ($item) => (float) ($item['target_yearly'] ?? 0));
+
+        AuditLogService::log(
+            'REVENUES',
+            'SAVE_REVENUE_TARGET',
+            "Bagian Keuangan memperbarui Target Pendapatan BLUD T.A. {$validated['fiscal_year']} (total Rp ".number_format($totalTargetYearly, 0, ',', '.').')',
+            null,
+            [
+                'fiscal_year' => (int) $validated['fiscal_year'],
+                'sources_count' => count($validated['targets']),
+                'total_target_yearly' => $totalTargetYearly,
+            ]
+        );
 
         return redirect()->back()->with('success', 'Target pendapatan BLUD berhasil diperbarui.');
     }
@@ -264,26 +266,42 @@ class RevenueController extends Controller
             'description' => ['nullable', 'string', 'max:1000'],
         ]);
 
-        DB::transaction(function () use ($validated) {
+        $targetYear = (int) Carbon::parse($validated['date'])->year;
+        if ($lockedResponse = CheckFiscalYearLock::guardYear($request, $targetYear)) {
+            return $lockedResponse;
+        }
+
+        $revenue = DB::transaction(function () use ($validated) {
             $date = Carbon::parse($validated['date']);
-            $datePrefix = 'REV-'.$date->format('Ymd');
+            $datePrefix = 'REV-'.$date->format('Ymd').'-';
 
             // Generate sequential revenue number safely
-            $countToday = Revenue::whereDate('date', $validated['date'])->count();
-            $suffix = $countToday + 1;
-            while (Revenue::where('revenue_number', sprintf('%s-%04d', $datePrefix, $suffix))->exists()) {
+            $lastNumber = Revenue::where('revenue_number', 'like', $datePrefix.'%')
+                ->lockForUpdate()
+                ->orderByDesc('revenue_number')
+                ->value('revenue_number');
+            $suffix = $lastNumber ? ((int) substr($lastNumber, strlen($datePrefix))) + 1 : 1;
+            while (Revenue::where('revenue_number', $datePrefix.sprintf('%04d', $suffix))->exists()) {
                 $suffix++;
             }
-            $revenueNumber = sprintf('%s-%04d', $datePrefix, $suffix);
+            $revenueNumber = $datePrefix.sprintf('%04d', $suffix);
 
-            Revenue::create([
+            return Revenue::create([
                 'revenue_number' => $revenueNumber,
                 'source' => $validated['source'],
                 'amount' => $validated['amount'],
                 'date' => $validated['date'],
-                'description' => $validated['description'],
+                'description' => $validated['description'] ?? null,
             ]);
         });
+
+        AuditLogService::log(
+            'REVENUES',
+            'CREATE_REVENUE',
+            "Bagian Keuangan mencatat realisasi pendapatan {$revenue->revenue_number} ({$revenue->source}) sebesar Rp ".number_format((float) $revenue->amount, 0, ',', '.'),
+            null,
+            $revenue->only(['id', 'revenue_number', 'source', 'amount', 'date', 'description'])
+        );
 
         return redirect()->route('revenues.index')
             ->with('success', 'Penerimaan pendapatan BLUD berhasil dicatat.');
@@ -292,15 +310,35 @@ class RevenueController extends Controller
     /**
      * Remove the specified revenue record.
      */
-    public function destroy(Revenue $revenue): RedirectResponse
+    public function destroy(Request $request, Revenue $revenue): RedirectResponse
     {
         /** @var User $user */
         $user = Auth::user();
-        abort_unless($user && $user->role === 'keuangan', 403, 'Akses ditolak.');
+        abort_unless($user && in_array($user->role, ['keuangan', 'super_admin']), 403, 'Akses ditolak.');
+
+        $revenueYear = (int) Carbon::parse($revenue->date)->year;
+        if ($lockedResponse = CheckFiscalYearLock::guardYear($request, $revenueYear)) {
+            return $lockedResponse;
+        }
+
+        $before = [
+            'id' => $revenue->id,
+            'revenue_number' => $revenue->revenue_number,
+            'source' => $revenue->source,
+            'amount' => (float) $revenue->amount,
+            'date' => optional($revenue->date)->format('Y-m-d') ?? (string) $revenue->date,
+        ];
 
         DB::transaction(function () use ($revenue) {
             $revenue->delete();
         });
+
+        AuditLogService::log(
+            'REVENUES',
+            'DELETE_REVENUE',
+            "Menghapus catatan pendapatan {$before['revenue_number']} ({$before['source']})",
+            $before
+        );
 
         return redirect()->route('revenues.index')
             ->with('success', 'Catatan pendapatan berhasil dihapus.');

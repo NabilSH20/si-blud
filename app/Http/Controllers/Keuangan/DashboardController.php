@@ -5,9 +5,9 @@ namespace App\Http\Controllers\Keuangan;
 use App\Http\Controllers\Controller;
 use App\Models\Budget;
 use App\Models\FiscalYear;
-use App\Models\Requisition;
-use App\Models\RequisitionDetail;
+use App\Models\RbaAccount;
 use App\Models\Revenue;
+use App\Services\BludFinancialService;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -18,63 +18,44 @@ class DashboardController extends Controller
      */
     public function index(): Response
     {
-        $activeYear = (int) session('active_year', function () {
-            return class_exists(FiscalYear::class)
-                ? FiscalYear::getDefaultYear()
-                : (int) date('Y');
-        });
+        $activeYear = (int) (session('active_year') ?? FiscalYear::getDefaultYear() ?? date('Y'));
 
         $allBudgets = Budget::where('period_year', $activeYear)->get();
-        $budgetCodes = $allBudgets->pluck('account_code')->toArray();
-        $rootBudgets = $allBudgets->filter(function ($b) use ($budgetCodes) {
-            $parts = explode('.', $b->account_code);
-            $prefix = '';
-            for ($i = 0; $i < count($parts) - 1; $i++) {
-                $prefix .= ($i == 0 ? '' : '.').$parts[$i];
-                if (in_array($prefix, $budgetCodes)) {
-                    return false;
-                }
-            }
-
-            return true;
-        });
+        $rootBudgets = RbaAccount::filterRootAccounts($allBudgets);
 
         $totalInitial = (float) $rootBudgets->sum('total_budget');
         $totalRemaining = (float) $rootBudgets->sum('remaining_budget');
 
-        // P0-2 FIX: Official expense is the sum of approved requisitions, not the ledger difference
-        $totalSpent = (float) RequisitionDetail::whereHas('requisition', function ($q) use ($activeYear) {
-            $q->whereIn('status', ['Disetujui', 'Disetujui_Selesai'])
-                ->where(function ($sq) use ($activeYear) {
-                    $sq->where('budget_year', $activeYear)
-                        ->orWhere(function ($ssq) use ($activeYear) {
-                            $ssq->whereNull('budget_year')->where('fiscal_year', $activeYear);
-                        });
-                });
-        })->sum('subtotal');
-
-        $totalRevenue = (float) Revenue::whereYear('date', $activeYear)->sum('amount');
-
-        $totalLedgerSpent = max(0, $totalInitial - $totalRemaining);
+        $realization = app(BludFinancialService::class)->getRealizationSummary($activeYear);
+        $totalSpent = $realization['total_expense'];
+        $totalRevenue = $realization['total_revenue'];
 
         $budgetChartData = [
             [
                 'name' => 'Realisasi Belanja (Terpakai)',
-                'value' => $totalLedgerSpent,
+                'value' => $totalSpent,
                 'fill' => '#f59e0b',
             ],
             [
                 'name' => 'Sisa Pagu Tersedia',
-                'value' => $totalRemaining,
+                'value' => max(0, $totalInitial - $totalSpent),
                 'fill' => '#059669',
             ],
         ];
 
-        // Top 5 Budgets breakdown
-        $topBudgets = Budget::where('period_year', $activeYear)
-            ->orderByDesc('total_budget')
-            ->limit(5)
-            ->get()
+        // Top 5 leaf (non-header) DPA budgets breakdown
+        $parentCodes = $allBudgets->pluck('parent_code')->filter()->unique();
+        $leafBudgets = $allBudgets->reject(
+            fn ($b) => (bool) ($b->is_header ?? false) || $parentCodes->contains($b->account_code)
+        );
+        if ($leafBudgets->isEmpty()) {
+            $leafBudgets = $rootBudgets;
+        }
+
+        $topBudgets = $leafBudgets
+            ->sortByDesc('total_budget')
+            ->take(5)
+            ->values()
             ->map(function ($b) {
                 $initial = (float) $b->total_budget;
                 $remaining = (float) $b->remaining_budget;
@@ -106,23 +87,13 @@ class DashboardController extends Controller
             ];
         }
 
-        $totalProcessed = Requisition::whereIn('status', ['Disetujui', 'Disetujui_Selesai'])
-            ->where(function ($q) use ($activeYear) {
-                $q->where('budget_year', $activeYear)
-                    ->orWhere(function ($sq) use ($activeYear) {
-                        $sq->whereNull('budget_year')->where('fiscal_year', $activeYear);
-                    });
-            })
-            ->count();
-
         $currentInputYear = (int) date('Y');
         $ongoingYearRevenue = (float) Revenue::whereYear('date', $currentInputYear)->sum('amount');
         $isFuturePlanning = $activeYear > $currentInputYear;
 
         return Inertia::render('Keuangan/Dashboard', [
-            'total_budgets' => Budget::where('period_year', $activeYear)->count(),
+            'total_budgets' => $allBudgets->count(),
             'total_budget_remaining' => $totalRemaining,
-            'total_processed' => $totalProcessed,
             'total_revenue' => $totalRevenue,
             'budget_chart_data' => $budgetChartData,
             'top_budgets' => $topBudgets,

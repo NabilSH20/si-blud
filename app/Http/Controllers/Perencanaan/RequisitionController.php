@@ -3,11 +3,14 @@
 namespace App\Http\Controllers\Perencanaan;
 
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\CheckFiscalYearLock;
 use App\Models\FiscalYear;
 use App\Models\RbaAccount;
 use App\Models\Requisition;
 use App\Models\RequisitionDetail;
 use App\Models\Unit;
+use App\Services\AuditLogService;
+use App\Services\BludFinancialService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -60,9 +63,12 @@ class RequisitionController extends Controller
             ->orderBy('name')
             ->get(['id', 'name', 'unit_code', 'division_id']);
 
+        $bludCashSummary = app(BludFinancialService::class)->getAvailableBludCashSummary((int) $selectedYear);
+
         return Inertia::render('Perencanaan/Requisitions/Index', [
             'requisitions' => $requisitions,
             'units' => $units,
+            'bludCashSummary' => $bludCashSummary,
             'selectedYear' => $selectedYear,
             'active_year' => $activeYear,
             'success' => session('success'),
@@ -94,7 +100,10 @@ class RequisitionController extends Controller
             ->get();
 
         if ($rbaList->isEmpty()) {
-            $rbaList = RbaAccount::orderBy('account_code')->get();
+            $rbaList = RbaAccount::orderBy('account_code')
+                ->get()
+                ->unique('account_code')
+                ->values();
         }
 
         $rbaList->transform(function ($acc) {
@@ -103,9 +112,12 @@ class RequisitionController extends Controller
             return $acc;
         });
 
+        $bludCashSummary = app(BludFinancialService::class)->getAvailableBludCashSummary($year);
+
         return Inertia::render('Perencanaan/Requisitions/Show', [
             'requisition' => $requisition,
             'rbaList' => $rbaList,
+            'bludCashSummary' => $bludCashSummary,
         ]);
     }
 
@@ -114,9 +126,18 @@ class RequisitionController extends Controller
      */
     public function update(Request $request, string $id): RedirectResponse
     {
-        abort_unless(Auth::user()?->role === 'perencanaan', 403, 'Akses ditolak.');
+        abort_unless(in_array(Auth::user()?->role, ['perencanaan', 'super_admin']), 403, 'Akses ditolak.');
 
         $requisition = Requisition::with(['requisitionDetails.item'])->findOrFail($id);
+        $reqYear = (int) ($requisition->budget_year ?? $requisition->fiscal_year ?? FiscalYear::getDefaultYear());
+
+        if ($lockedResponse = CheckFiscalYearLock::guardYear($request, $reqYear)) {
+            return $lockedResponse;
+        }
+
+        if ($requisition->status !== Requisition::STATUS_PENDING_PERENCANAAN) {
+            return back()->with('error', 'Usulan belanja ini sudah diverifikasi sebelumnya dan tidak dapat diproses ulang.');
+        }
 
         $validated = $request->validate([
             'status' => ['required', 'string', 'in:Disetujui,Ditolak'],
@@ -143,7 +164,6 @@ class RequisitionController extends Controller
             'items.*.quantity_approved.min' => 'Jumlah yang disetujui minimal 0.',
         ]);
 
-        $reqYear = (int) ($requisition->budget_year ?? $requisition->fiscal_year ?? date('Y'));
         $chosenAccountId = ! empty($validated['rba_account_id'])
             ? $validated['rba_account_id']
             : ($requisition->rba_account_id ?: $requisition->requisitionDetails->first(fn ($d) => ! empty($d->item?->rba_account_id))?->item?->rba_account_id);
@@ -151,10 +171,12 @@ class RequisitionController extends Controller
         $targetAccountId = $resolvedAccount?->id;
 
         $resolvedItems = $this->resolveDetailVerificationOutcomes($requisition, $validated['items'], $validated['status']);
+        $calculatedTotalApproved = 0;
+        $cashSummary = app(BludFinancialService::class)->getAvailableBludCashSummary($reqYear);
+        $cashExceeded = false;
 
         if ($validated['status'] === 'Disetujui') {
             $exceedsSSH = false;
-            $calculatedTotalApproved = 0;
 
             foreach ($resolvedItems as $resolved) {
                 if ($resolved['exceeds_ssh'] && $resolved['quantity_approved'] > 0) {
@@ -163,27 +185,59 @@ class RequisitionController extends Controller
                 $calculatedTotalApproved += $resolved['subtotal'];
             }
 
-            if ($exceedsSSH && empty($validated['notes_perencanaan'])) {
+            if ($exceedsSSH && empty(trim((string) ($validated['notes_perencanaan'] ?? '')))) {
                 throw ValidationException::withMessages([
                     'notes_perencanaan' => 'Terdapat item dengan harga pengajuan melebihi Standar Satuan Harga (SSH). Wajib mengisi catatan alasan persetujuan.',
                 ]);
             }
 
-            // Pengecekan Ketersediaan Pagu Rekening RBA Belanja
-            if ($resolvedAccount) {
-                $availableBudget = (float) $resolvedAccount->remaining_budget;
+            $cashExceeded = $calculatedTotalApproved > 0
+                && (float) $calculatedTotalApproved > (float) $cashSummary['available_blud_cash'];
+
+            if ($cashExceeded
+                && ($cashSummary['total_cash_inflow'] > 0 || $request->boolean('enforce_cash_note'))
+                && empty(trim((string) ($validated['notes_perencanaan'] ?? '')))
+            ) {
+                $formattedTotal = 'Rp '.number_format($calculatedTotalApproved, 0, ',', '.');
+                $formattedCash = 'Rp '.number_format((float) $cashSummary['available_blud_cash'], 0, ',', '.');
+
+                throw ValidationException::withMessages([
+                    'notes_perencanaan' => "Nilai pengesahan ({$formattedTotal}) melampaui sisa Dana Kas BLUD yang sudah masuk saat ini ({$formattedCash}). Wajib mengisi catatan alasan persetujuan.",
+                ]);
+            }
+        }
+
+        $beforeSnapshot = [
+            'status' => $requisition->status,
+            'rba_account_id' => $requisition->rba_account_id,
+            'total_estimated' => (float) $requisition->total_estimated,
+            'total_approved' => (float) $requisition->total_approved,
+        ];
+
+        DB::transaction(function () use ($requisition, $validated, $resolvedItems, $targetAccountId, $calculatedTotalApproved) {
+            $lockedRequisition = Requisition::whereKey($requisition->id)->lockForUpdate()->firstOrFail();
+            if ($lockedRequisition->status !== Requisition::STATUS_PENDING_PERENCANAAN) {
+                throw ValidationException::withMessages([
+                    'status' => 'Usulan belanja ini sudah diverifikasi sebelumnya dan tidak dapat diproses ulang.',
+                ]);
+            }
+
+            $lockedAccount = $targetAccountId
+                ? RbaAccount::whereKey($targetAccountId)->lockForUpdate()->first()
+                : null;
+
+            if ($validated['status'] === 'Disetujui' && $lockedAccount) {
+                $availableBudget = (float) $lockedAccount->remaining_budget;
 
                 if ((float) $calculatedTotalApproved > $availableBudget) {
                     $formattedAvailable = 'Rp '.number_format(max(0, $availableBudget), 0, ',', '.');
                     $formattedTotal = 'Rp '.number_format($calculatedTotalApproved, 0, ',', '.');
                     throw ValidationException::withMessages([
-                        'rba_account_id' => "Sisa pagu anggaran pada rekening [{$resolvedAccount->account_code} - {$resolvedAccount->account_name}] ({$formattedAvailable}) tidak mencukupi untuk menyetujui pengajuan sebesar {$formattedTotal}. Silakan lakukan penyesuaian melalui RBA Pergeseran.",
+                        'rba_account_id' => "Sisa pagu anggaran pada rekening [{$lockedAccount->account_code} - {$lockedAccount->account_name}] ({$formattedAvailable}) tidak mencukupi untuk menyetujui pengajuan sebesar {$formattedTotal}. Silakan lakukan penyesuaian melalui RBA Pergeseran.",
                     ]);
                 }
             }
-        }
 
-        DB::transaction(function () use ($requisition, $validated, $resolvedItems, $targetAccountId, $resolvedAccount) {
             $totalApproved = 0;
 
             foreach ($resolvedItems as $resolved) {
@@ -226,9 +280,17 @@ class RequisitionController extends Controller
                             $masterUpdates['price_status'] = 'NONE';
                             $masterUpdates['price_origin_unit_id'] = null;
                         } elseif ($resolved['new_price_validation_status'] === 'TIDAK_SAH') {
-                            $masterUpdates['pending_price'] = null;
-                            $masterUpdates['price_status'] = 'NONE';
-                            $masterUpdates['price_origin_unit_id'] = null;
+                            $hasOtherPendingPrice = RequisitionDetail::where('item_id', $item->id)
+                                ->where('requisition_id', '!=', $lockedRequisition->id)
+                                ->where('price_validation_status', 'PENDING')
+                                ->whereHas('requisition', fn ($q) => $q->where('status', Requisition::STATUS_PENDING_PERENCANAAN))
+                                ->exists();
+
+                            if (! $hasOtherPendingPrice) {
+                                $masterUpdates['pending_price'] = null;
+                                $masterUpdates['price_status'] = 'NONE';
+                                $masterUpdates['price_origin_unit_id'] = null;
+                            }
                         }
                     }
 
@@ -251,24 +313,51 @@ class RequisitionController extends Controller
 
             if ($targetAccountId) {
                 $updateData['rba_account_id'] = $targetAccountId;
-                if ($resolvedAccount) {
-                    $updateData['jenis_belanja'] = in_array($resolvedAccount->kategori_belanja, ['Modal']) ? 'Modal' : 'Operasi';
+                if ($lockedAccount) {
+                    $updateData['jenis_belanja'] = in_array($lockedAccount->kategori_belanja, ['Modal']) ? 'Modal' : 'Operasi';
                 }
             }
 
-            $requisition->update($updateData);
+            $lockedRequisition->update($updateData);
 
             // Jika Disetujui, langsung mutasikan sisa pagu rekening belanja RBA
-            if ($validated['status'] === 'Disetujui' && $resolvedAccount && $totalApproved > 0) {
-                $resolvedAccount->remaining_budget = max(0, (float) $resolvedAccount->remaining_budget - (float) $totalApproved);
-                $resolvedAccount->spent_budget = (float) $resolvedAccount->spent_budget + (float) $totalApproved;
-                $resolvedAccount->save();
+            if ($validated['status'] === 'Disetujui' && $lockedAccount && $totalApproved > 0) {
+                $lockedAccount->remaining_budget = max(0, (float) $lockedAccount->remaining_budget - (float) $totalApproved);
+                $lockedAccount->spent_budget = (float) $lockedAccount->spent_budget + (float) $totalApproved;
+                $lockedAccount->save();
+
+                RbaAccount::syncHeaderRollupsForYear((int) ($lockedAccount->period_year ?: $reqYear));
             }
         });
 
-        $message = $validated['status'] === 'Disetujui'
+        $requisition->refresh();
+        $isApproved = $validated['status'] === 'Disetujui';
+
+        AuditLogService::log(
+            'REQUISITIONS',
+            $isApproved ? 'APPROVE_REQUISITION' : 'REJECT_REQUISITION',
+            $isApproved
+                ? "Tim Perencanaan menyetujui (ACC Final) usulan {$requisition->requisition_number} sebesar Rp ".number_format((float) $requisition->total_approved, 0, ',', '.')
+                : "Tim Perencanaan menolak usulan {$requisition->requisition_number}",
+            $beforeSnapshot,
+            [
+                'status' => $requisition->status,
+                'rba_account_id' => $requisition->rba_account_id,
+                'total_approved' => (float) $requisition->total_approved,
+                'notes_perencanaan' => $requisition->notes_perencanaan,
+                'available_blud_cash_before' => $cashSummary['available_blud_cash'],
+                'cash_deficit_override' => $cashExceeded,
+            ]
+        );
+
+        $message = $isApproved
             ? "Pengajuan {$requisition->requisition_number} berhasil disetujui (ACC Final) dan memotong pagu RBA belanja."
             : "Pengajuan {$requisition->requisition_number} telah ditolak.";
+
+        if ($isApproved && $cashExceeded) {
+            $formattedCash = 'Rp '.number_format((float) $cashSummary['available_blud_cash'], 0, ',', '.');
+            $message .= " Catatan: nominal melebihi sisa kas BLUD terkumpul saat ini ({$formattedCash}).";
+        }
 
         return redirect()->route('perencanaan.requisitions.index')
             ->with('success', $message);

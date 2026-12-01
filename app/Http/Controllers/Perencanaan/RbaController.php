@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Perencanaan;
 
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\Keuangan\RevenueController;
+use App\Http\Middleware\CheckFiscalYearLock;
 use App\Models\FiscalYear;
 use App\Models\Item;
 use App\Models\RbaAccount;
@@ -13,6 +13,8 @@ use App\Models\RbaShift;
 use App\Models\Requisition;
 use App\Models\RequisitionDetail;
 use App\Models\Revenue;
+use App\Services\AuditLogService;
+use App\Services\BludFinancialService;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -28,17 +30,41 @@ class RbaController extends Controller
      */
     public function index(Request $request): Response
     {
-        // 1. Ambil tahun aktif dari master FiscalYear buatan Admin
-        $activeFiscalYears = FiscalYear::where('is_active', true)->orderBy('year')->pluck('year')->toArray();
-        if (empty($activeFiscalYears)) {
-            $shiftYears = RbaShift::distinct()->pluck('year')->filter()->toArray();
-            $reqYears = Requisition::distinct()->pluck('budget_year')->filter()->toArray();
-            $activeFiscalYears = array_values(array_unique(array_merge($shiftYears, $reqYears)));
-        }
+        // 1. Ambil tahun aktif dari master FiscalYear buatan Admin atau data existing
+        $fiscalYearRows = FiscalYear::where('is_active', true)->orderBy('year')->pluck('year')->toArray();
+        $shiftYears = RbaShift::distinct()->pluck('year')->filter()->toArray();
+        $reqYears = Requisition::distinct()->pluck('budget_year')->filter()->toArray();
+
+        $activeFiscalYears = ! empty($fiscalYearRows)
+            ? $fiscalYearRows
+            : array_values(array_unique(array_merge($shiftYears, $reqYears)));
 
         $defaultYear = class_exists(FiscalYear::class) ? FiscalYear::getDefaultYear() : (int) date('Y');
         $activeSessionYear = (int) session('active_year', $defaultYear);
-        $selectedYear = (int) $request->query('year', $activeSessionYear);
+
+        $knownYears = array_values(array_unique(array_merge(
+            $fiscalYearRows,
+            $shiftYears,
+            $reqYears,
+            [$defaultYear]
+        )));
+
+        $hasFiscalYearMaster = FiscalYear::exists();
+        $requestedYear = $request->query('year');
+        $selectedYear = $activeSessionYear;
+
+        if ($requestedYear !== null && is_numeric($requestedYear)) {
+            $parsedYear = (int) $requestedYear;
+            $inReasonableRange = ($parsedYear >= 2020 && $parsedYear <= 2099);
+
+            if ($inReasonableRange && (! $hasFiscalYearMaster || in_array($parsedYear, $knownYears, true))) {
+                $selectedYear = $parsedYear;
+            }
+        }
+
+        if ($hasFiscalYearMaster && ! in_array($selectedYear, $knownYears, true)) {
+            $selectedYear = $defaultYear;
+        }
 
         if (! in_array($selectedYear, $activeFiscalYears)) {
             $activeFiscalYears[] = $selectedYear;
@@ -98,27 +124,19 @@ class RbaController extends Controller
                             'order_index' => $item->order_index,
                         ]);
                     }
-
-                    foreach ($templateShift->revenueItems as $rev) {
-                        RbaRevenueItem::create([
-                            'rba_shift_id' => $shift->id,
-                            'item_code' => $rev->item_code,
-                            'item_name' => $rev->item_name,
-                            'parent_code' => $rev->parent_code,
-                            'level' => $rev->level,
-                            'is_header' => $rev->is_header,
-                            'before_amount' => $rev->after_amount,
-                            'after_amount' => $rev->after_amount,
-                            'difference' => 0,
-                            'order_index' => $rev->order_index,
-                        ]);
-                    }
                 }
 
                 return $shift;
             });
 
-            $shifts = collect([$newShift]);
+            if ($newShift->status === 'Aktif' && $newShift->expenseItems()->exists()) {
+                $newShift->activate();
+            }
+
+            // Initialize revenue items cleanly from Keuangan RevenueTarget for the new year (or Rp 0), never copying stale amounts from prior year
+            app(BludFinancialService::class)->syncRevenueTargetsToRbaShifts((int) $selectedYear);
+
+            $shifts = collect([$newShift->fresh()]);
         }
 
         $selectedShiftId = $request->query('shift_id');
@@ -126,17 +144,19 @@ class RbaController extends Controller
             ? $shifts->firstWhere('id', $selectedShiftId)
             : ($shifts->firstWhere('status', 'Aktif') ?? $shifts->first());
 
+        $financialService = app(BludFinancialService::class);
+
         if ($currentShift) {
             $this->ensureShiftItemsPopulated($currentShift);
         }
 
         // Attach computed totals to each shift for high-level version comparison
-        $shifts->transform(function ($s) {
+        $shifts->transform(function ($s) use ($financialService) {
             $this->ensureShiftItemsPopulated($s);
             $rootExp = $s->expenseItems()->where('account_code', '1')->first();
-            $rootRev = $s->revenueItems()->where('item_code', '0')->first();
+            $revTotals = $financialService->getTargetRevenueCategoryTotals((int) $s->year, $s);
             $s->total_expense = $rootExp ? (float) $rootExp->after_total : (float) $s->expenseItems()->where('is_header', false)->sum('after_total');
-            $s->total_revenue = $rootRev ? (float) $rootRev->after_amount : (float) $s->revenueItems()->where('is_header', false)->sum('after_amount');
+            $s->total_revenue = $revTotals['total'];
 
             return $s;
         });
@@ -148,94 +168,60 @@ class RbaController extends Controller
             ? $currentShift->expenseItems()->get()
             : collect();
 
+        $expenseItems->transform(function ($item) use ($expenseItems) {
+            $item->is_effective_header = RbaShift::isEffectiveHeaderItem($item, $expenseItems);
+
+            return $item;
+        });
+
         $rootExpense = $expenseItems->firstWhere('account_code', '1');
-        $leafExpenses = $expenseItems->where('is_header', false);
+        $effectiveLeafExpenses = $expenseItems->reject(fn ($item) => (bool) $item->is_effective_header);
 
         $summary = [
-            'total_before' => $rootExpense ? (float) $rootExpense->before_total : (float) $leafExpenses->sum('before_total'),
-            'total_after' => $rootExpense ? (float) $rootExpense->after_total : (float) $leafExpenses->sum('after_total'),
-            'total_difference' => $rootExpense ? (float) $rootExpense->difference : (float) ($leafExpenses->sum('after_total') - $leafExpenses->sum('before_total')),
-            'blud_before' => (float) $leafExpenses->sum(fn ($i) => $i->before_jasa_layanan + $i->before_hasil_kerjasama + $i->before_lain_lain_sah + $i->before_silpa),
-            'blud_after' => (float) $leafExpenses->sum(fn ($i) => $i->after_jasa_layanan + $i->after_hasil_kerjasama + $i->after_lain_lain_sah + $i->after_silpa),
-            'apbd_before' => (float) $leafExpenses->sum('before_apbd'),
-            'apbd_after' => (float) $leafExpenses->sum('after_apbd'),
+            'total_before' => $rootExpense ? (float) $rootExpense->before_total : (float) $effectiveLeafExpenses->sum('before_total'),
+            'total_after' => $rootExpense ? (float) $rootExpense->after_total : (float) $effectiveLeafExpenses->sum('after_total'),
+            'total_difference' => $rootExpense ? (float) $rootExpense->difference : (float) ($effectiveLeafExpenses->sum('after_total') - $effectiveLeafExpenses->sum('before_total')),
+            'blud_before' => (float) $effectiveLeafExpenses->sum(fn ($i) => $i->before_jasa_layanan + $i->before_hasil_kerjasama + $i->before_lain_lain_sah + $i->before_silpa),
+            'blud_after' => (float) $effectiveLeafExpenses->sum(fn ($i) => $i->after_jasa_layanan + $i->after_hasil_kerjasama + $i->after_lain_lain_sah + $i->after_silpa),
+            'apbd_before' => (float) $effectiveLeafExpenses->sum('before_apbd'),
+            'apbd_after' => (float) $effectiveLeafExpenses->sum('after_apbd'),
         ];
 
-        // 2. Revenue Items & Summary
-        $revenueItems = $currentShift
-            ? $currentShift->revenueItems()->get()
-            : collect();
+        // 2. Revenue Items & Summary (Read-Only mirror from Keuangan RevenueTarget + realized cash)
+        $revYear = $currentShift ? (int) $currentShift->year : (int) $selectedYear;
+        $revenueItems = $financialService->getDisplayRevenueItems($revYear, $currentShift);
+        $targetCatTotals = $financialService->getTargetRevenueCategoryTotals($revYear, $currentShift);
 
         $rootRevenue = $revenueItems->firstWhere('item_code', '0');
-        $catJasaLayanan = $revenueItems->firstWhere('item_code', '1');
-        $catKerjasama = $revenueItems->firstWhere('item_code', '3');
-        $catApbd = $revenueItems->firstWhere('item_code', '4');
-        $catLainSah = $revenueItems->firstWhere('item_code', '5');
-
-        // Realized revenues from financial transactions mapped to official positions
-        $revenuesOfYear = Revenue::whereYear('date', $currentShift ? $currentShift->year : $selectedYear)->get();
-        $realizedByPos = [];
-        foreach ($revenuesOfYear as $rev) {
-            $normalized = Revenue::normalizeSourceToPosName($rev->source);
-            $realizedByPos[$normalized] = ($realizedByPos[$normalized] ?? 0) + (float) $rev->amount;
-        }
-
-        // Attach realized amounts to leaf items
-        $revenueItems = $revenueItems->map(function ($item) use ($realizedByPos) {
-            $item->realized_amount = ! $item->is_header
-                ? (float) ($realizedByPos[$item->item_name] ?? 0)
-                : 0;
-
-            return $item;
-        });
-
-        // Roll up leaf amounts to category headers (1, 2, 3, 4, 5)
-        foreach (['1', '2', '3', '4', '5'] as $catCode) {
-            $catHeader = $revenueItems->firstWhere('item_code', $catCode);
-            if ($catHeader) {
-                $catHeader->realized_amount = (float) $revenueItems->where('parent_code', $catCode)->sum('realized_amount');
-            }
-        }
-
-        // Roll up categories to root header (0)
-        if ($rootRevenue) {
-            $rootRevenue->realized_amount = (float) $revenueItems->whereIn('item_code', ['1', '2', '3', '4', '5'])->sum('realized_amount');
-        }
-
-        // Calculate achievement rate for all items
-        $revenueItems = $revenueItems->map(function ($item) {
-            $target = (float) $item->after_amount;
-            $realized = (float) ($item->realized_amount ?? 0);
-            $item->achievement_rate = $target > 0 ? round(($realized / $target) * 100, 2) : 0;
-
-            return $item;
-        });
-
         $realizedJasaLayanan = $revenueItems->firstWhere('item_code', '1')?->realized_amount ?? 0;
         $realizedKerjasama = $revenueItems->firstWhere('item_code', '3')?->realized_amount ?? 0;
         $realizedApbd = $revenueItems->firstWhere('item_code', '4')?->realized_amount ?? 0;
         $realizedLainSah = $revenueItems->firstWhere('item_code', '5')?->realized_amount ?? 0;
-        $realizedTotal = $revenueItems->firstWhere('item_code', '0')?->realized_amount ?? 0;
+        $realizedTotal = $rootRevenue?->realized_amount ?? (float) Revenue::whereYear('date', $revYear)->sum('amount');
+
+        $targetTotalBefore = $rootRevenue ? (float) $rootRevenue->before_amount : $targetCatTotals['total'];
+        $targetTotalAfter = $targetCatTotals['total'];
 
         $revenueSummary = [
-            'total_target_before' => $rootRevenue ? (float) $rootRevenue->before_amount : 0,
-            'total_target_after' => $rootRevenue ? (float) $rootRevenue->after_amount : 0,
-            'total_target_diff' => $rootRevenue ? (float) $rootRevenue->difference : 0,
-            'jasa_layanan' => $catJasaLayanan ? (float) $catJasaLayanan->after_amount : 0,
-            'hasil_kerjasama' => $catKerjasama ? (float) $catKerjasama->after_amount : 0,
-            'apbd' => $catApbd ? (float) $catApbd->after_amount : 0,
-            'lain_lain_sah' => $catLainSah ? (float) $catLainSah->after_amount : 0,
+            'total_target_before' => $targetTotalBefore,
+            'total_target_after' => $targetTotalAfter,
+            'total_target_diff' => $targetTotalAfter - $targetTotalBefore,
+            'jasa_layanan' => $targetCatTotals['jasa_layanan'],
+            'hasil_kerjasama' => $targetCatTotals['hasil_kerjasama'],
+            'apbd' => $targetCatTotals['apbd'],
+            'lain_lain_sah' => $targetCatTotals['lain_lain_sah'],
             'realized_total' => (float) $realizedTotal,
             'realized_jasa_layanan' => (float) $realizedJasaLayanan,
             'realized_hasil_kerjasama' => (float) $realizedKerjasama,
             'realized_apbd' => (float) $realizedApbd,
             'realized_lain_lain_sah' => (float) $realizedLainSah,
-            'achievement_rate' => $rootRevenue && (float) $rootRevenue->after_amount > 0
-                ? round(((float) $realizedTotal / (float) $rootRevenue->after_amount) * 100, 2)
+            'achievement_rate' => $targetTotalAfter > 0
+                ? round(((float) $realizedTotal / $targetTotalAfter) * 100, 2)
                 : 0,
             'current_input_year' => (int) date('Y'),
             'ongoing_year_realized' => (float) Revenue::whereYear('date', date('Y'))->sum('amount'),
             'is_future_planning' => $selectedYear > (int) date('Y'),
+            'source' => $targetCatTotals['source'],
         ];
 
         // 3. Approved Requisitions by Unit & Ringkasan RBA
@@ -243,7 +229,7 @@ class RbaController extends Controller
             ->where(function ($q) use ($selectedYear) {
                 $q->where('budget_year', $selectedYear)->orWhere('fiscal_year', $selectedYear);
             })
-            ->whereIn('status', ['Disetujui', 'Disetujui_Selesai'])
+            ->where('status', Requisition::STATUS_DISETUJUI)
             ->get();
 
         $approvedReqTotal = (float) $approvedReqs->sum(fn ($r) => $r->total_approved > 0 ? $r->total_approved : $r->total_estimated);
@@ -251,7 +237,7 @@ class RbaController extends Controller
 
         $ringkasanRba = $this->buildRingkasanData($currentShift, $selectedYear, $approvedReqs);
 
-        // 4. Master RBA Accounts & Requisition Items Proposed by Units for the Selected Year (Approved by Keuangan)
+        // 4. Master RBA Accounts & Requisition Items Proposed by Units for the Selected Year (Approved / Non-Rejected)
         $catalogItems = Item::with('rbaAccount')
             ->orderBy('rba_account_id')
             ->orderBy('name')
@@ -286,6 +272,10 @@ class RbaController extends Controller
     {
         $shift = RbaShift::findOrFail($id);
 
+        if ($lockedResponse = CheckFiscalYearLock::guardYear($request, (int) $shift->year)) {
+            return $lockedResponse;
+        }
+
         $validated = $request->validate([
             'penerimaan_silpa' => ['required', 'numeric', 'min:0'],
             'penerimaan_divestasi' => ['required', 'numeric', 'min:0'],
@@ -294,46 +284,34 @@ class RbaController extends Controller
             'pengeluaran_pokok_utang' => ['required', 'numeric', 'min:0'],
         ]);
 
+        $before = $shift->only([
+            'penerimaan_silpa',
+            'penerimaan_divestasi',
+            'penerimaan_pinjaman',
+            'pengeluaran_investasi',
+            'pengeluaran_pokok_utang',
+        ]);
+
         $shift->update($validated);
+
+        AuditLogService::log(
+            'RBA',
+            'UPDATE_RBA_PEMBIAYAAN',
+            "Memperbarui proyeksi Pembiayaan & SiLPA pada {$shift->shift_name} T.A. {$shift->year}",
+            $before,
+            $validated
+        );
 
         return redirect()->back()
             ->with('success', 'Rincian Pembiayaan dan SiLPA Tahun Berkenaan berhasil diperbarui.');
     }
 
     /**
-     * Batch update revenue targets for a shift.
+     * Batch update revenue targets for a shift (Read-Only guard: Target Pendapatan owned by Keuangan).
      */
     public function batchUpdateRevenue(Request $request, int $shiftId): RedirectResponse
     {
-        $shift = RbaShift::findOrFail($shiftId);
-
-        $validated = $request->validate([
-            'items' => ['required', 'array', 'min:1'],
-            'items.*.id' => ['required', 'exists:rba_revenue_items,id'],
-            'items.*.after_amount' => ['required', 'numeric', 'min:0'],
-        ]);
-
-        DB::transaction(function () use ($validated, $shift) {
-            foreach ($validated['items'] as $row) {
-                $item = RbaRevenueItem::where('id', $row['id'])
-                    ->where('rba_shift_id', $shift->id)
-                    ->first();
-
-                if ($item && ! $item->is_header && $item->item_code !== '0') {
-                    $newAfter = (float) $row['after_amount'];
-                    $diff = $newAfter - (float) $item->before_amount;
-                    $item->update([
-                        'after_amount' => $newAfter,
-                        'difference' => $diff,
-                    ]);
-                }
-            }
-
-            $this->recalculateRevenueHeaders($shift->id);
-        });
-
-        return redirect()->back()
-            ->with('success', 'Seluruh target pendapatan BLUD berhasil diperbarui.');
+        abort(403, 'Target pendapatan ditetapkan oleh Bagian Keuangan (/keuangan/revenues) dan hanya dapat dilihat pada modul Perencanaan.');
     }
 
     /**
@@ -365,10 +343,24 @@ class RbaController extends Controller
     /**
      * Activate a budget shift version and synchronize to active budgets.
      */
-    public function activate(int $id): RedirectResponse
+    public function activate(Request $request, int $id): RedirectResponse
     {
         $shift = RbaShift::findOrFail($id);
+
+        if ($lockedResponse = CheckFiscalYearLock::guardYear($request, (int) $shift->year)) {
+            return $lockedResponse;
+        }
+
+        $previousStatus = $shift->status;
         $shift->activate();
+
+        AuditLogService::log(
+            'RBA',
+            'ACTIVATE_RBA_SHIFT',
+            "Mengaktifkan dokumen RBA {$shift->shift_name} T.A. {$shift->year}",
+            ['status' => $previousStatus, 'shift_id' => $shift->id],
+            ['status' => 'Aktif', 'shift_id' => $shift->id, 'year' => $shift->year]
+        );
 
         return redirect()->route('perencanaan.rba.index', ['shift_id' => $shift->id])
             ->with('success', "{$shift->shift_name} Tahun Anggaran {$shift->year} berhasil diaktifkan sebagai acuan resmi belanja BLUD.");
@@ -386,6 +378,10 @@ class RbaController extends Controller
             'period_month' => ['required', 'string', 'max:100'],
             'notes' => ['nullable', 'string', 'max:1000'],
         ]);
+
+        if ($lockedResponse = CheckFiscalYearLock::guardYear($request, (int) $validated['year'])) {
+            return $lockedResponse;
+        }
 
         $newShift = DB::transaction(function () use ($validated) {
             $sourceShift = RbaShift::where('year', $validated['year'])
@@ -455,6 +451,14 @@ class RbaController extends Controller
             return $shift;
         });
 
+        AuditLogService::log(
+            'RBA',
+            'CREATE_RBA_SHIFT',
+            "Membuat versi RBA baru {$newShift->shift_name} ({$newShift->doc_title}) T.A. {$newShift->year}",
+            null,
+            $newShift->only(['id', 'year', 'shift_name', 'doc_title', 'period_month', 'status'])
+        );
+
         return redirect()->route('perencanaan.rba.index', ['shift_id' => $newShift->id])
             ->with('success', "Dokumen {$newShift->shift_name} berhasil dibuat sebagai draft pergeseran.");
     }
@@ -462,10 +466,14 @@ class RbaController extends Controller
     /**
      * Delete an RBA shift/version.
      */
-    public function destroyShift(int $id): RedirectResponse
+    public function destroyShift(Request $request, int $id): RedirectResponse
     {
         $shift = RbaShift::findOrFail($id);
         $year = $shift->year;
+
+        if ($lockedResponse = CheckFiscalYearLock::guardYear($request, (int) $year)) {
+            return $lockedResponse;
+        }
 
         // Count shifts in this year
         $shiftsInYear = RbaShift::where('year', $year)->count();
@@ -475,6 +483,7 @@ class RbaController extends Controller
         }
 
         $wasActive = ($shift->status === 'Aktif');
+        $before = $shift->only(['id', 'year', 'shift_name', 'doc_title', 'status']);
 
         DB::transaction(function () use ($shift, $year, $wasActive) {
             $shift->expenseItems()->delete();
@@ -490,6 +499,13 @@ class RbaController extends Controller
             }
         });
 
+        AuditLogService::log(
+            'RBA',
+            'DELETE_RBA_SHIFT',
+            "Menghapus dokumen versi RBA {$before['shift_name']} T.A. {$year}",
+            $before
+        );
+
         return redirect()->route('perencanaan.rba.index', ['year' => $year, 'tab' => 'SHIFTS'])
             ->with('success', "Dokumen versi {$shift->shift_name} T.A. {$year} berhasil dihapus.");
     }
@@ -501,6 +517,10 @@ class RbaController extends Controller
     {
         $item = RbaExpenseItem::findOrFail($id);
         $shift = $item->shift;
+
+        if ($shift && ($lockedResponse = CheckFiscalYearLock::guardYear($request, (int) $shift->year))) {
+            return $lockedResponse;
+        }
 
         $validated = $request->validate([
             'after_jasa_layanan' => ['required', 'numeric', 'min:0'],
@@ -517,8 +537,18 @@ class RbaController extends Controller
             + (float) $validated['after_silpa']
             + (float) $validated['after_apbd'];
 
+        $shiftItems = $shift ? $shift->expenseItems()->get() : collect();
+        $isEffectiveHeader = $shift
+            ? RbaShift::isEffectiveHeaderItem($item, $shiftItems)
+            : (bool) $item->is_header;
+
+        if ($isEffectiveHeader) {
+            return redirect()->back()
+                ->with('error', "Rekening grup {$item->account_code} ({$item->account_name}) dihitung otomatis dari rincian di bawahnya.");
+        }
+
         // Proteksi Defisit Pagu: pastikan pagu setelah pergeseran tidak di bawah realisasi belanja (spent_budget)
-        if (! $item->is_header) {
+        if (! $isEffectiveHeader) {
             $account = RbaAccount::where('account_code', $item->account_code)
                 ->where('period_year', $shift->year)
                 ->first();
@@ -536,7 +566,14 @@ class RbaController extends Controller
             }
         }
 
-        DB::transaction(function () use ($item, $shift, $validated, $afterTotal) {
+        $beforeItem = [
+            'account_code' => $item->account_code,
+            'account_name' => $item->account_name,
+            'before_total' => (float) $item->before_total,
+            'after_total' => (float) $item->after_total,
+        ];
+
+        DB::transaction(function () use ($item, $shift, $validated, $afterTotal, $isEffectiveHeader) {
             $isMurni = (! $shift || $shift->shift_name === 'Murni');
 
             if ($isMurni) {
@@ -572,59 +609,61 @@ class RbaController extends Controller
 
             $this->recalculateHeaders($shift->id);
 
-            if ($shift->status === 'Aktif' && ! $item->is_header) {
+            if ($shift->status === 'Aktif' && ! $isEffectiveHeader) {
                 $account = RbaAccount::where('account_code', $item->account_code)
                     ->where('period_year', $shift->year)
                     ->first();
                 if ($account) {
                     $account->update([
                         'total_budget' => $afterTotal,
+                        'budget_after_revision' => $afterTotal,
                         'remaining_budget' => max(0, $afterTotal - (float) $account->spent_budget),
                     ]);
                 }
+
+                // Sinkronkan juga header rekening RBA di rba_accounts agar selaras dengan RbaExpenseItem
+                $headerItems = RbaExpenseItem::where('rba_shift_id', $shift->id)
+                    ->where('is_header', true)
+                    ->get();
+                foreach ($headerItems as $headerItem) {
+                    $headerAccount = RbaAccount::where('account_code', $headerItem->account_code)
+                        ->where('period_year', $shift->year)
+                        ->first();
+                    if ($headerAccount) {
+                        $headerAccount->update([
+                            'total_budget' => $headerItem->after_total,
+                            'budget_after_revision' => $headerItem->after_total,
+                            'remaining_budget' => max(0, (float) $headerItem->after_total - (float) $headerAccount->spent_budget),
+                        ]);
+                    }
+                }
+
+                RbaAccount::syncHeaderRollupsForYear((int) $shift->year);
             }
         });
+
+        AuditLogService::log(
+            'RBA',
+            'UPDATE_RBA_ITEM',
+            "Memperbarui pagu rekening RBA {$item->account_code} ({$item->account_name}) pada {$shift?->shift_name} T.A. {$shift?->year}",
+            $beforeItem,
+            [
+                'account_code' => $item->account_code,
+                'after_total' => $afterTotal,
+                'keterangan' => $validated['keterangan'] ?? null,
+            ]
+        );
 
         return redirect()->back()
             ->with('success', "Rekening belanja {$item->account_code} ({$item->account_name}) berhasil diperbarui.");
     }
 
     /**
-     * Update a revenue item in a budget shift.
+     * Update a revenue item in a budget shift (Read-Only guard: Target Pendapatan owned by Keuangan).
      */
     public function updateRevenueItem(Request $request, int $id): RedirectResponse
     {
-        $item = RbaRevenueItem::findOrFail($id);
-        $shift = $item->shift;
-
-        $validated = $request->validate([
-            'after_amount' => ['required', 'numeric', 'min:0'],
-        ]);
-
-        DB::transaction(function () use ($item, $shift, $validated) {
-            $newAmount = (float) $validated['after_amount'];
-            $isMurni = (! $shift || $shift->shift_name === 'Murni');
-
-            if ($isMurni) {
-                $item->update([
-                    'before_amount' => $newAmount,
-                    'after_amount' => $newAmount,
-                    'difference' => 0,
-                ]);
-            } else {
-                $difference = $newAmount - (float) $item->before_amount;
-                $item->update([
-                    'after_amount' => $newAmount,
-                    'difference' => $difference,
-                ]);
-            }
-
-            // Recalculate parent category totals and root '0'
-            $this->recalculateRevenueHeaders($shift->id);
-        });
-
-        return redirect()->back()
-            ->with('success', "Target pendapatan {$item->item_name} berhasil diperbarui.");
+        abort(403, 'Target pendapatan ditetapkan oleh Bagian Keuangan (/keuangan/revenues) dan hanya dapat dilihat pada modul Perencanaan.');
     }
 
     /**
@@ -663,7 +702,7 @@ class RbaController extends Controller
             ? (RbaShift::find($shiftId) ?? RbaShift::where('status', 'Aktif')->first() ?? RbaShift::latest('id')->firstOrFail())
             : (RbaShift::where('status', 'Aktif')->first() ?? RbaShift::latest('id')->firstOrFail());
 
-        $items = $shift->revenueItems()->orderBy('order_index')->get();
+        $items = app(BludFinancialService::class)->getDisplayRevenueItems((int) $shift->year, $shift);
 
         return Inertia::render('Perencanaan/RBA/PrintPendapatan', [
             'shift' => $shift,
@@ -676,7 +715,8 @@ class RbaController extends Controller
      */
     public function printRincianBelanja(Request $request): Response
     {
-        $selectedYear = (int) $request->query('year', 2026);
+        $defaultYear = class_exists(FiscalYear::class) ? FiscalYear::getDefaultYear() : (int) date('Y');
+        $selectedYear = (int) $request->query('year', session('active_year', $defaultYear));
         $shiftId = $request->query('shift_id');
         if ($shiftId === 'undefined' || $shiftId === 'null' || empty($shiftId)) {
             $shiftId = null;
@@ -700,43 +740,28 @@ class RbaController extends Controller
     }
 
     /**
-     * Recalculate parent header totals for expenses.
+     * Recalculate parent header totals for expenses bottom-up across all levels.
      */
     protected function recalculateHeaders(int $shiftId): void
     {
         $items = RbaExpenseItem::where('rba_shift_id', $shiftId)->get();
+        if ($items->isEmpty()) {
+            return;
+        }
 
-        // 1.1.2.1 Belanja Barang dan jasa BLUD
-        $leaf1121 = $items->where('parent_code', '1.1.2.1');
-        $this->updateHeaderRow($items, '1.1.2.1', $leaf1121);
-
-        // 1.2.1.2 Belanja Peralatan dan Mesin
-        $leaf1212 = $items->where('parent_code', '1.2.1.2');
-        $this->updateHeaderRow($items, '1.2.1.2', $leaf1212);
-
-        // 1.2.1.3 Belanja Gedung dan Bangunan
-        $leaf1213 = $items->where('parent_code', '1.2.1.3');
-        $this->updateHeaderRow($items, '1.2.1.3', $leaf1213);
-
-        // 1.2.1 Belanja Modal BLUD
-        $child121 = $items->where('parent_code', '1.2.1');
-        $this->updateHeaderRow($items, '1.2.1', $child121);
-
-        // 1.2 BELANJA MODAL
-        $child12 = $items->where('parent_code', '1.2');
-        $this->updateHeaderRow($items, '1.2', $child12);
-
-        // 1.1.2 Belanja Barang dan jasa
-        $child112 = $items->where('parent_code', '1.1.2');
-        $this->updateHeaderRow($items, '1.1.2', $child112);
-
-        // 1.1 BELANJA OPERASI
-        $child11 = $items->where('parent_code', '1.1');
-        $this->updateHeaderRow($items, '1.1', $child11);
-
-        // 1 BELANJA
-        $child1 = $items->where('parent_code', '1');
-        $this->updateHeaderRow($items, '1', $child1);
+        $maxLevel = (int) $items->max('level');
+        for ($lvl = $maxLevel; $lvl >= 1; $lvl--) {
+            $headers = $items->where('level', $lvl)->where('is_header', true);
+            foreach ($headers as $header) {
+                if (! RbaShift::isEffectiveHeaderItem($header, $items)) {
+                    continue;
+                }
+                $children = $items->where('parent_code', $header->account_code);
+                if ($children->isNotEmpty()) {
+                    $this->updateHeaderRow($items, $header->account_code, $children);
+                }
+            }
+        }
     }
 
     protected function updateHeaderRow($collection, string $code, $children): void
@@ -879,35 +904,7 @@ class RbaController extends Controller
                 }
 
                 if ($shift->revenueItems()->count() === 0) {
-                    $rawRevenues = [
-                        ['code' => '0', 'name' => 'PENDAPATAN', 'parent' => null, 'level' => 1, 'is_header' => true],
-                        ['code' => '1', 'name' => 'JASA LAYANAN', 'parent' => '0', 'level' => 1, 'is_header' => true],
-                        ['code' => 'a', 'name' => 'Pendapatan Pelayanan Gawat Darurat', 'parent' => '1', 'level' => 2, 'is_header' => false],
-                        ['code' => 'b', 'name' => 'Pendapatan Pelayanan Intensif/UPIP', 'parent' => '1', 'level' => 2, 'is_header' => false],
-                        ['code' => 'c', 'name' => 'Pendapatan Pelayanan Rawat Jalan', 'parent' => '1', 'level' => 2, 'is_header' => false],
-                        ['code' => 'd', 'name' => 'Pendapatan Pelayanan Rawat Inap', 'parent' => '1', 'level' => 2, 'is_header' => false],
-                        ['code' => 'e', 'name' => 'Pendapatan Pelayanan Rawat Inap-Napza', 'parent' => '1', 'level' => 2, 'is_header' => false],
-                        ['code' => 'f', 'name' => 'Pendapatan Pelayanan Rehabilitasi Psikososial', 'parent' => '1', 'level' => 2, 'is_header' => false],
-                        ['code' => 'g', 'name' => 'Pendapatan Pelayanan Psikologi & Psikometri', 'parent' => '1', 'level' => 2, 'is_header' => false],
-                        ['code' => 'h', 'name' => 'Pendapatan Pelayanan Konseling Keperawatan Jiwa', 'parent' => '1', 'level' => 2, 'is_header' => false],
-                        ['code' => 'i', 'name' => 'Pendapatan Pelayanan Forensik Psikiatri', 'parent' => '1', 'level' => 2, 'is_header' => false],
-                        ['code' => 'j', 'name' => 'Pendapatan Pelayanan Laboratorium', 'parent' => '1', 'level' => 2, 'is_header' => false],
-                        ['code' => 'k', 'name' => 'Pendapatan Pelayanan Radiologi', 'parent' => '1', 'level' => 2, 'is_header' => false],
-                        ['code' => 'l', 'name' => 'Pendapatan Pelayanan Gizi', 'parent' => '1', 'level' => 2, 'is_header' => false],
-                        ['code' => 'm', 'name' => 'Pendapatan Pelayanan Farmasi', 'parent' => '1', 'level' => 2, 'is_header' => false],
-                        ['code' => 'n', 'name' => 'Pendapatan Pelayanan Rekam Medik', 'parent' => '1', 'level' => 2, 'is_header' => false],
-                        ['code' => 'o', 'name' => 'Pendapatan Pelayanan Ambulance/Kereta Jenazah', 'parent' => '1', 'level' => 2, 'is_header' => false],
-                        ['code' => '2', 'name' => 'HIBAH', 'parent' => '0', 'level' => 1, 'is_header' => true],
-                        ['code' => '3', 'name' => 'HASIL KERJA SAMA', 'parent' => '0', 'level' => 1, 'is_header' => true],
-                        ['code' => 'a', 'name' => 'Hasil Kerjasama Diklat', 'parent' => '3', 'level' => 2, 'is_header' => false],
-                        ['code' => 'b', 'name' => 'Pendapatan Hasil Kerja Sama Fasilitas ( Parkir )', 'parent' => '3', 'level' => 2, 'is_header' => false],
-                        ['code' => 'c', 'name' => 'Hasil Kerjasama Penggunaan Fasilitas RSJ Tampan', 'parent' => '3', 'level' => 2, 'is_header' => false],
-                        ['code' => '4', 'name' => 'ANGGARAN PENDAPATAN BELANJA DAERAH', 'parent' => '0', 'level' => 1, 'is_header' => true],
-                        ['code' => '-', 'name' => 'APBD', 'parent' => '4', 'level' => 2, 'is_header' => false],
-                        ['code' => '5', 'name' => 'LAIN-LAIN PENDAPATAN BADAN LAYANAN UMUM DAERAH YANG SAH', 'parent' => '0', 'level' => 1, 'is_header' => true],
-                        ['code' => '-', 'name' => 'Jasa Giro', 'parent' => '5', 'level' => 2, 'is_header' => false],
-                        ['code' => '-', 'name' => 'Pendapatan Bunga', 'parent' => '5', 'level' => 2, 'is_header' => false],
-                    ];
+                    $rawRevenues = BludFinancialService::canonicalRevenueHierarchy();
 
                     $revOrder = 1;
                     foreach ($rawRevenues as $rev) {
@@ -985,20 +982,25 @@ class RbaController extends Controller
     }
 
     /**
-     * Get RBA accounts with unit proposed items approved by Keuangan.
+     * Get RBA accounts with unit proposed items approved by Perencanaan.
      */
     public function getAccountsWithProposed(int $selectedYear)
     {
-        $rbaAccounts = RbaAccount::where(function ($q) use ($selectedYear) {
-            $q->where('year', $selectedYear)
-                ->orWhere('period_year', $selectedYear)
-                ->orWhereNull('year');
-        })
+        $rbaAccounts = RbaAccount::where('period_year', $selectedYear)
             ->orderBy('account_code')
             ->get();
 
         if ($rbaAccounts->isEmpty()) {
-            $rbaAccounts = RbaAccount::orderBy('account_code')->get();
+            $rbaAccounts = RbaAccount::where('year', $selectedYear)
+                ->orderBy('account_code')
+                ->get();
+        }
+
+        if ($rbaAccounts->isEmpty()) {
+            $rbaAccounts = RbaAccount::orderBy('account_code')
+                ->get()
+                ->unique('account_code')
+                ->values();
         }
 
         $proposedDetails = RequisitionDetail::whereHas('requisition', function ($q) use ($selectedYear) {
@@ -1007,7 +1009,7 @@ class RbaController extends Controller
                     ->orWhere(function ($sq) use ($selectedYear) {
                         $sq->whereNull('budget_year')->where('fiscal_year', $selectedYear);
                     });
-            })->whereNotIn('status', ['Ditolak', 'Dibatalkan']);
+            })->where('status', '!=', Requisition::STATUS_DITOLAK);
         })
             ->with([
                 'requisition:id,requisition_number,rba_account_id,unit_id,fiscal_year,budget_year,status,user_id,nomor_surat_unit',
@@ -1051,8 +1053,8 @@ class RbaController extends Controller
                 'proposed_items' => $mappedItems->values(),
                 'proposed_total' => (float) $mappedItems->sum('resolved_subtotal'),
                 'proposed_count' => $mappedItems->count(),
-                'approved_total' => (float) $mappedItems->filter(fn ($item) => in_array($item->status ?? ($item['status'] ?? null), ['Disetujui', 'Disetujui_Selesai']))->sum('resolved_subtotal'),
-                'approved_count' => $mappedItems->filter(fn ($item) => in_array($item->status ?? ($item['status'] ?? null), ['Disetujui', 'Disetujui_Selesai']))->count(),
+                'approved_total' => (float) $mappedItems->filter(fn ($item) => ($item->status ?? ($item['status'] ?? null)) === Requisition::STATUS_DISETUJUI)->sum('resolved_subtotal'),
+                'approved_count' => $mappedItems->filter(fn ($item) => ($item->status ?? ($item['status'] ?? null)) === Requisition::STATUS_DISETUJUI)->count(),
             ];
         })->keyBy('account_code');
 
@@ -1109,7 +1111,7 @@ class RbaController extends Controller
                 ->where(function ($q) use ($year) {
                     $q->where('budget_year', $year)->orWhere('fiscal_year', $year);
                 })
-                ->whereIn('status', ['Disetujui', 'Disetujui_Selesai'])
+                ->where('status', Requisition::STATUS_DISETUJUI)
                 ->get();
         }
 
@@ -1177,33 +1179,6 @@ class RbaController extends Controller
             }
         }
 
-        // Realized Keuangan Revenues
-        $revenues = Revenue::whereYear('date', $year)->get();
-        $revByCat = [
-            'jasa_layanan' => 0,
-            'hibah' => 0,
-            'hasil_kerjasama' => 0,
-            'apbd' => 0,
-            'lain_lain_sah' => 0,
-        ];
-        foreach ($revenues as $rev) {
-            $amount = (float) $rev->amount;
-            $cat = RevenueController::resolveCategory($rev->source);
-            if ($cat === 'Jasa Layanan') {
-                $revByCat['jasa_layanan'] += $amount;
-            } elseif ($cat === 'Hibah') {
-                $revByCat['hibah'] += $amount;
-            } elseif ($cat === 'Hasil Kerja Sama') {
-                $revByCat['hasil_kerjasama'] += $amount;
-            } elseif ($cat === 'APBD') {
-                $revByCat['apbd'] += $amount;
-            } elseif ($cat === 'Lain-lain BLUD Sah') {
-                $revByCat['lain_lain_sah'] += $amount;
-            } else {
-                $revByCat['jasa_layanan'] += $amount;
-            }
-        }
-
         $expenseItems = $shift ? $shift->expenseItems()->get() : collect();
         $revenueItems = $shift ? $shift->revenueItems()->get() : collect();
 
@@ -1214,25 +1189,28 @@ class RbaController extends Controller
         $catApbd = $revenueItems->firstWhere('item_code', '4');
         $catLainSah = $revenueItems->firstWhere('item_code', '5');
 
+        $financialService = app(BludFinancialService::class);
+        $targetCatTotals = $financialService->getTargetRevenueCategoryTotals($year, $shift);
+        $realization = $financialService->getRealizationSummary($year);
+
         $rootExpense = $expenseItems->firstWhere('account_code', '1');
 
-        $jasaAfter = $catJasaLayanan && (float) $catJasaLayanan->after_amount > 0 ? (float) $catJasaLayanan->after_amount : $revByCat['jasa_layanan'];
-        $hibahAfter = $catHibah && (float) $catHibah->after_amount > 0 ? (float) $catHibah->after_amount : $revByCat['hibah'];
-        $kerjasamaAfter = $catKerjasama && (float) $catKerjasama->after_amount > 0 ? (float) $catKerjasama->after_amount : $revByCat['hasil_kerjasama'];
-        $apbdRevAfter = $catApbd && (float) $catApbd->after_amount > 0 ? (float) $catApbd->after_amount : $revByCat['apbd'];
-        $lainSahAfter = $catLainSah && (float) $catLainSah->after_amount > 0 ? (float) $catLainSah->after_amount : $revByCat['lain_lain_sah'];
+        $jasaAfter = $targetCatTotals['jasa_layanan'];
+        $hibahAfter = $targetCatTotals['hibah'];
+        $kerjasamaAfter = $targetCatTotals['hasil_kerjasama'];
+        $apbdRevAfter = $targetCatTotals['apbd'];
+        $lainSahAfter = $targetCatTotals['lain_lain_sah'];
+        $totRevAfter = $targetCatTotals['total'];
 
-        $totRevAfter = $rootRevenue && (float) $rootRevenue->after_amount > 0
-            ? (float) $rootRevenue->after_amount
-            : ($jasaAfter + $hibahAfter + $kerjasamaAfter + $apbdRevAfter + $lainSahAfter);
-
-        $totRevBefore = $isMurni ? $totRevAfter : ($rootRevenue ? (float) $rootRevenue->before_amount : $totRevAfter);
+        $totRevBefore = $isMurni
+            ? $totRevAfter
+            : ($rootRevenue && (float) $rootRevenue->before_amount > 0 ? (float) $rootRevenue->before_amount : $totRevAfter);
         $totRevDiff = $totRevAfter - $totRevBefore;
 
         $missing_accounts = [];
         $data_incomplete = false;
 
-        if (! $isMurni && $expenseItems->isNotEmpty()) {
+        if ($expenseItems->isNotEmpty()) {
             $expApbdRow = $expenseItems->firstWhere('account_code', '1.1.2') ?? $expenseItems->firstWhere('account_code', '1.1');
             $expOperasiRow = $expenseItems->firstWhere('account_code', '1.1');
             $expBarangJasaRow = $expenseItems->firstWhere('account_code', '1.1.2.1');
@@ -1241,68 +1219,101 @@ class RbaController extends Controller
             $expPeralatanRow = $expenseItems->firstWhere('account_code', '1.2.1.2');
             $expGedungRow = $expenseItems->firstWhere('account_code', '1.2.1.3');
             $expTanahRow = $expenseItems->firstWhere('account_code', '1.2.1.1');
+            $expJalanRow = $expenseItems->firstWhere('account_code', '1.2.1.4');
+            $expAsetTetapLainRow = $expenseItems->firstWhere('account_code', '1.2.1.5');
+            $expAsetLainRow = $expenseItems->firstWhere('account_code', '1.2.1.6') ?? $expenseItems->firstWhere('account_code', '1.2.2');
+            $expBungaRow = $expenseItems->firstWhere('account_code', '1.1.3');
+            $expLainRow = $expenseItems->firstWhere('account_code', '1.1.4');
 
-            if (! $expOperasiRow) {
-                $missing_accounts[] = '1.1';
-                $data_incomplete = true;
-            }
-            if (! $expBarangJasaRow) {
-                $missing_accounts[] = '1.1.2.1';
-                $data_incomplete = true;
-            }
-            if (! $expPegawaiRow) {
-                $missing_accounts[] = '1.1.1';
-                $data_incomplete = true;
-            }
-            if (! $expModalRow) {
-                $missing_accounts[] = '1.2';
-                $data_incomplete = true;
-            }
-            if (! $expPeralatanRow) {
-                $missing_accounts[] = '1.2.1.2';
-                $data_incomplete = true;
-            }
-            if (! $expGedungRow) {
-                $missing_accounts[] = '1.2.1.3';
-                $data_incomplete = true;
-            }
-            if (! $expTanahRow) {
-                $missing_accounts[] = '1.2.1.1';
-                $data_incomplete = true;
-            }
-            if (! $rootExpense) {
-                $missing_accounts[] = '1';
-                $data_incomplete = true;
+            if (! $isMurni) {
+                if (! $expOperasiRow) {
+                    $missing_accounts[] = '1.1';
+                    $data_incomplete = true;
+                }
+                if (! $expBarangJasaRow) {
+                    $missing_accounts[] = '1.1.2.1';
+                    $data_incomplete = true;
+                }
+                if (! $expPegawaiRow) {
+                    $missing_accounts[] = '1.1.1';
+                    $data_incomplete = true;
+                }
+                if (! $expModalRow) {
+                    $missing_accounts[] = '1.2';
+                    $data_incomplete = true;
+                }
+                if (! $expPeralatanRow) {
+                    $missing_accounts[] = '1.2.1.2';
+                    $data_incomplete = true;
+                }
+                if (! $expGedungRow) {
+                    $missing_accounts[] = '1.2.1.3';
+                    $data_incomplete = true;
+                }
+                if (! $expTanahRow) {
+                    $missing_accounts[] = '1.2.1.1';
+                    $data_incomplete = true;
+                }
+                if (! $rootExpense) {
+                    $missing_accounts[] = '1';
+                    $data_incomplete = true;
+                }
             }
 
-            $bApbdBefore = 0;
-            $bApbdAfter = 0;
+            $leafExpItems = $expenseItems->reject(fn ($item) => RbaShift::isEffectiveHeaderItem($item, $expenseItems));
+            $bApbdBefore = $isMurni
+                ? (float) $leafExpItems->sum('after_apbd')
+                : (float) $leafExpItems->sum('before_apbd');
+            $bApbdAfter = (float) $leafExpItems->sum('after_apbd');
 
-            $bOperasiBefore = $expOperasiRow ? (float) ($expOperasiRow->before_jasa_layanan + $expOperasiRow->before_hasil_kerjasama + $expOperasiRow->before_lain_lain_sah + $expOperasiRow->before_silpa) : 0;
+            $bOperasiBefore = $expOperasiRow
+                ? (float) ($isMurni
+                    ? ($expOperasiRow->after_jasa_layanan + $expOperasiRow->after_hasil_kerjasama + $expOperasiRow->after_lain_lain_sah + $expOperasiRow->after_silpa)
+                    : ($expOperasiRow->before_jasa_layanan + $expOperasiRow->before_hasil_kerjasama + $expOperasiRow->before_lain_lain_sah + $expOperasiRow->before_silpa))
+                : 0;
             $bOperasiAfter = $expOperasiRow ? (float) ($expOperasiRow->after_jasa_layanan + $expOperasiRow->after_hasil_kerjasama + $expOperasiRow->after_lain_lain_sah + $expOperasiRow->after_silpa) : 0;
 
-            $bBarangJasaBefore = $expBarangJasaRow ? (float) $expBarangJasaRow->before_total : 0;
+            $bBarangJasaBefore = $expBarangJasaRow ? (float) ($isMurni ? $expBarangJasaRow->after_total : $expBarangJasaRow->before_total) : 0;
             $bBarangJasaAfter = $expBarangJasaRow ? (float) $expBarangJasaRow->after_total : 0;
 
-            $bPegawaiBefore = $expPegawaiRow ? (float) $expPegawaiRow->before_total : 0;
+            $bPegawaiBefore = $expPegawaiRow ? (float) ($isMurni ? $expPegawaiRow->after_total : $expPegawaiRow->before_total) : 0;
             $bPegawaiAfter = $expPegawaiRow ? (float) $expPegawaiRow->after_total : 0;
 
-            $bModalBefore = $expModalRow ? (float) ($expModalRow->before_jasa_layanan + $expModalRow->before_hasil_kerjasama + $expModalRow->before_lain_lain_sah + $expModalRow->before_silpa) : 0;
+            $bModalBefore = $expModalRow
+                ? (float) ($isMurni
+                    ? ($expModalRow->after_jasa_layanan + $expModalRow->after_hasil_kerjasama + $expModalRow->after_lain_lain_sah + $expModalRow->after_silpa)
+                    : ($expModalRow->before_jasa_layanan + $expModalRow->before_hasil_kerjasama + $expModalRow->before_lain_lain_sah + $expModalRow->before_silpa))
+                : 0;
             $bModalAfter = $expModalRow ? (float) ($expModalRow->after_jasa_layanan + $expModalRow->after_hasil_kerjasama + $expModalRow->after_lain_lain_sah + $expModalRow->after_silpa) : 0;
 
-            $bTanahBefore = $expTanahRow ? (float) $expTanahRow->before_total : 0;
+            $bTanahBefore = $expTanahRow ? (float) ($isMurni ? $expTanahRow->after_total : $expTanahRow->before_total) : 0;
             $bTanahAfter = $expTanahRow ? (float) $expTanahRow->after_total : 0;
 
-            $bPeralatanBefore = $expPeralatanRow ? (float) $expPeralatanRow->before_total : 0;
+            $bPeralatanBefore = $expPeralatanRow ? (float) ($isMurni ? $expPeralatanRow->after_total : $expPeralatanRow->before_total) : 0;
             $bPeralatanAfter = $expPeralatanRow ? (float) $expPeralatanRow->after_total : 0;
 
-            $bGedungBefore = $expGedungRow ? (float) $expGedungRow->before_total : 0;
+            $bGedungBefore = $expGedungRow ? (float) ($isMurni ? $expGedungRow->after_total : $expGedungRow->before_total) : 0;
             $bGedungAfter = $expGedungRow ? (float) $expGedungRow->after_total : 0;
 
-            $totExpBefore = $rootExpense ? (float) $rootExpense->before_total : 0;
-            $totExpAfter = $rootExpense ? (float) $rootExpense->after_total : 0;
+            $bJalanBefore = $expJalanRow ? (float) ($isMurni ? $expJalanRow->after_total : $expJalanRow->before_total) : 0;
+            $bJalanAfter = $expJalanRow ? (float) $expJalanRow->after_total : 0;
+
+            $bAsetTetapLainBefore = $expAsetTetapLainRow ? (float) ($isMurni ? $expAsetTetapLainRow->after_total : $expAsetTetapLainRow->before_total) : 0;
+            $bAsetTetapLainAfter = $expAsetTetapLainRow ? (float) $expAsetTetapLainRow->after_total : 0;
+
+            $bAsetLainBefore = $expAsetLainRow ? (float) ($isMurni ? $expAsetLainRow->after_total : $expAsetLainRow->before_total) : 0;
+            $bAsetLainAfter = $expAsetLainRow ? (float) $expAsetLainRow->after_total : 0;
+
+            $bBungaBefore = $expBungaRow ? (float) ($isMurni ? $expBungaRow->after_total : $expBungaRow->before_total) : 0;
+            $bBungaAfter = $expBungaRow ? (float) $expBungaRow->after_total : 0;
+
+            $bLainBefore = $expLainRow ? (float) ($isMurni ? $expLainRow->after_total : $expLainRow->before_total) : 0;
+            $bLainAfter = $expLainRow ? (float) $expLainRow->after_total : 0;
+
+            $totExpBefore = $rootExpense ? (float) ($isMurni ? $rootExpense->after_total : $rootExpense->before_total) : (float) $leafExpItems->sum($isMurni ? 'after_total' : 'before_total');
+            $totExpAfter = $rootExpense ? (float) $rootExpense->after_total : (float) $leafExpItems->sum('after_total');
         } else {
-            // Murni: values directly reflect approved requisitions
+            // Fallback only when no RbaExpenseItem rows exist yet
             $bApbdAfter = $reqBelanja['apbd'];
             $bApbdBefore = $bApbdAfter;
 
@@ -1314,6 +1325,12 @@ class RbaController extends Controller
 
             $bBarangJasaAfter = $reqBelanja['barang_jasa'];
             $bBarangJasaBefore = $bBarangJasaAfter;
+
+            $bBungaAfter = $reqBelanja['bunga'];
+            $bBungaBefore = $bBungaAfter;
+
+            $bLainAfter = $reqBelanja['lain_lain'];
+            $bLainBefore = $bLainAfter;
 
             $bModalAfter = $reqBelanja['modal_blud'];
             $bModalBefore = $bModalAfter;
@@ -1327,7 +1344,16 @@ class RbaController extends Controller
             $bGedungAfter = $reqBelanja['gedung_bangunan'];
             $bGedungBefore = $bGedungAfter;
 
-            $totExpAfter = (float) ($rootExpense && (float) $rootExpense->after_total > 0 ? $rootExpense->after_total : $approvedReqTotal);
+            $bJalanAfter = $reqBelanja['jalan_irigasi'];
+            $bJalanBefore = $bJalanAfter;
+
+            $bAsetTetapLainAfter = $reqBelanja['aset_tetap_lainnya'];
+            $bAsetTetapLainBefore = $bAsetTetapLainAfter;
+
+            $bAsetLainAfter = $reqBelanja['aset_lainnya'];
+            $bAsetLainBefore = $bAsetLainAfter;
+
+            $totExpAfter = $approvedReqTotal;
             $totExpBefore = $totExpAfter;
         }
 
@@ -1419,14 +1445,14 @@ class RbaController extends Controller
                     'diff' => $bBarangJasaAfter - $bBarangJasaBefore,
                 ],
                 'bunga' => [
-                    'before' => 0,
-                    'after' => 0,
-                    'diff' => 0,
+                    'before' => $bBungaBefore,
+                    'after' => $bBungaAfter,
+                    'diff' => $bBungaAfter - $bBungaBefore,
                 ],
                 'lain_lain' => [
-                    'before' => 0,
-                    'after' => 0,
-                    'diff' => 0,
+                    'before' => $bLainBefore,
+                    'after' => $bLainAfter,
+                    'diff' => $bLainAfter - $bLainBefore,
                 ],
                 'modal_blud' => [
                     'before' => $bModalBefore,
@@ -1449,19 +1475,19 @@ class RbaController extends Controller
                     'diff' => $bGedungAfter - $bGedungBefore,
                 ],
                 'jalan_irigasi' => [
-                    'before' => 0,
-                    'after' => 0,
-                    'diff' => 0,
+                    'before' => $bJalanBefore,
+                    'after' => $bJalanAfter,
+                    'diff' => $bJalanAfter - $bJalanBefore,
                 ],
                 'aset_tetap_lainnya' => [
-                    'before' => 0,
-                    'after' => 0,
-                    'diff' => 0,
+                    'before' => $bAsetTetapLainBefore,
+                    'after' => $bAsetTetapLainAfter,
+                    'diff' => $bAsetTetapLainAfter - $bAsetTetapLainBefore,
                 ],
                 'aset_lainnya' => [
-                    'before' => 0,
-                    'after' => 0,
-                    'diff' => 0,
+                    'before' => $bAsetLainBefore,
+                    'after' => $bAsetLainAfter,
+                    'diff' => $bAsetLainAfter - $bAsetLainBefore,
                 ],
                 'total' => [
                     'before' => $totExpBefore,
@@ -1484,6 +1510,15 @@ class RbaController extends Controller
                 'total_pengeluaran' => $totPengeluaran,
                 'netto' => $pembiayaanNetto,
                 'silpa_tahun_berkenaan' => $silpaTahunBerkenaan,
+            ],
+            'realisasi_keuangan' => [
+                'target_pendapatan' => $totRevAfter,
+                'realisasi_pendapatan' => $realization['total_revenue'],
+                'pagu_belanja' => $totExpAfter,
+                'realisasi_belanja' => $realization['total_expense'],
+                'surplus_defisit_realisasi' => $realization['surplus_deficit'],
+                'is_surplus_realisasi' => $realization['is_surplus'],
+                'target_source' => $targetCatTotals['source'],
             ],
         ];
     }

@@ -8,6 +8,7 @@ use App\Models\Item;
 use App\Models\RbaAccount;
 use App\Models\Requisition;
 use App\Models\RequisitionDetail;
+use App\Services\AuditLogService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -31,17 +32,17 @@ class ItemController extends Controller
         $accounts = RbaAccount::where('period_year', $activeYear)
             ->where('sumber_dana', 'BLUD')
             ->orderBy('account_code')
-            ->get(['id', 'account_code', 'account_name', 'sumber_dana']);
+            ->get(['id', 'account_code', 'parent_code', 'account_name', 'sumber_dana', 'total_budget']);
 
         if ($accounts->isEmpty()) {
             $accounts = RbaAccount::where('sumber_dana', 'BLUD')
                 ->orderBy('account_code')
-                ->get(['id', 'account_code', 'account_name', 'sumber_dana'])
+                ->get(['id', 'account_code', 'parent_code', 'account_name', 'sumber_dana', 'total_budget'])
                 ->unique('account_code')
                 ->values();
         }
 
-        return $accounts;
+        return RbaAccount::filterEffectiveLeafAccounts($accounts);
     }
 
     /**
@@ -101,7 +102,15 @@ class ItemController extends Controller
         $validated['source'] = 'STANDAR';
         $validated['origin_unit_id'] = null;
 
-        Item::create($validated);
+        $item = Item::create($validated);
+
+        AuditLogService::log(
+            'ITEMS',
+            'CREATE_ITEM',
+            "Menambahkan barang katalog baru: {$item->name} ({$item->item_code})",
+            null,
+            $item->only(['id', 'item_code', 'name', 'unit_type', 'standard_price', 'source'])
+        );
 
         return redirect()
             ->route('items.index')
@@ -131,7 +140,16 @@ class ItemController extends Controller
             'standard_price' => ['required', 'numeric', 'min:0'],
         ]);
 
+        $before = $item->only(['id', 'item_code', 'name', 'unit_type', 'standard_price', 'rba_account_id']);
         $item->update($validated);
+
+        AuditLogService::log(
+            'ITEMS',
+            'UPDATE_ITEM',
+            "Memperbarui barang katalog: {$item->name} ({$item->item_code})",
+            $before,
+            $item->only(['id', 'item_code', 'name', 'unit_type', 'standard_price', 'rba_account_id'])
+        );
 
         return redirect()
             ->route('items.index')
@@ -150,7 +168,15 @@ class ItemController extends Controller
         }
 
         $itemName = $item->name;
+        $before = $item->only(['id', 'item_code', 'name', 'unit_type', 'standard_price', 'source']);
         $item->delete();
+
+        AuditLogService::log(
+            'ITEMS',
+            'DELETE_ITEM',
+            "Menghapus barang katalog: {$itemName} ({$before['item_code']})",
+            $before
+        );
 
         return redirect()
             ->route('items.index')
@@ -162,6 +188,8 @@ class ItemController extends Controller
      */
     public function verifyStandard(Item $item): RedirectResponse
     {
+        $beforeSource = $item->source;
+
         DB::transaction(function () use ($item) {
             $item->update([
                 'source' => 'STANDAR',
@@ -174,6 +202,14 @@ class ItemController extends Controller
                 ]);
         });
 
+        AuditLogService::log(
+            'ITEMS',
+            'VERIFY_ITEM_STANDARD',
+            "Mengesahkan usulan barang baru {$item->name} ({$item->item_code}) menjadi Standar Baku RS",
+            ['source' => $beforeSource],
+            ['source' => 'STANDAR', 'item_id' => $item->id]
+        );
+
         return redirect()
             ->route('items.index')
             ->with('success', 'Barang "'.$item->name.'" ('.$item->item_code.') berhasil disahkan menjadi Standar Baku Rumah Sakit.');
@@ -184,6 +220,8 @@ class ItemController extends Controller
      */
     public function rejectStandard(Item $item): RedirectResponse
     {
+        $beforeSource = $item->source;
+
         DB::transaction(function () use ($item) {
             $item->update([
                 'source' => 'DITOLAK',
@@ -211,6 +249,14 @@ class ItemController extends Controller
             }
         });
 
+        AuditLogService::log(
+            'ITEMS',
+            'REJECT_ITEM_STANDARD',
+            "Menolak usulan barang baru {$item->name} ({$item->item_code})",
+            ['source' => $beforeSource],
+            ['source' => 'DITOLAK', 'item_id' => $item->id]
+        );
+
         return redirect()
             ->route('items.index', ['source' => 'USULAN_UNIT'])
             ->with('success', 'Barang usulan baru "'.$item->name.'" ditandai Tidak Sah dan ditolak.');
@@ -227,6 +273,7 @@ class ItemController extends Controller
                 ->with('error', 'Tidak ada pembaruan harga yang menunggu validasi untuk barang ini.');
         }
 
+        $oldPrice = (float) $item->standard_price;
         $newPrice = (float) $item->pending_price;
 
         DB::transaction(function () use ($item, $newPrice) {
@@ -260,6 +307,14 @@ class ItemController extends Controller
             }
         });
 
+        AuditLogService::log(
+            'ITEMS',
+            'VERIFY_ITEM_PRICE',
+            "Mengesahkan pembaruan harga {$item->name} ({$item->item_code}) menjadi Rp ".number_format($newPrice, 0, ',', '.'),
+            ['standard_price' => $oldPrice],
+            ['standard_price' => $newPrice, 'item_id' => $item->id]
+        );
+
         return redirect()
             ->route('items.index', ['source' => 'USULAN_UNIT'])
             ->with('success', 'Pembaruan harga barang "'.$item->name.'" berhasil disahkan dan diperbarui di katalog standar RS.');
@@ -270,6 +325,8 @@ class ItemController extends Controller
      */
     public function rejectPrice(Item $item): RedirectResponse
     {
+        $rejectedPendingPrice = $item->pending_price !== null ? (float) $item->pending_price : null;
+
         DB::transaction(function () use ($item) {
             $officialStandardPrice = (float) $item->standard_price;
 
@@ -303,6 +360,14 @@ class ItemController extends Controller
                 }
             }
         });
+
+        AuditLogService::log(
+            'ITEMS',
+            'REJECT_ITEM_PRICE',
+            "Menolak pembaruan harga untuk barang {$item->name} ({$item->item_code})",
+            ['pending_price' => $rejectedPendingPrice, 'standard_price' => (float) $item->standard_price],
+            ['price_status' => 'NONE', 'item_id' => $item->id]
+        );
 
         return redirect()
             ->route('items.index', ['source' => 'USULAN_UNIT'])

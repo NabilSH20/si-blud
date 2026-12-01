@@ -72,7 +72,7 @@ class PrintAuthorizationTest extends TestCase
             'user_id' => $this->divisiUser2->id,
             'unit_id' => $unit2->id,
             'submission_date' => now(),
-            'status' => 'Diproses_Keuangan',
+            'status' => Requisition::STATUS_DISETUJUI,
         ]);
 
         $this->activeShift = RbaShift::create([

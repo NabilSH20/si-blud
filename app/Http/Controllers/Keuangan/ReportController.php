@@ -5,10 +5,13 @@ namespace App\Http\Controllers\Keuangan;
 use App\Http\Controllers\Controller;
 use App\Models\Budget;
 use App\Models\FiscalYear;
+use App\Models\RbaAccount;
 use App\Models\RbaShift;
+use App\Models\Requisition;
 use App\Models\RequisitionDetail;
 use App\Models\Revenue;
 use App\Models\RevenueTarget;
+use App\Services\BludFinancialService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -112,8 +115,10 @@ class ReportController extends Controller
                 : (int) date('Y');
         });
 
-        // Realisasi Pendapatan pada Tahun Anggaran Aktif
-        $totalRevenue = (float) Revenue::whereYear('date', $activeYear)->sum('amount');
+        $financialService = app(BludFinancialService::class);
+        $realization = $financialService->getRealizationSummary($activeYear);
+
+        $totalRevenue = $realization['total_revenue'];
         $revenueSources = Revenue::whereYear('date', $activeYear)
             ->selectRaw('source, sum(amount) as total_amount, count(*) as count')
             ->groupBy('source')
@@ -125,16 +130,7 @@ class ReportController extends Controller
                 'count' => (int) $r->count,
             ]);
 
-        // Realisasi Belanja pada Tahun Anggaran Aktif
-        $requisitionExpense = (float) RequisitionDetail::whereHas('requisition', function ($q) use ($activeYear) {
-            $q->whereIn('status', ['Disetujui', 'Disetujui_Selesai'])
-                ->where(function ($sq) use ($activeYear) {
-                    $sq->where('budget_year', $activeYear)
-                        ->orWhere(function ($ssq) use ($activeYear) {
-                            $ssq->whereNull('budget_year')->where('fiscal_year', $activeYear);
-                        });
-                });
-        })->sum('subtotal');
+        $requisitionExpense = $realization['total_expense'];
 
         $budgetExpenses = Budget::where('period_year', $activeYear)
             ->orderBy('account_code')
@@ -152,19 +148,7 @@ class ReportController extends Controller
             });
 
         // Robust dynamic root node algorithm for filtered data to prevent double-counting.
-        $budgetCodes = $budgetExpenses->pluck('account_code')->toArray();
-        $totalBudgetSpent = (float) $budgetExpenses->filter(function ($b) use ($budgetCodes) {
-            $parts = explode('.', $b['account_code']);
-            $prefix = '';
-            for ($i = 0; $i < count($parts) - 1; $i++) {
-                $prefix .= ($i == 0 ? '' : '.').$parts[$i];
-                if (in_array($prefix, $budgetCodes)) {
-                    return false; // Found a parent in the current result set
-                }
-            }
-
-            return true;
-        })->sum('spent');
+        $totalBudgetSpent = (float) RbaAccount::filterRootAccounts($budgetExpenses)->sum('spent');
 
         // P0-2 FIX: Official expense must be exactly the sum of actual requisitions
         $totalExpense = $requisitionExpense;
@@ -174,27 +158,18 @@ class ReportController extends Controller
         $hasDiscrepancy = $discrepancyAmount > 1000; // Tolerance for small rounding issues
 
         // Surplus / Defisit
-        $surplusDeficit = $totalRevenue - $totalExpense;
-        $isSurplus = $surplusDeficit >= 0;
+        $surplusDeficit = $realization['surplus_deficit'];
+        $isSurplus = $realization['is_surplus'];
 
-        // RBA Benchmark (Active RBA for active year)
-        // RBA Benchmark (Active RBA for active year)
+        // RBA Benchmark (Active RBA for active year, synchronized from Keuangan RevenueTarget first)
         $rba = RbaShift::where('year', $activeYear)
             ->where('status', 'Aktif')
             ->first();
 
-        $targetRevenue = 0;
-        $plannedExpense = 0;
-
-        if ($rba) {
-            // P1-1 FIX: Dinamis menjumlahkan kategori level 1, jangan asumsikan item_code '0' selalu ada/akurat
-            $targetRevenue = (float) $rba->revenueItems()
-                ->whereIn('item_code', ['1', '2', '3', '4', '5'])
-                ->sum('after_amount');
-
-            $rootExpense = $rba->expenseItems()->where('account_code', '1')->first();
-            $plannedExpense = $rootExpense ? (float) $rootExpense->after_total : 0;
-        }
+        $revTargets = $financialService->getTargetRevenueCategoryTotals($activeYear, $rba);
+        $targetRevenue = $revTargets['total'];
+        $rootExpense = $rba ? $rba->expenseItems()->where('account_code', '1')->first() : null;
+        $plannedExpense = $rootExpense ? (float) $rootExpense->after_total : 0;
 
         $revenueAchievement = $targetRevenue > 0 ? round(($totalRevenue / $targetRevenue) * 100, 1) : 0;
         $expenseAbsorption = $plannedExpense > 0 ? round(($totalExpense / $plannedExpense) * 100, 1) : 0;
@@ -272,19 +247,7 @@ class ReportController extends Controller
 
         // Robust dynamic root node algorithm for filtered data to prevent double-counting.
         // A node is a "root of the result set" if no prefix (parent) of it exists in the result set.
-        $codes = $budgets->pluck('account_code')->toArray();
-        $rootBudgets = $budgets->filter(function ($b) use ($codes) {
-            $parts = explode('.', $b['account_code']);
-            $prefix = '';
-            for ($i = 0; $i < count($parts) - 1; $i++) {
-                $prefix .= ($i == 0 ? '' : '.').$parts[$i];
-                if (in_array($prefix, $codes)) {
-                    return false; // Found a parent in the current result set
-                }
-            }
-
-            return true;
-        });
+        $rootBudgets = RbaAccount::filterRootAccounts($budgets);
 
         $totalInitial = $rootBudgets->sum('total_budget');
         $totalSpent = $rootBudgets->sum('total_spent');
@@ -316,41 +279,20 @@ class ReportController extends Controller
 
         $selectedYear = $year ?: $activeYear;
 
+        $canonicalGroups = \App\Models\Revenue::officialGroupedSources();
         $groupedSources = [
-            'Jasa Layanan' => [
-                'Pendapatan Pelayanan Gawat Darurat',
-                'Pendapatan Pelayanan Intensif/UPIP',
-                'Pendapatan Pelayanan Rawat Jalan',
-                'Pendapatan Pelayanan Rawat Inap',
-                'Pendapatan Pelayanan Rawat Inap-Napza',
-                'Pendapatan Pelayanan Rehabilitasi Psikososial',
-                'Pendapatan Pelayanan Psikologi',
-                'Pendapatan Pelayanan Konseling Keperawatan Jiwa',
-                'Pendapatan Pelayanan Forensik Psikiatri',
-                'Pendapatan Pelayanan Laboratorium',
-                'Pendapatan Pelayanan Radiologi',
-                'Pendapatan Pelayanan Gizi',
-                'Pendapatan Pelayanan Farmasi',
-                'Pendapatan Pelayanan Rekam Medik',
-                'Pendapatan Pelayanan Ambulance/Kereta Jenazah',
-            ],
-            'Hasil Kerja Sama' => [
-                'Hasil Kerjasama Diklat',
-                'Hasil Kerjasama Penggunaan Fasilitas RSJ Tampan',
-                'Hasil Kerjasama Parkir',
-            ],
-            'Lain-lain BLUD Sah' => [
-                'Jasa Giro BLUD',
-                'Pendapatan Bunga Deposito BLUD',
-                'Lain-lain Pendapatan BLUD yang Sah',
-            ],
+            'Jasa Layanan' => $canonicalGroups['1. JASA LAYANAN'] ?? [],
+            'Hasil Kerja Sama' => $canonicalGroups['2. HASIL KERJA SAMA'] ?? [],
+            'Lain-lain BLUD Sah' => $canonicalGroups['3. LAIN-LAIN PENDAPATAN BADAN LAYANAN UMUM DAERAH YANG SAH'] ?? [],
         ];
 
         // Ambil data target pendapatan untuk tahun yang dipilih
         $targets = RevenueTarget::where('fiscal_year', $selectedYear)->get()->keyBy('source_name');
 
-        // Ambil semua data penerimaan untuk tahun yang dipilih
-        $yearRevenues = Revenue::whereYear('date', $selectedYear)->get();
+        // Ambil semua data penerimaan untuk tahun yang dipilih (dinormalisasi ke nama pos resmi)
+        $yearRevenues = Revenue::whereYear('date', $selectedYear)
+            ->get()
+            ->groupBy(fn ($rev) => Revenue::normalizeSourceToPosName($rev->source));
 
         $matrix = [];
         $categoryTotals = [];
@@ -377,7 +319,7 @@ class ReportController extends Controller
                 $targetYearly = $targetObj ? (float) $targetObj->target_yearly : 0;
                 $targetWeekly = $targetObj ? (float) $targetObj->target_weekly : ($targetYearly / 52);
 
-                $sourceRevenues = $yearRevenues->where('source', $sourceName);
+                $sourceRevenues = $yearRevenues->get($sourceName, collect());
 
                 $months = [];
                 $totalRealisasiItem = 0;

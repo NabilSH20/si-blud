@@ -29,7 +29,6 @@ class RequisitionWorkflowSeeder extends Seeder
             $userRanap = User::where('email', 'ranappria@rsj.com')->first();
 
             $userPerencanaan = User::where('role', 'perencanaan')->first();
-            $userKeuangan = User::where('role', 'keuangan')->first();
 
             // Ambil akun rekening belanja
             $accBhpMedis = RbaAccount::where('account_code', '1.1.2.1.1')->where('period_year', 2027)->first() ?? RbaAccount::where('account_code', '1.1.2.1.1')->first();
@@ -111,7 +110,7 @@ class RequisitionWorkflowSeeder extends Seeder
             ]);
 
             // =========================================================================
-            // SKENARIO 2: DIPROSES KEUANGAN (Lolos Perencanaan, Menunggu Verifikasi SPP/SPM)
+            // SKENARIO 2 & 3: DISETUJUI (ACC Final Perencanaan, Pagu Terpotong)
             // =========================================================================
 
             // 2.1 Laboratorium: Pengadaan Alat Skrining Narkoba & Strip Tes
@@ -124,10 +123,10 @@ class RequisitionWorkflowSeeder extends Seeder
                 'nomor_surat' => '011/LAB/2027',
                 'urgency' => 'Kebutuhan rutin uji bebas narkoba 6 parameter untuk permohonan SKBN dan tes darah rutin pasien NAPZA.',
                 'date' => '2027-02-22',
-                'status' => 'Diproses_Keuangan',
+                'status' => Requisition::STATUS_DISETUJUI,
                 'verified_by_perencanaan_id' => $userPerencanaan?->id,
                 'verified_perencanaan_at' => '2027-02-24 10:15:00',
-                'notes_perencanaan' => 'Telah ditelaah dan diverifikasi. Alokasi rekening 1.1.2.1.3 mencukupi dan barang sesuai dengan standar RS.',
+                'notes_perencanaan' => 'Telah ditelaah dan disetujui (ACC Final). Alokasi rekening 1.1.2.1.3 mencukupi dan barang sesuai standar RS.',
                 'items' => [
                     ['name' => 'MULTI 6 DRUG TEST DEVICE', 'unit' => 'Pcs', 'price' => 85000, 'qty' => 100, 'spec' => 'Alat rapid test urin 6 parameter narkoba'],
                     ['name' => 'TABUNG EDTA 3 ML', 'unit' => 'Box', 'price' => 120000, 'qty' => 15, 'spec' => 'Tabung vakum darah hematologi isi 100'],
@@ -146,10 +145,10 @@ class RequisitionWorkflowSeeder extends Seeder
                 'nomor_surat' => '016/IPSRS/2027',
                 'urgency' => 'Perbaikan dan pemeliharaan rutin sarana ruang perawatan intensif dan pencegahan infeksi nosokomial.',
                 'date' => '2027-02-26',
-                'status' => 'Diproses_Keuangan',
+                'status' => Requisition::STATUS_DISETUJUI,
                 'verified_by_perencanaan_id' => $userPerencanaan?->id,
                 'verified_perencanaan_at' => '2027-02-28 14:30:00',
-                'notes_perencanaan' => 'Spesifikasi material sesuai dengan pengajuan berkala instalasi sarana prasarana.',
+                'notes_perencanaan' => 'Spesifikasi material disetujui sesuai pengajuan berkala instalasi sarana prasarana.',
                 'items' => [
                     ['name' => 'HANDWASH / ONE SCRUB 2% 500 ML', 'unit' => 'Botol', 'price' => 55000, 'qty' => 60, 'spec' => 'Sabun antiseptik klorheksidin 2% 500 ml'],
                     ['name' => 'ALKOHOL 70 %', 'unit' => 'Botol', 'price' => 35000, 'qty' => 50, 'spec' => 'Cairan disinfektan 70% 1000 ml'],
@@ -158,7 +157,7 @@ class RequisitionWorkflowSeeder extends Seeder
             ]);
 
             // =========================================================================
-            // SKENARIO 3: DISETUJUI SELESAI (Lolos Keuangan, SP2D Terbit, Pagu Terpotong)
+            // SKENARIO 3: DISETUJUI (ACC Final Perencanaan, Pagu Terpotong)
             // =========================================================================
 
             // 3.1 IGD: Pengadaan Obat Emergensi Jiwa (Awal Januari 2027)
@@ -171,15 +170,10 @@ class RequisitionWorkflowSeeder extends Seeder
                 'nomor_surat' => '003/IGD/2027',
                 'urgency' => 'Persediaan obat penenang cepat dan sedatif darurat untuk penanganan pasien gaduh gelisah di IGD awal tahun.',
                 'date' => '2027-01-10',
-                'status' => 'Disetujui',
+                'status' => Requisition::STATUS_DISETUJUI,
                 'verified_by_perencanaan_id' => $userPerencanaan?->id,
                 'verified_perencanaan_at' => '2027-01-12 09:00:00',
-                'notes_perencanaan' => 'Disetujui penuh untuk pengamanan pelayanan IGD.',
-                'approved_by_keuangan_id' => $userKeuangan?->id,
-                'approved_keuangan_at' => '2027-01-15 11:20:00',
-                'notes_keuangan' => 'Dokumen verifikasi lengkap, alokasi kas BLUD tersedia. Diterbitkan SP2D-BLUD/001/2027.',
-                'sp2d_number' => 'SP2D-BLUD/001/2027',
-                'receipt_number' => 'KWT-20270115-001',
+                'notes_perencanaan' => 'Disetujui penuh (ACC Final) untuk pengamanan pelayanan IGD.',
                 'items' => [
                     ['name' => 'DIAZEPAM INJEKSI 5MG/ML', 'unit' => 'Ampul', 'price' => 9500, 'qty' => 400, 'spec' => 'Injeksi diazepam 10 mg/2 ml'],
                     ['name' => 'HALOPERIDOL  5 MG  INJ', 'unit' => 'Ampul', 'price' => 12500, 'qty' => 400, 'spec' => 'Injeksi haloperidol 5 mg/ml ampul'],
@@ -199,15 +193,10 @@ class RequisitionWorkflowSeeder extends Seeder
                 'nomor_surat' => '008/IFRS/2027',
                 'urgency' => 'Kebutuhan obat psikotropika rutin pasien rawat inap dan rawat jalan periode bulan Januari - Februari.',
                 'date' => '2027-01-20',
-                'status' => 'Disetujui',
+                'status' => Requisition::STATUS_DISETUJUI,
                 'verified_by_perencanaan_id' => $userPerencanaan?->id,
                 'verified_perencanaan_at' => '2027-01-22 10:00:00',
-                'notes_perencanaan' => 'Sesuai dengan formularium RSJ Tampan.',
-                'approved_by_keuangan_id' => $userKeuangan?->id,
-                'approved_keuangan_at' => '2027-01-25 14:00:00',
-                'notes_keuangan' => 'Alokasi belanja obat telah disahkan. SP2D nomor SP2D-BLUD/002/2027.',
-                'sp2d_number' => 'SP2D-BLUD/002/2027',
-                'receipt_number' => 'KWT-20270125-002',
+                'notes_perencanaan' => 'Disetujui sesuai dengan formularium RSJ Tampan.',
                 'items' => [
                     ['name' => 'RISPERIDONE 2 MG', 'unit' => 'Tablet', 'price' => 1200, 'qty' => 10000, 'spec' => 'Antipsikotik atipikal risperidone 2 mg'],
                     ['name' => 'CLOZAPINE 100 MG TABLET', 'unit' => 'Tablet', 'price' => 4800, 'qty' => 3000, 'spec' => 'Antipsikotik atipikal clozapine 100 mg'],
@@ -226,15 +215,10 @@ class RequisitionWorkflowSeeder extends Seeder
                 'nomor_surat' => '005/UPIP/2027',
                 'urgency' => 'Kebutuhan sarung tangan steril, perban, dan perlengkapan fiksasi fisik pasien rawat intensif.',
                 'date' => '2027-02-05',
-                'status' => 'Disetujui',
+                'status' => Requisition::STATUS_DISETUJUI,
                 'verified_by_perencanaan_id' => $userPerencanaan?->id,
                 'verified_perencanaan_at' => '2027-02-07 11:30:00',
-                'notes_perencanaan' => 'Terverifikasi.',
-                'approved_by_keuangan_id' => $userKeuangan?->id,
-                'approved_keuangan_at' => '2027-02-10 15:45:00',
-                'notes_keuangan' => 'Pencairan dana disetujui.',
-                'sp2d_number' => 'SP2D-BLUD/003/2027',
-                'receipt_number' => 'KWT-20270210-003',
+                'notes_perencanaan' => 'Terverifikasi dan disetujui (ACC Final).',
                 'items' => [
                     ['name' => 'HANSCOON L / PASANG', 'unit' => 'Pasang', 'price' => 6000, 'qty' => 500, 'spec' => 'Sarung tangan bedah steril ukuran L'],
                     ['name' => 'ELASTIC VERBAN 6 INC', 'unit' => 'Roll', 'price' => 28000, 'qty' => 60, 'spec' => 'Pembalut elastis ukuran lebar 6 inch'],
@@ -252,15 +236,10 @@ class RequisitionWorkflowSeeder extends Seeder
                 'nomor_surat' => '009/RANAP/2027',
                 'urgency' => 'Penyediaan cairan infus fisiologis dan selang infus ruang rawat inap psikiatri pria.',
                 'date' => '2027-02-15',
-                'status' => 'Disetujui',
+                'status' => Requisition::STATUS_DISETUJUI,
                 'verified_by_perencanaan_id' => $userPerencanaan?->id,
                 'verified_perencanaan_at' => '2027-02-17 09:40:00',
-                'notes_perencanaan' => 'Disetujui.',
-                'approved_by_keuangan_id' => $userKeuangan?->id,
-                'approved_keuangan_at' => '2027-02-20 13:10:00',
-                'notes_keuangan' => 'Telah dicairkan via kasir pengeluaran BLUD.',
-                'sp2d_number' => 'SP2D-BLUD/004/2027',
-                'receipt_number' => 'KWT-20270220-004',
+                'notes_perencanaan' => 'Disetujui (ACC Final).',
                 'items' => [
                     ['name' => 'NACL 0.9 %', 'unit' => 'Kolf', 'price' => 13500, 'qty' => 500, 'spec' => 'Cairan infus normal saline 0.9% 500 ml'],
                     ['name' => 'BLOOD TRANSFUSION SET', 'unit' => 'Set', 'price' => 22000, 'qty' => 50, 'spec' => 'Selang transfusi darah dengan filter'],
@@ -278,15 +257,10 @@ class RequisitionWorkflowSeeder extends Seeder
                 'nomor_surat' => '004/LAB/2027',
                 'urgency' => 'Kebutuhan reagen skrining infeksi menular dan hepatitis untuk pasien baru rawat inap.',
                 'date' => '2027-01-18',
-                'status' => 'Disetujui',
+                'status' => Requisition::STATUS_DISETUJUI,
                 'verified_by_perencanaan_id' => $userPerencanaan?->id,
                 'verified_perencanaan_at' => '2027-01-20 11:00:00',
                 'notes_perencanaan' => 'Disetujui sesuai program penunjang diagnostik.',
-                'approved_by_keuangan_id' => $userKeuangan?->id,
-                'approved_keuangan_at' => '2027-01-23 16:00:00',
-                'notes_keuangan' => 'SP2D diterbitkan.',
-                'sp2d_number' => 'SP2D-BLUD/005/2027',
-                'receipt_number' => 'KWT-20270123-005',
                 'items' => [
                     ['name' => 'REAGEN HBs Ag', 'unit' => 'Kit', 'price' => 450000, 'qty' => 8, 'spec' => 'Reagen screening Hepatitis B surface antigen'],
                     ['name' => 'ANTI HIV RAPID TEST', 'unit' => 'Kit', 'price' => 650000, 'qty' => 6, 'spec' => 'Alat uji cepat antibodi HIV 1/2'],
@@ -317,11 +291,13 @@ class RequisitionWorkflowSeeder extends Seeder
                     ['name' => 'ELASTIC VERBAN 6 INC', 'unit' => 'Roll', 'price' => 28000, 'qty' => 300, 'spec' => 'Pembalut elastis ukuran lebar 6 inch'],
                 ],
             ]);
+
+            RbaAccount::syncHeaderRollupsForYear(2027);
         });
     }
 
     /**
-     * Helper untuk membuat requisition beserta rincian itemnya & memotong pagu jika Disetujui_Selesai
+     * Helper untuk membuat requisition beserta rincian itemnya & memotong pagu jika Disetujui
      */
     protected function createRequisition(array $data): void
     {
@@ -333,7 +309,7 @@ class RequisitionWorkflowSeeder extends Seeder
             $grandEstimated += ($it['price'] * $it['qty']);
         }
 
-        $isApproved = ($data['status'] === 'Disetujui_Selesai');
+        $isApproved = ($data['status'] === Requisition::STATUS_DISETUJUI);
         $grandApproved = $isApproved ? $grandEstimated : 0;
 
         $operasional = $data['jenis'] === 'Operasi' ? $grandEstimated : 0;
@@ -389,7 +365,7 @@ class RequisitionWorkflowSeeder extends Seeder
             ]);
         }
 
-        // Jika Disetujui_Selesai, potong pagu belanja pada rba_accounts terkait
+        // Jika Disetujui, potong pagu belanja pada rba_accounts terkait
         if ($isApproved && $account) {
             $account->spent_budget = (float) $account->spent_budget + $grandApproved;
             $account->remaining_budget = max(0, (float) $account->total_budget - (float) $account->spent_budget);

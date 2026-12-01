@@ -69,63 +69,58 @@ class PerencanaanRbaPlanningTest extends TestCase
         );
     }
 
-    public function test_perencanaan_can_update_revenue_target_and_recalculate_headers(): void
+    public function test_perencanaan_cannot_update_revenue_target_directly_and_syncs_from_keuangan(): void
     {
         $revItem = RbaRevenueItem::where('rba_shift_id', $this->activeShift->id)
             ->where('item_name', 'Pendapatan Pelayanan Farmasi')
             ->firstOrFail();
 
-        $originalAmount = (float) $revItem->before_amount;
-        $newTarget = 2500000000; // 2.5 Billion
-
-        $response = $this->actingAs($this->perencanaanUser)
+        $this->actingAs($this->perencanaanUser)
             ->patch(route('perencanaan.rba.revenue-items.update', $revItem->id), [
-                'after_amount' => $newTarget,
-            ]);
+                'after_amount' => 2500000000,
+            ])
+            ->assertForbidden();
 
-        $response->assertRedirect();
-        $this->assertDatabaseHas('rba_revenue_items', [
-            'id' => $revItem->id,
-            'after_amount' => $newTarget,
-            'difference' => $newTarget - $originalAmount,
-        ]);
+        // Keuangan sets target -> immediately reflects in Perencanaan RBA & Ringkasan & Keuangan Surplus/Deficit
+        $keuanganUser = User::factory()->create(['role' => 'keuangan', 'is_active' => true]);
+        $this->actingAs($keuanganUser)
+            ->post(route('revenues.targets.store'), [
+                'fiscal_year' => 2026,
+                'targets' => [
+                    [
+                        'source_name' => 'Pendapatan Pelayanan Farmasi',
+                        'category' => 'Jasa Layanan',
+                        'target_yearly' => 2500000000,
+                    ],
+                ],
+            ])
+            ->assertRedirect();
 
-        // Assert Jasa Layanan category header recalculated
-        $jasaLayananHeader = RbaRevenueItem::where('rba_shift_id', $this->activeShift->id)
-            ->where('item_code', '1')
-            ->first();
-        $this->assertGreaterThan(25047246628, (float) $jasaLayananHeader->after_amount);
+        $this->actingAs($this->perencanaanUser)
+            ->get(route('perencanaan.rba.index', ['year' => 2026, 'shift_id' => $this->activeShift->id]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('revenue_summary.total_target_after', 2500000000)
+                ->where('ringkasan_rba.pendapatan.total.after', 2500000000)
+                ->where('ringkasan_rba.realisasi_keuangan.target_pendapatan', 2500000000)
+            );
     }
 
-    public function test_perencanaan_can_batch_update_revenue_targets(): void
+    public function test_perencanaan_cannot_batch_update_revenue_targets(): void
     {
         $item1 = RbaRevenueItem::where('rba_shift_id', $this->activeShift->id)
             ->where('item_name', 'Pendapatan Pelayanan Gawat Darurat')
             ->firstOrFail();
 
-        $item2 = RbaRevenueItem::where('rba_shift_id', $this->activeShift->id)
-            ->where('item_name', 'Hasil Kerjasama Diklat')
-            ->firstOrFail();
-
         $payload = [
             'items' => [
                 ['id' => $item1->id, 'after_amount' => 50000000],
-                ['id' => $item2->id, 'after_amount' => 300000000],
             ],
         ];
 
-        $response = $this->actingAs($this->perencanaanUser)
-            ->patch(route('perencanaan.rba.batch-revenue.update', $this->activeShift->id), $payload);
-
-        $response->assertRedirect();
-        $this->assertDatabaseHas('rba_revenue_items', [
-            'id' => $item1->id,
-            'after_amount' => 50000000,
-        ]);
-        $this->assertDatabaseHas('rba_revenue_items', [
-            'id' => $item2->id,
-            'after_amount' => 300000000,
-        ]);
+        $this->actingAs($this->perencanaanUser)
+            ->patch(route('perencanaan.rba.batch-revenue.update', $this->activeShift->id), $payload)
+            ->assertForbidden();
     }
 
     public function test_perencanaan_can_update_pembiayaan_and_silpa(): void

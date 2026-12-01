@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Division;
+use App\Models\FiscalYear;
 use App\Models\Item;
 use App\Models\Requisition;
 use App\Models\Unit;
@@ -20,7 +21,7 @@ class DashboardController extends Controller
      */
     public function index(): Response
     {
-        $activeYear = (int) session('active_year', date('Y'));
+        $activeYear = (int) (session('active_year') ?? FiscalYear::getDefaultYear() ?? date('Y'));
         /** @var User $authUser */
         $authUser = Auth::user();
         $authUser->load(['division', 'unit']);

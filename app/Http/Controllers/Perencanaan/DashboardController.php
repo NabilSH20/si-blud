@@ -3,11 +3,13 @@
 namespace App\Http\Controllers\Perencanaan;
 
 use App\Http\Controllers\Controller;
+use App\Models\FiscalYear;
 use App\Models\Item;
+use App\Models\RbaAccount;
 use App\Models\RbaShift;
 use App\Models\Requisition;
 use App\Models\Revenue;
-use Illuminate\Support\Facades\DB;
+use App\Services\BludFinancialService;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -18,7 +20,7 @@ class DashboardController extends Controller
      */
     public function index(): Response
     {
-        $activeYear = session('active_year', date('Y'));
+        $activeYear = (int) (session('active_year') ?? FiscalYear::getDefaultYear() ?? date('Y'));
 
         $baseQuery = Requisition::where(function ($q) use ($activeYear) {
             $q->where('budget_year', $activeYear)
@@ -47,30 +49,25 @@ class DashboardController extends Controller
             'ditolak' => $statusCounts['Ditolak'] ?? 0,
         ];
 
-        // Data for Target vs Realisasi Chart
+        // Data for Target vs Realisasi Chart (Single Source of Truth via BludFinancialService)
         $rba = RbaShift::where('year', $activeYear)
             ->where('status', 'Aktif')
             ->first();
 
-        $targetRevenue = 0;
+        $financialService = app(BludFinancialService::class);
+        $targetCatTotals = $financialService->getTargetRevenueCategoryTotals($activeYear, $rba);
+        $targetRevenue = $targetCatTotals['total'];
+
         $plannedExpense = 0;
-
         if ($rba) {
-            $rootRevenue = $rba->revenueItems()->where('item_code', '0')->first();
-            $rootExpense = $rba->expenseItems()->where('account_code', '1')->first();
-
-            $targetRevenue = $rootRevenue ? (float) $rootRevenue->after_amount : 0;
-            $plannedExpense = $rootExpense ? (float) $rootExpense->after_total : 0;
+            $expenseItems = $rba->expenseItems()->get();
+            $rootExpense = RbaAccount::filterRootAccounts($expenseItems, 'account_code');
+            $plannedExpense = (float) $rootExpense->sum('after_total');
         }
 
-        // Realisasi Pendapatan (from Revenue model)
-        $realisasiPendapatan = (float) Revenue::whereYear('date', $activeYear)->sum('amount');
-
-        // Serapan Belanja (from Requisition model)
-        // Usulan yang telah disetujui (Disetujui) oleh Perencanaan
-        $serapanBelanja = (float) (clone $baseQuery)
-            ->where('status', 'Disetujui')
-            ->sum(DB::raw('COALESCE(NULLIF(total_approved, 0), total_estimated)'));
+        $realization = $financialService->getRealizationSummary($activeYear);
+        $realisasiPendapatan = $realization['total_revenue'];
+        $serapanBelanja = $realization['total_expense'];
 
         $currentInputYear = (int) date('Y');
         $baselineRevenue = (float) Revenue::whereYear('date', $currentInputYear)->sum('amount');

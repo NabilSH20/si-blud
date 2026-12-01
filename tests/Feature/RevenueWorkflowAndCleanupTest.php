@@ -292,7 +292,8 @@ class RevenueWorkflowAndCleanupTest extends TestCase
         $response->assertInertia(fn (Assert $page) => $page
             ->component('Keuangan/Dashboard')
             ->has('total_revenue')
-            ->has('total_processed')
+            ->has('total_spent')
+            ->missing('total_processed')
         );
     }
 
