@@ -11,7 +11,12 @@ class Unit extends Model
 {
     use HasFactory;
 
-    protected $guarded = [];
+    protected $fillable = [
+        'division_id',
+        'unit_code',
+        'name',
+        'description',
+    ];
 
     public function division(): BelongsTo
     {

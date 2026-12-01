@@ -40,7 +40,22 @@ class User extends \Illuminate\Foundation\Auth\User
     /**
      * The attributes that are mass assignable.
      */
-    protected $guarded = [];
+    protected $fillable = [
+        'name',
+        'nip',
+        'nik',
+        'email',
+        'email_verified_at',
+        'password',
+        'division_id',
+        'unit_id',
+        'role',
+        'position',
+        'phone',
+        'is_active',
+        'remember_token',
+        'avatar',
+    ];
 
     /**
      * The attributes that should be hidden for serialization.

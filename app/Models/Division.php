@@ -7,7 +7,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Division extends Model
 {
-    protected $guarded = [];
+    protected $fillable = [
+        'division_code',
+        'name',
+        'group',
+    ];
 
     public function users(): HasMany
     {

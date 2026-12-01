@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Collection;
 
 class RbaAccount extends Model
 {
@@ -60,12 +61,12 @@ class RbaAccount extends Model
     // Accessors for backward compatibility
     public function getKodeRekeningAttribute(): string
     {
-        return $this->account_code;
+        return (string) ($this->account_code ?? '');
     }
 
     public function getUraianRekeningAttribute(): string
     {
-        return $this->account_name;
+        return (string) ($this->account_name ?? '');
     }
 
     public function getOriginalAmountAttribute(): float
@@ -109,5 +110,132 @@ class RbaAccount extends Model
             ->first();
 
         return $matchingYearAccount ?: $account;
+    }
+
+    /**
+     * Filter a collection of accounts/rows down to root nodes in the result set to prevent double-counting.
+     */
+    public static function filterRootAccounts(Collection $items, string $codeKey = 'account_code'): Collection
+    {
+        $codes = $items->pluck($codeKey)->all();
+
+        return $items->filter(function ($item) use ($codes, $codeKey) {
+            $code = is_array($item) ? ($item[$codeKey] ?? '') : ($item->{$codeKey} ?? '');
+            $parts = explode('.', (string) $code);
+            $prefix = '';
+            for ($i = 0; $i < count($parts) - 1; $i++) {
+                $prefix .= ($i === 0 ? '' : '.').$parts[$i];
+                if (in_array($prefix, $codes, true)) {
+                    return false;
+                }
+            }
+
+            return true;
+        })->values();
+    }
+
+    /**
+     * Filter a collection of RbaAccount records to effective spendable accounts
+     * (leaf nodes or detail-level accounts whose sub-accounts carry zero allocation).
+     */
+    public static function filterEffectiveLeafAccounts(Collection $accounts): Collection
+    {
+        $parentCodes = $accounts->pluck('parent_code')->filter()->unique()->all();
+
+        return $accounts->filter(function (RbaAccount $account) use ($accounts, $parentCodes) {
+            if (! in_array($account->account_code, $parentCodes, true)) {
+                return true;
+            }
+
+            $children = $accounts->where('parent_code', $account->account_code);
+            $hasAllocatedChild = $children->contains(fn ($c) => abs((float) $c->total_budget) > 0.001);
+            if ($hasAllocatedChild) {
+                return false;
+            }
+
+            return (float) $account->total_budget > 0.001 || substr_count((string) $account->account_code, '.') >= 4;
+        })->values();
+    }
+
+    /**
+     * Synchronize spent_budget and remaining_budget on parent/header RbaAccount rows
+     * for a given fiscal year by rolling up descendant leaf accounts bottom-up.
+     */
+    public static function syncHeaderRollupsForYear(int $year): void
+    {
+        $accounts = static::where('period_year', $year)->lockForUpdate()->get();
+        if ($accounts->isEmpty()) {
+            return;
+        }
+
+        $byCode = $accounts->keyBy('account_code');
+        $childrenByParent = [];
+
+        foreach ($accounts as $account) {
+            $code = (string) $account->account_code;
+            $parentCode = $account->parent_code;
+
+            if (! $parentCode && str_contains($code, '.')) {
+                $parentCode = substr($code, 0, strrpos($code, '.'));
+            }
+
+            if ($parentCode && $parentCode !== $code && $byCode->has($parentCode)) {
+                $childrenByParent[$parentCode][] = $code;
+            }
+        }
+
+        if (empty($childrenByParent)) {
+            return;
+        }
+
+        // Process deepest header nodes first so grandparent rollups accumulate updated child totals
+        $headerCodes = array_keys($childrenByParent);
+        usort($headerCodes, fn (string $a, string $b) => substr_count($b, '.') <=> substr_count($a, '.'));
+
+        // Preload any approved requisitions directly attached to header accounts (e.g., parent nodes with 0-budget sub-items)
+        $headerIds = $headerCodes
+            ? $accounts->whereIn('account_code', $headerCodes)->pluck('id')->all()
+            : [];
+        $directHeaderSpent = ! empty($headerIds)
+            ? \Illuminate\Support\Facades\DB::table('requisition_details as rd')
+                ->join('requisitions as r', 'r.id', '=', 'rd.requisition_id')
+                ->where('r.status', Requisition::STATUS_DISETUJUI)
+                ->whereIn('r.rba_account_id', $headerIds)
+                ->where(function ($q) use ($year) {
+                    $q->where('r.budget_year', $year)
+                        ->orWhere(function ($sq) use ($year) {
+                            $sq->whereNull('r.budget_year')->where('r.fiscal_year', $year);
+                        });
+                })
+                ->selectRaw('r.rba_account_id as acc_id, SUM(rd.subtotal) as sum_spent')
+                ->groupBy('r.rba_account_id')
+                ->pluck('sum_spent', 'acc_id')
+            : collect();
+
+        foreach ($headerCodes as $headerCode) {
+            $header = $byCode->get($headerCode);
+            if (! $header) {
+                continue;
+            }
+
+            $sumSpent = (float) ($directHeaderSpent[$header->id] ?? 0.0);
+            foreach ($childrenByParent[$headerCode] as $childCode) {
+                $child = $byCode->get($childCode);
+                if ($child) {
+                    $sumSpent += (float) $child->spent_budget;
+                }
+            }
+
+            $totalBudget = (float) $header->total_budget;
+            $newRemaining = max(0.0, $totalBudget - $sumSpent);
+
+            if (abs((float) $header->spent_budget - $sumSpent) >= 0.01
+                || abs((float) $header->remaining_budget - $newRemaining) >= 0.01) {
+                $header->update([
+                    'spent_budget' => $sumSpent,
+                    'remaining_budget' => $newRemaining,
+                ]);
+            }
+        }
     }
 }

@@ -10,7 +10,19 @@ class RbaRevenueItem extends Model
 {
     use HasFactory;
 
-    protected $guarded = [];
+    protected $fillable = [
+        'rba_shift_id',
+        'item_code',
+        'item_name',
+        'parent_code',
+        'level',
+        'is_header',
+        'before_amount',
+        'after_amount',
+        'difference',
+        'keterangan',
+        'order_index',
+    ];
 
     protected function casts(): array
     {

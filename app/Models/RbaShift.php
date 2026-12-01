@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -12,7 +13,19 @@ class RbaShift extends Model
 {
     use HasFactory;
 
-    protected $guarded = [];
+    protected $fillable = [
+        'year',
+        'shift_name',
+        'doc_title',
+        'period_month',
+        'penerimaan_silpa',
+        'penerimaan_divestasi',
+        'penerimaan_pinjaman',
+        'pengeluaran_investasi',
+        'pengeluaran_pokok_utang',
+        'status',
+        'notes',
+    ];
 
     protected function casts(): array
     {
@@ -58,6 +71,34 @@ class RbaShift extends Model
     }
 
     /**
+     * Determine whether an expense item acts as a pure aggregation header
+     * rather than an editable account with direct allocation.
+     */
+    public static function isEffectiveHeaderItem(RbaExpenseItem $item, Collection $allItems): bool
+    {
+        if (! $item->is_header) {
+            return false;
+        }
+
+        $children = $allItems->where('parent_code', $item->account_code);
+        if ($children->isEmpty()) {
+            return false;
+        }
+
+        $hasAllocatedChild = $children->contains(
+            fn ($c) => abs((float) $c->before_total) > 0.001 || abs((float) $c->after_total) > 0.001
+        );
+
+        if ($hasAllocatedChild) {
+            return true;
+        }
+
+        $hasDirectAllocation = abs((float) $item->before_total) > 0.001 || abs((float) $item->after_total) > 0.001;
+
+        return $item->level < 5 && ! $hasDirectAllocation;
+    }
+
+    /**
      * Activate this shift and synchronize leaf items to rba_accounts (Budgets).
      */
     public function activate(): void
@@ -65,9 +106,9 @@ class RbaShift extends Model
         DB::transaction(function () {
             $items = $this->expenseItems()->get();
 
-            // Proteksi Defisit Pagu: pastikan tidak ada rekening yang digeser di bawah realisasi belanja + komitmen pengajuan
+            // Proteksi Defisit Pagu: pastikan tidak ada rekening aktif yang digeser di bawah realisasi belanja
             foreach ($items as $item) {
-                if ($item->is_header) {
+                if (static::isEffectiveHeaderItem($item, $items)) {
                     continue;
                 }
 
@@ -105,7 +146,9 @@ class RbaShift extends Model
                 if ($account) {
                     $item->update(['rba_account_id' => $account->id]);
                     $account->update([
+                        'parent_code' => $item->parent_code,
                         'total_budget' => $item->after_total,
+                        'budget_after_revision' => $item->after_total,
                         'remaining_budget' => max(0, (float) $item->after_total - (float) $account->spent_budget),
                         'account_name' => $item->account_name,
                         'period_year' => $this->year,
@@ -117,12 +160,14 @@ class RbaShift extends Model
 
                     $newAccount = RbaAccount::create([
                         'account_code' => $item->account_code,
+                        'parent_code' => $item->parent_code,
                         'account_name' => $item->account_name,
                         'kategori_belanja' => $kategori,
                         'sumber_dana' => $sumber,
                         'period_year' => $this->year,
                         'year' => $this->year,
                         'total_budget' => $item->after_total,
+                        'budget_after_revision' => $item->after_total,
                         'remaining_budget' => $item->after_total,
                         'spent_budget' => 0,
                     ]);
@@ -130,6 +175,8 @@ class RbaShift extends Model
                     $item->update(['rba_account_id' => $newAccount->id]);
                 }
             }
+
+            RbaAccount::syncHeaderRollupsForYear((int) $this->year);
         });
     }
 }

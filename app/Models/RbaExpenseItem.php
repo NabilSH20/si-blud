@@ -10,7 +10,30 @@ class RbaExpenseItem extends Model
 {
     use HasFactory;
 
-    protected $guarded = [];
+    protected $fillable = [
+        'rba_shift_id',
+        'rba_account_id',
+        'account_code',
+        'account_name',
+        'parent_code',
+        'level',
+        'is_header',
+        'before_jasa_layanan',
+        'before_hasil_kerjasama',
+        'before_lain_lain_sah',
+        'before_silpa',
+        'before_apbd',
+        'before_total',
+        'after_jasa_layanan',
+        'after_hasil_kerjasama',
+        'after_lain_lain_sah',
+        'after_silpa',
+        'after_apbd',
+        'after_total',
+        'difference',
+        'keterangan',
+        'order_index',
+    ];
 
     protected function casts(): array
     {

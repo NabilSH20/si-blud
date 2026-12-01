@@ -8,7 +8,19 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Item extends Model
 {
-    protected $guarded = [];
+    protected $fillable = [
+        'rba_account_id',
+        'item_code',
+        'name',
+        'specification',
+        'unit_type',
+        'source',
+        'origin_unit_id',
+        'price_origin_unit_id',
+        'standard_price',
+        'pending_price',
+        'price_status',
+    ];
 
     protected function casts(): array
     {

@@ -54,6 +54,43 @@ class RevenueTarget extends Model
         ];
     }
 
+    protected $appends = [
+        'target_mei',
+        'target_agu',
+        'target_okt',
+        'target_des',
+        'target_weekly',
+    ];
+
+    public function getTargetMeiAttribute(): float
+    {
+        return (float) $this->target_may;
+    }
+
+    public function getTargetAguAttribute(): float
+    {
+        return (float) $this->target_aug;
+    }
+
+    public function getTargetOktAttribute(): float
+    {
+        return (float) $this->target_oct;
+    }
+
+    public function getTargetDesAttribute(): float
+    {
+        return (float) $this->target_dec;
+    }
+
+    public function getTargetWeeklyAttribute(): float
+    {
+        if (is_array($this->weekly_breakdown) && array_key_exists('weekly_target', $this->weekly_breakdown)) {
+            return (float) $this->weekly_breakdown['weekly_target'];
+        }
+
+        return round((float) $this->target_yearly / 52, 2);
+    }
+
     /**
      * Helper to distribute a yearly target evenly across 12 months.
      */
