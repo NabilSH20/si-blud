@@ -1,6 +1,7 @@
 import ImpersonateBanner from '@/Components/ImpersonateBanner';
 import ProfileSettingsModal from '@/Components/ProfileSettingsModal';
 import ToastListener from '@/Components/ToastListener';
+import SessionMonitor from '@/Components/SessionMonitor';
 import { Link, router, usePage } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import {
@@ -112,6 +113,7 @@ export default function SuperAdminLayout({ children }) {
             {/* 0. Impersonate Warning Banner */}
             <ImpersonateBanner />
             <ToastListener />
+            <SessionMonitor />
 
             {/* Mobile backdrop */}
             {sidebarOpen && (

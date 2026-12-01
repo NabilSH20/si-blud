@@ -5,10 +5,12 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Models\FiscalYear;
+use App\Services\AuditLogService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -57,7 +59,29 @@ class AuthenticatedSessionController extends Controller
 
         $request->session()->regenerate();
 
-        return redirect($request->user()->dashboardPath());
+        $user = $request->user();
+        $nowTs = now()->timestamp;
+        session(['auth_logged_in_at' => $nowTs]);
+        Cache::forget("force_logout_user_{$user->id}");
+        Cache::put(
+            "user_real_activity_{$user->id}",
+            $nowTs,
+            now()->addMinutes((int) config('session.lifetime', 120))
+        );
+
+        AuditLogService::log(
+            'AUTH',
+            'LOGIN',
+            "Pengguna {$user->name} ({$user->role}) berhasil masuk ke sistem",
+            null,
+            [
+                'role' => $user->role,
+                'active_year' => session('active_year'),
+            ],
+            $user->id
+        );
+
+        return redirect($user->dashboardPath());
     }
 
     /**
@@ -65,6 +89,21 @@ class AuthenticatedSessionController extends Controller
      */
     public function destroy(Request $request): RedirectResponse
     {
+        $user = $request->user();
+
+        if ($user) {
+            Cache::forget("user_real_activity_{$user->id}");
+
+            AuditLogService::log(
+                'AUTH',
+                'LOGOUT',
+                "Pengguna {$user->name} ({$user->role}) keluar dari sistem",
+                null,
+                ['role' => $user->role],
+                $user->id
+            );
+        }
+
         Auth::guard('web')->logout();
 
         $request->session()->invalidate();
@@ -72,6 +111,29 @@ class AuthenticatedSessionController extends Controller
         $request->session()->regenerateToken();
 
         return redirect('/');
+    }
+
+    /**
+     * Lightweight session heartbeat so idle browser tabs detect forced logout immediately.
+     */
+    public function heartbeat(Request $request): JsonResponse
+    {
+        $user = $request->user();
+
+        if (! $user || ! $user->is_active) {
+            $uid = $request->query('uid');
+            $forced = $uid && is_numeric($uid) && Cache::has('force_logout_user_'.((int) $uid));
+
+            return response()->json([
+                'authenticated' => false,
+                'forced_logout' => (bool) $forced,
+            ], 401);
+        }
+
+        return response()->json([
+            'authenticated' => true,
+            'user_id' => $user->id,
+        ]);
     }
 
     /**

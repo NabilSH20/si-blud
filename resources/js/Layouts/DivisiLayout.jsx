@@ -1,4 +1,5 @@
 import ToastListener from '@/Components/ToastListener';
+import SessionMonitor from '@/Components/SessionMonitor';
 import ProfileSettingsModal from '@/Components/ProfileSettingsModal';
 import ImpersonateBanner from '@/Components/ImpersonateBanner';
 import { Link, router, usePage } from '@inertiajs/react';
@@ -49,6 +50,7 @@ export default function DivisiLayout({ children }) {
         <div className="min-h-screen bg-gradient-to-br from-slate-100/90 via-slate-50 to-emerald-50/50 bg-fixed font-sans text-slate-800 antialiased">
             <ImpersonateBanner />
             <ToastListener />
+            <SessionMonitor />
 
             {/* Mobile backdrop */}
             {sidebarOpen && (
@@ -213,7 +215,7 @@ export default function DivisiLayout({ children }) {
                                             href={route('requisitions.index', { status: 'Disetujui' })}
                                             onClick={() => setSidebarOpen(false)}
                                             className={`flex items-center gap-2 rounded-lg py-1.5 px-2.5 text-xs transition-colors ${
-                                                isRequisitionsActive && (currentStatus === 'Disetujui' || currentStatus === 'Disetujui_Selesai')
+                                                isRequisitionsActive && currentStatus === 'Disetujui'
                                                     ? 'bg-emerald-100/80 text-emerald-900 font-bold'
                                                     : 'text-slate-600 hover:bg-emerald-50 hover:text-emerald-800 font-medium'
                                             }`}

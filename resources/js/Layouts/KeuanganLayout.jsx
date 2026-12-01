@@ -1,4 +1,5 @@
 import ToastListener from '@/Components/ToastListener';
+import SessionMonitor from '@/Components/SessionMonitor';
 import ProfileSettingsModal from '@/Components/ProfileSettingsModal';
 import ImpersonateBanner from '@/Components/ImpersonateBanner';
 import { Link, router, usePage } from '@inertiajs/react';
@@ -88,6 +89,7 @@ export default function KeuanganLayout({ children }) {
         <div className="min-h-screen bg-gradient-to-br from-slate-100/90 via-slate-50 to-emerald-50/50 bg-fixed font-sans text-slate-800 antialiased">
             <ImpersonateBanner />
             <ToastListener />
+            <SessionMonitor />
 
             {/* Mobile backdrop */}
             {sidebarOpen && (

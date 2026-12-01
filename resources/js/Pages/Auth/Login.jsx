@@ -11,6 +11,10 @@ export default function Login({ status, canResetPassword, captchaSvg, fiscalYear
     const [isRefreshingCaptcha, setIsRefreshingCaptcha] = useState(false);
     const [showHelpModal, setShowHelpModal] = useState(false);
 
+    const isForcedLogout =
+        typeof window !== 'undefined' &&
+        new URLSearchParams(window.location.search).get('forced_logout') === '1';
+
     const hasFiscalYears = Array.isArray(fiscalYears) && fiscalYears.length > 0;
     const initialFiscalYear = hasFiscalYears
         ? (fiscalYears.some((fy) => fy.year === defaultYear) ? defaultYear : fiscalYears[0].year)
@@ -63,6 +67,28 @@ export default function Login({ status, canResetPassword, captchaSvg, fiscalYear
                         Selamat datang di E-BLUD RS Jiwa Tampan
                     </h2>
                 </div>
+
+                {/* Forced Logout Alert Banner */}
+                {isForcedLogout && (
+                    <div className="mb-5 flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-semibold text-rose-800">
+                        <svg
+                            className="h-4 w-4 shrink-0 text-rose-600 mt-0.5"
+                            fill="none"
+                            viewBox="0 0 24 24"
+                            strokeWidth={2}
+                            stroke="currentColor"
+                        >
+                            <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z"
+                            />
+                        </svg>
+                        <span>
+                            Sesi Anda telah dihentikan secara paksa oleh Super Admin. Silakan masuk kembali untuk melanjutkan.
+                        </span>
+                    </div>
+                )}
 
                 {/* Status Message */}
                 {status && (

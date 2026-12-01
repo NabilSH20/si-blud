@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\DivisionController;
 use App\Http\Controllers\Admin\FiscalYearController;
 use App\Http\Controllers\Admin\UnitController as AdminUnitController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
+use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Divisi\DashboardController as DivisiDashboardController;
 use App\Http\Controllers\Divisi\RequisitionController as DivisiRequisitionController;
 use App\Http\Controllers\Keuangan\BudgetController;
@@ -137,6 +138,7 @@ Route::prefix('super-admin')->middleware(['auth', 'role:super_admin'])->name('su
 
     // Audit Logs
     Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');
+    Route::post('/audit-logs/users/{user}/force-logout', [AuditLogController::class, 'forceLogout'])->name('audit-logs.force-logout');
 
     // System Settings
     Route::get('/settings', [SettingController::class, 'index'])->name('settings.index');
@@ -157,6 +159,9 @@ Route::prefix('super-admin')->middleware(['auth', 'role:super_admin'])->name('su
 Route::post('/impersonate-leave', [ImpersonateController::class, 'stop'])
     ->name('superadmin.impersonate.leave')
     ->middleware('auth');
+
+Route::get('/session-heartbeat', [AuthenticatedSessionController::class, 'heartbeat'])
+    ->name('session.heartbeat');
 
 Route::middleware('auth')->group(function () {
     Route::get('/requisitions/{id}/print', [DivisiRequisitionController::class, 'print'])->name('requisitions.print');

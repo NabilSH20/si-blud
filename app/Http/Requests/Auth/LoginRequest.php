@@ -5,6 +5,7 @@ namespace App\Http\Requests\Auth;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Models\FiscalYear;
 use App\Models\User;
+use App\Services\AuditLogService;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -96,6 +97,12 @@ class LoginRequest extends FormRequest
         if (! $user || ! Hash::check($this->input('password'), $user->password)) {
             RateLimiter::hit($this->throttleKey());
 
+            $this->logFailedLogin(
+                $loginInput,
+                $user ? 'Kata sandi salah' : 'NIP atau NIK tidak terdaftar',
+                $user
+            );
+
             session(['login_captcha' => AuthenticatedSessionController::generateCaptchaCode()]);
 
             throw ValidationException::withMessages([
@@ -104,6 +111,8 @@ class LoginRequest extends FormRequest
         }
 
         if (! $user->is_active) {
+            $this->logFailedLogin($loginInput, 'Akun dinonaktifkan', $user);
+
             throw ValidationException::withMessages([
                 'email' => 'Akun Anda sedang dinonaktifkan. Silakan hubungi Administrator SIM-RS / Bagian Tata Usaha.',
             ]);
@@ -140,6 +149,34 @@ class LoginRequest extends FormRequest
                 'minutes' => ceil($seconds / 60),
             ]),
         ]);
+    }
+
+    /**
+     * Record a failed login attempt without persisting sensitive credentials.
+     */
+    private function logFailedLogin(string $loginInput, string $reason, ?User $user = null): void
+    {
+        $payload = [
+            'login_input' => $loginInput,
+            'reason' => $reason,
+        ];
+
+        if ($user) {
+            $payload['role'] = $user->role;
+        }
+
+        $description = $user
+            ? "Percobaan masuk gagal untuk {$user->name} ({$user->role}): {$reason}"
+            : "Percobaan gagal masuk ({$reason}) dengan identitas: {$loginInput}";
+
+        AuditLogService::log(
+            'AUTH',
+            'LOGIN_FAILED',
+            $description,
+            null,
+            $payload,
+            $user?->id
+        );
     }
 
     /**
