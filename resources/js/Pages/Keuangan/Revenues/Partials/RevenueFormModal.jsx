@@ -13,6 +13,14 @@ const formatRupiah = (value) =>
         maximumFractionDigits: 0,
     }).format(Number(value || 0));
 
+const escapeHtml = (value) =>
+    String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+
 export default function RevenueFormModal({
     show = false,
     onClose = () => {},
@@ -89,11 +97,11 @@ export default function RevenueFormModal({
             title: 'Catat Penerimaan Kas?',
             html: `
                 <div class="text-left text-xs text-slate-600 space-y-1.5">
-                    <p>Kategori: <b>${selectedCategory}</b></p>
-                    <p>Pos Penerimaan: <b>${data.source}</b></p>
-                    <p>Tanggal Transaksi: <b>${data.date}</b></p>
+                    <p>Kategori: <b>${escapeHtml(selectedCategory)}</b></p>
+                    <p>Pos Penerimaan: <b>${escapeHtml(data.source)}</b></p>
+                    <p>Tanggal Transaksi: <b>${escapeHtml(data.date)}</b></p>
                     <p>Nominal Diterima: <b class="text-teal-700 font-bold">${formatRupiah(data.amount)}</b></p>
-                    ${data.description ? `<p class="italic text-slate-500">Ket: ${data.description}</p>` : ''}
+                    ${data.description ? `<p class="italic text-slate-500">Ket: ${escapeHtml(data.description)}</p>` : ''}
                 </div>
             `,
             icon: 'question',
@@ -106,7 +114,10 @@ export default function RevenueFormModal({
             if (result.isConfirmed) {
                 post(route('revenues.store'), {
                     preserveScroll: true,
-                    onSuccess: () => {
+                    onSuccess: (page) => {
+                        if (page?.props?.flash?.error) {
+                            return;
+                        }
                         onClose();
                         Swal.fire({
                             icon: 'success',

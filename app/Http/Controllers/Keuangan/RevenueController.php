@@ -69,8 +69,9 @@ class RevenueController extends Controller
             : ($request->filled('fiscal_year') ? (int) $request->fiscal_year : $activeYear);
 
         $now = Carbon::now();
-        // Ciptakan 'simulasi hari ini' berdasarkan selectedYear agar sinkron dengan tahun yang dikerjakan user
-        $simulatedToday = Carbon::create($selectedYear, $now->month, $now->day);
+        $daysInMonth = Carbon::create($selectedYear, $now->month, 1)->daysInMonth;
+        // Ciptakan 'simulasi hari ini' berdasarkan selectedYear agar sinkron dengan tahun yang dikerjakan user (aman 29 Feb)
+        $simulatedToday = Carbon::create($selectedYear, $now->month, min($now->day, $daysInMonth));
 
         $revenues = Revenue::whereYear('date', $selectedYear)
             ->orderBy('date', 'desc')
@@ -99,9 +100,9 @@ class RevenueController extends Controller
         $dbTargets = RevenueTarget::where('fiscal_year', $selectedYear)->get()->keyBy('source_name');
 
         $targetTotal = (float) $dbTargets->sum('target_yearly');
-        $targetJasaLayanan = (float) $dbTargets->where('category', 'Jasa Layanan')->sum('target_yearly');
-        $targetHasilKerjasama = (float) $dbTargets->where('category', 'Hasil Kerja Sama')->sum('target_yearly');
-        $targetLainLainSah = (float) $dbTargets->where('category', 'Lain-lain BLUD Sah')->sum('target_yearly');
+        $targetJasaLayanan = (float) $dbTargets->filter(fn ($t) => self::resolveCategory($t->source_name) === 'Jasa Layanan')->sum('target_yearly');
+        $targetHasilKerjasama = (float) $dbTargets->filter(fn ($t) => self::resolveCategory($t->source_name) === 'Hasil Kerja Sama')->sum('target_yearly');
+        $targetLainLainSah = (float) $dbTargets->filter(fn ($t) => self::resolveCategory($t->source_name) === 'Lain-lain BLUD Sah')->sum('target_yearly');
 
         // Fallback ke RbaShift jika belum ada target di RevenueTarget
         if ($targetTotal == 0) {
@@ -201,7 +202,7 @@ class RevenueController extends Controller
         DB::transaction(function () use ($validated) {
             foreach ($validated['targets'] as $item) {
                 $sourceName = $item['source_name'];
-                $category = $item['category'] ?? self::resolveCategory($sourceName);
+                $category = self::resolveCategory($sourceName);
                 $targetYearly = isset($item['target_yearly']) ? (float) $item['target_yearly'] : 0;
                 $targetWeekly = isset($item['target_weekly']) ? (float) $item['target_weekly'] : round($targetYearly / 52, 2);
 

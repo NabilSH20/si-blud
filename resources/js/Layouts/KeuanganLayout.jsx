@@ -67,9 +67,20 @@ const menuGroups = [
     },
 ];
 
+const getUrlParam = (rawUrl, key) => {
+    try {
+        const fullUrl = rawUrl.startsWith('http') ? rawUrl : `http://dummy.test${rawUrl}`;
+        return new URL(fullUrl).searchParams.get(key);
+    } catch {
+        return null;
+    }
+};
+
 export default function KeuanganLayout({ children }) {
     const { auth, active_year, available_fiscal_years } = usePage().props;
+    const { url } = usePage();
     const user = auth?.user || {};
+    const categoryFromUrl = getUrlParam(url, 'category');
     const [sidebarOpen, setSidebarOpen] = useState(false);
     const [openDropdowns, setOpenDropdowns] = useState({});
     const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
@@ -83,7 +94,7 @@ export default function KeuanganLayout({ children }) {
                 setProfileModalOpen(true);
             }
         }
-    }, []);
+    }, [url]);
 
     return (
         <div className="min-h-screen bg-gradient-to-br from-slate-100/90 via-slate-50 to-emerald-50/50 bg-fixed font-sans text-slate-800 antialiased">
@@ -164,15 +175,7 @@ export default function KeuanganLayout({ children }) {
                                 {group.items.map((item) => {
                                     const active = route().current(item.routeName);
                                     const isOpen = openDropdowns[item.name] ?? active;
-                                    
-                                    // Extract parameter from URL to highlight sub-items
-                                    const url = usePage().url;
-                                    let currentActiveSub = '';
-                                    if (url.includes('?category=')) {
-                                        currentActiveSub = decodeURIComponent(url.split('?category=')[1].split('&')[0]);
-                                    } else {
-                                        currentActiveSub = item.name === 'Pendapatan BLUD' ? 'Semua' : '';
-                                    }
+                                    const currentActiveSub = categoryFromUrl || (item.name === 'Pendapatan BLUD' ? 'Semua' : '');
                                     
                                     if (item.subItems) {
                                         return (
@@ -362,7 +365,7 @@ export default function KeuanganLayout({ children }) {
                                     />
                                 ) : (
                                     <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-600 font-black text-sm text-white shadow-xs">
-                                        {user.name.charAt(0).toUpperCase()}
+                                        {user?.name?.charAt(0)?.toUpperCase() || 'K'}
                                     </div>
                                 )}
                                 <div className="hidden text-left sm:block">
@@ -399,7 +402,7 @@ export default function KeuanganLayout({ children }) {
                                             />
                                         ) : (
                                             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-600 font-black text-base text-white shadow-xs">
-                                                {user.name.charAt(0).toUpperCase()}
+                                                {user?.name?.charAt(0)?.toUpperCase() || 'K'}
                                             </div>
                                         )}
                                         <div className="min-w-0 flex-1">

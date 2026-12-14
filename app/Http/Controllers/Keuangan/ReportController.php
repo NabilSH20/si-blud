@@ -32,8 +32,12 @@ class ReportController extends Controller
 
         $availableYears = Budget::select('period_year')
             ->distinct()
-            ->orderByDesc('period_year')
             ->pluck('period_year')
+            ->map(fn ($y) => (int) $y)
+            ->push((int) $reportData['active_year'])
+            ->unique()
+            ->sortDesc()
+            ->values()
             ->toArray();
 
         return Inertia::render('Keuangan/Reports/Index', [
@@ -133,8 +137,9 @@ class ReportController extends Controller
         $requisitionExpense = $realization['total_expense'];
 
         $budgetExpenses = Budget::where('period_year', $activeYear)
-            ->orderBy('account_code')
             ->get()
+            ->sortBy('account_code', SORT_NATURAL)
+            ->values()
             ->map(function ($b) {
                 $initial = (float) $b->total_budget;
                 $remaining = (float) $b->remaining_budget;
@@ -221,7 +226,11 @@ class ReportController extends Controller
         }
 
         if ($kategori) {
-            $query->where('kategori_belanja', $kategori);
+            if ($kategori === 'Operasi') {
+                $query->whereIn('kategori_belanja', ['Operasi', 'Operasional']);
+            } else {
+                $query->where('kategori_belanja', $kategori);
+            }
         }
 
         $budgets = $query->get()
@@ -289,6 +298,24 @@ class ReportController extends Controller
         // Ambil data target pendapatan untuk tahun yang dipilih
         $targets = RevenueTarget::where('fiscal_year', $selectedYear)->get()->keyBy('source_name');
 
+        // Fallback ke RbaShift aktif bila RevenueTarget tahun ini belum diisi
+        $rbaFallbackTargets = [];
+        if ($targets->isEmpty()) {
+            $activeShift = RbaShift::where('year', $selectedYear)
+                ->where('status', 'Aktif')
+                ->first();
+
+            if ($activeShift) {
+                $displayItems = app(BludFinancialService::class)->getDisplayRevenueItems($selectedYear, $activeShift);
+                foreach ($displayItems as $row) {
+                    if (! ($row->is_header ?? false)) {
+                        $posName = Revenue::normalizeSourceToPosName($row->item_name);
+                        $rbaFallbackTargets[$posName] = ($rbaFallbackTargets[$posName] ?? 0.0) + (float) ($row->after_amount ?? 0);
+                    }
+                }
+            }
+        }
+
         // Ambil semua data penerimaan untuk tahun yang dipilih (dinormalisasi ke nama pos resmi)
         $yearRevenues = Revenue::whereYear('date', $selectedYear)
             ->get()
@@ -316,8 +343,12 @@ class ReportController extends Controller
             $categoryItems = [];
             foreach ($sources as $sourceName) {
                 $targetObj = $targets->get($sourceName);
-                $targetYearly = $targetObj ? (float) $targetObj->target_yearly : 0;
-                $targetWeekly = $targetObj ? (float) $targetObj->target_weekly : ($targetYearly / 52);
+                $targetYearly = $targetObj
+                    ? (float) $targetObj->target_yearly
+                    : (float) ($rbaFallbackTargets[$sourceName] ?? 0);
+                $targetWeekly = $targetObj
+                    ? (float) $targetObj->target_weekly
+                    : round($targetYearly / 52, 2);
 
                 $sourceRevenues = $yearRevenues->get($sourceName, collect());
 
@@ -369,9 +400,21 @@ class ReportController extends Controller
         $grandTotal['sisa_anggaran'] = $grandTarget - $grandReal;
         $grandTotal['persentase'] = $grandTarget > 0 ? round(($grandReal / $grandTarget) * 100, 2) : 0;
 
-        $availableYears = Revenue::pluck('date')
-            ->map(fn ($d) => (int) Carbon::parse($d)->year)
-            ->push($activeYear)
+        $revenueYears = Revenue::pluck('date')
+            ->map(fn ($d) => (int) Carbon::parse($d)->year);
+        $targetYears = RevenueTarget::distinct()
+            ->pluck('fiscal_year')
+            ->map(fn ($y) => (int) $y);
+        $fiscalYears = FiscalYear::where('is_active', true)
+            ->pluck('year')
+            ->map(fn ($y) => (int) $y);
+
+        $availableYears = $revenueYears
+            ->merge($targetYears)
+            ->merge($fiscalYears)
+            ->push((int) $activeYear)
+            ->push((int) $selectedYear)
+            ->filter(fn ($y) => $y > 0)
             ->unique()
             ->sortDesc()
             ->values()

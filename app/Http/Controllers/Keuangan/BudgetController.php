@@ -23,10 +23,11 @@ class BudgetController extends Controller
 
         return Inertia::render('Keuangan/Budgets/Index', [
             'budgets' => Budget::where('period_year', $activeYear)
-                ->orderBy('account_code')
                 ->get([
                     'id', 'account_code', 'account_name', 'period_year', 'total_budget', 'remaining_budget', 'parent_code',
-                ]),
+                ])
+                ->sortBy('account_code', SORT_NATURAL)
+                ->values(),
             'active_year' => $activeYear,
             'success' => session('success'),
             'error' => session('error'),

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import KeuanganLayout from '@/Layouts/KeuanganLayout';
 import { Head, router } from '@inertiajs/react';
 
@@ -13,6 +13,22 @@ const formatRupiah = (value) =>
 export default function Index({ budgets = [], summary = {}, filters = {}, availableYears = [] }) {
     const activeYear = filters.year || (budgets.length > 0 ? budgets[0].period_year : '');
     const [search, setSearch] = useState(filters.search || '');
+
+    useEffect(() => {
+        setSearch(filters.search || '');
+    }, [filters.search]);
+
+    const parentCodeSet = useMemo(() => {
+        const codes = budgets.map((b) => b.account_code).filter(Boolean);
+        const parents = new Set();
+        for (const code of codes) {
+            const prefix = `${code}.`;
+            if (codes.some((other) => other !== code && other.startsWith(prefix))) {
+                parents.add(code);
+            }
+        }
+        return parents;
+    }, [budgets]);
 
     const handleFilter = (e, newSearch = search, newKategori = filters.kategori, newYear = filters.year) => {
         if (e) e.preventDefault();
@@ -96,20 +112,42 @@ export default function Index({ budgets = [], summary = {}, filters = {}, availa
                 {/* Filter Header inside the table card */}
                 <div className="flex flex-col sm:flex-row items-center gap-3 p-4 border-b border-slate-100 bg-white">
                     {/* Search Input */}
-                    <div className="relative w-full sm:w-64">
-                        <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
-                            <svg className="h-4 w-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                            </svg>
+                    <div className="relative flex w-full sm:w-72 items-center gap-1.5">
+                        <div className="relative flex-1">
+                            <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
+                                <svg className="h-4 w-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                                </svg>
+                            </div>
+                            <input
+                                type="text"
+                                value={search}
+                                onChange={(e) => setSearch(e.target.value)}
+                                onKeyDown={(e) => e.key === 'Enter' && handleFilter(null, e.target.value, filters.kategori, filters.year)}
+                                placeholder="Cari kode atau nama rekening..."
+                                className="block w-full rounded-xl border border-slate-200 pl-9 pr-7 py-2 text-xs font-bold text-slate-700 placeholder-slate-400 focus:border-teal-500 focus:ring-teal-500 shadow-sm"
+                            />
+                            {search && (
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setSearch('');
+                                        handleFilter(null, '', filters.kategori, filters.year);
+                                    }}
+                                    title="Bersihkan pencarian"
+                                    className="absolute inset-y-0 right-0 flex items-center pr-2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                                >
+                                    &times;
+                                </button>
+                            )}
                         </div>
-                        <input
-                            type="text"
-                            value={search}
-                            onChange={(e) => setSearch(e.target.value)}
-                            onKeyDown={(e) => e.key === 'Enter' && handleFilter(null, e.target.value, filters.kategori, filters.year)}
-                            placeholder="Cari kode atau nama rekening..."
-                            className="block w-full rounded-xl border border-slate-200 pl-9 py-2 text-xs font-bold text-slate-700 placeholder-slate-400 focus:border-teal-500 focus:ring-teal-500 shadow-sm"
-                        />
+                        <button
+                            type="button"
+                            onClick={() => handleFilter(null, search, filters.kategori, filters.year)}
+                            className="rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 px-3 py-2 text-xs font-bold text-slate-700 transition cursor-pointer shrink-0"
+                        >
+                            Cari
+                        </button>
                     </div>
 
                     {/* Kategori Select */}
@@ -157,7 +195,7 @@ export default function Index({ budgets = [], summary = {}, filters = {}, availa
                                 budgets.map((budget, index) => {
                                     // Hitung kedalaman berdasarkan jumlah titik
                                     const levelCount = (budget.account_code.match(/\./g) || []).length;
-                                    const isParent = levelCount <= 3; // Misal level 0, 1, 2, 3 dianggap punya anak/header
+                                    const isParent = parentCodeSet.has(budget.account_code);
 
                                     // Indentasi kiri berdasarkan level
                                     const indentClass =

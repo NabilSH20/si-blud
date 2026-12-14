@@ -69,4 +69,47 @@ class BudgetReportTest extends TestCase
         $response = $this->get(route('reports.index'));
         $response->assertRedirect(route('login'));
     }
+
+    public function test_budget_report_filter_operasi_includes_operasional_and_natural_sort(): void
+    {
+        $keuangan = User::factory()->create(['role' => 'keuangan']);
+        session(['active_year' => 2026]);
+
+        Budget::create([
+            'account_code' => '1.1.10',
+            'account_name' => 'Belanja Operasional 10',
+            'kategori_belanja' => 'Operasional',
+            'period_year' => 2026,
+            'total_budget' => 20000000,
+            'remaining_budget' => 15000000,
+        ]);
+
+        Budget::create([
+            'account_code' => '1.1.2',
+            'account_name' => 'Belanja Operasi 2',
+            'kategori_belanja' => 'Operasi',
+            'period_year' => 2026,
+            'total_budget' => 30000000,
+            'remaining_budget' => 20000000,
+        ]);
+
+        Budget::create([
+            'account_code' => '1.2.1',
+            'account_name' => 'Belanja Modal',
+            'kategori_belanja' => 'Modal',
+            'period_year' => 2026,
+            'total_budget' => 50000000,
+            'remaining_budget' => 50000000,
+        ]);
+
+        $this->actingAs($keuangan)
+            ->get(route('reports.index', ['year' => 2026, 'kategori' => 'Operasi']))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('budgets', 2)
+                ->where('budgets.0.account_code', '1.1.2')
+                ->where('budgets.1.account_code', '1.1.10')
+                ->where('availableYears', fn ($years) => in_array(2026, $years->toArray(), true))
+            );
+    }
 }

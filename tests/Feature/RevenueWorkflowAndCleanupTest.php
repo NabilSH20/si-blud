@@ -375,4 +375,127 @@ class RevenueWorkflowAndCleanupTest extends TestCase
             ->where('requisitions.0.status', 'Disetujui')
         );
     }
+
+    public function test_store_target_normalizes_group_header_category_and_updates_index_category_totals(): void
+    {
+        $keuangan = User::factory()->create(['role' => 'keuangan']);
+        session(['active_year' => 2027]);
+
+        $this->actingAs($keuangan)->post(route('revenues.targets.store'), [
+            'fiscal_year' => 2027,
+            'targets' => [
+                [
+                    'source_name' => 'Pendapatan Pelayanan Gawat Darurat',
+                    'category' => '1. JASA LAYANAN',
+                    'target_yearly' => 120000000,
+                ],
+                [
+                    'source_name' => 'Hasil Kerjasama Diklat',
+                    'category' => '2. HASIL KERJA SAMA',
+                    'target_yearly' => 30000000,
+                ],
+                [
+                    'source_name' => 'Jasa Giro',
+                    'category' => '3. LAIN-LAIN PENDAPATAN BADAN LAYANAN UMUM DAERAH YANG SAH',
+                    'target_yearly' => 15000000,
+                ],
+            ],
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('revenue_targets', [
+            'fiscal_year' => 2027,
+            'source_name' => 'Pendapatan Pelayanan Gawat Darurat',
+            'category' => 'Jasa Layanan',
+        ]);
+
+        $this->actingAs($keuangan)->get(route('revenues.index', ['year' => 2027]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('stats.target_rba', 165000000)
+                ->where('stats.target_jasa_layanan', 120000000)
+                ->where('stats.target_hasil_kerjasama', 30000000)
+                ->where('stats.target_lain_lain_sah', 15000000)
+            );
+    }
+
+    public function test_revenue_monthly_matrix_includes_target_years_and_falls_back_to_active_rba_shift(): void
+    {
+        $keuangan = User::factory()->create(['role' => 'keuangan']);
+
+        $shift2028 = RbaShift::create([
+            'year' => 2028,
+            'shift_name' => 'Murni',
+            'doc_title' => 'RBA MURNI 2028',
+            'period_month' => 'Januari 2028',
+            'status' => 'Aktif',
+        ]);
+
+        \App\Models\RbaRevenueItem::create([
+            'rba_shift_id' => $shift2028->id,
+            'item_code' => 'a',
+            'item_name' => 'Pendapatan Pelayanan Gawat Darurat',
+            'parent_code' => '1',
+            'level' => 2,
+            'is_header' => false,
+            'before_amount' => 250000000,
+            'after_amount' => 250000000,
+            'difference' => 0,
+            'order_index' => 1,
+        ]);
+
+        RevenueTarget::create([
+            'fiscal_year' => 2029,
+            'category' => 'Jasa Layanan',
+            'source_name' => 'Pendapatan Pelayanan Gawat Darurat',
+            'target_yearly' => 300000000,
+        ]);
+
+        $this->actingAs($keuangan)
+            ->get(route('reports.revenue-monthly-matrix', ['year' => 2028]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('selected_year', 2028)
+                ->where('grand_total.target_yearly', 250000000)
+                ->where('available_years', fn ($years) => in_array(2029, $years->toArray(), true) && in_array(2028, $years->toArray(), true))
+            );
+    }
+
+    public function test_keuangan_locked_fiscal_year_blocks_revenue_store_and_target_store(): void
+    {
+        $keuangan = User::factory()->create(['role' => 'keuangan']);
+
+        FiscalYear::create([
+            'year' => 2025,
+            'name' => 'Tahun Anggaran 2025',
+            'is_active' => true,
+            'is_default' => false,
+            'is_locked' => true,
+        ]);
+
+        $this->actingAs($keuangan)
+            ->withHeader('X-Inertia', 'true')
+            ->post(route('revenues.store'), [
+                'source' => 'Pendapatan Pelayanan Gawat Darurat',
+                'amount' => 1000000,
+                'date' => '2025-05-10',
+            ])
+            ->assertSessionHas('error');
+
+        $this->assertEquals(0, Revenue::whereYear('date', 2025)->count());
+
+        $this->actingAs($keuangan)
+            ->withHeader('X-Inertia', 'true')
+            ->post(route('revenues.targets.store'), [
+                'fiscal_year' => 2025,
+                'targets' => [
+                    [
+                        'source_name' => 'Pendapatan Pelayanan Gawat Darurat',
+                        'target_yearly' => 10000000,
+                    ],
+                ],
+            ])
+            ->assertSessionHas('error');
+
+        $this->assertEquals(0, RevenueTarget::where('fiscal_year', 2025)->count());
+    }
 }

@@ -15,13 +15,16 @@ const formatRupiah = (number) => {
 };
 
 const formatRupiahShort = (number) => {
-    if (number >= 1e9) {
-        return `Rp ${(number / 1e9).toFixed(1)} M`;
+    const num = Number(number || 0);
+    const abs = Math.abs(num);
+    const sign = num < 0 ? '-' : '';
+    if (abs >= 1e9) {
+        return `${sign}Rp ${(abs / 1e9).toFixed(1)} M`;
     }
-    if (number >= 1e6) {
-        return `Rp ${(number / 1e6).toFixed(1)} Jt`;
+    if (abs >= 1e6) {
+        return `${sign}Rp ${(abs / 1e6).toFixed(1)} Jt`;
     }
-    return formatRupiah(number);
+    return formatRupiah(num);
 };
 
 export default function Dashboard({
@@ -172,7 +175,7 @@ export default function Dashboard({
 
                         {/* Clean Pie Chart */}
                         <div className="h-64 w-full">
-                            {budget_chart_data.length > 0 ? (
+                            {budget_chart_data.some((d) => Number(d.value || 0) > 0) ? (
                                 <ResponsiveContainer width="100%" height="100%">
                                     <PieChart>
                                         <RechartsTooltip 
@@ -190,12 +193,13 @@ export default function Dashboard({
                                             innerRadius={55}
                                             paddingAngle={4}
                                             stroke="none"
-                                            label={({ cx, cy, midAngle, innerRadius, outerRadius, percentage }) => {
+                                            isAnimationActive={false}
+                                            label={({ cx, cy, midAngle, innerRadius, outerRadius, percent }) => {
                                                 const RADIAN = Math.PI / 180;
                                                 const radius = innerRadius + (outerRadius - innerRadius) * 0.55;
                                                 const x = cx + radius * Math.cos(-midAngle * RADIAN);
                                                 const y = cy + radius * Math.sin(-midAngle * RADIAN);
-                                                if (Number(percentage) < 0.05) return null;
+                                                if (Number(percent || 0) < 0.05) return null;
                                                 return (
                                                     <text
                                                         x={x}
@@ -205,7 +209,7 @@ export default function Dashboard({
                                                         dominantBaseline="central"
                                                         className="text-[11px] font-bold"
                                                     >
-                                                        {`${(percentage * 100).toFixed(0)}%`}
+                                                        {`${(Number(percent || 0) * 100).toFixed(0)}%`}
                                                     </text>
                                                 );
                                             }}

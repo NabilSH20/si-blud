@@ -126,16 +126,24 @@ export default function PrintSurplusDeficit({
                             </tr>
                         </thead>
                         <tbody>
-                            {revenue_sources.map((item, idx) => (
-                                <tr key={idx} className="border-b border-black">
-                                    <td className="border border-black px-3 py-2 text-center">{idx + 1}</td>
-                                    <td className="border border-black px-3 py-2 font-semibold">{item.source}</td>
-                                    <td className="border border-black px-3 py-2 text-center">{item.count}</td>
-                                    <td className="border border-black px-3 py-2 text-right font-bold">
-                                        {formatRupiah(item.total_amount)}
+                            {revenue_sources.length > 0 ? (
+                                revenue_sources.map((item, idx) => (
+                                    <tr key={idx} className="border-b border-black">
+                                        <td className="border border-black px-3 py-2 text-center">{idx + 1}</td>
+                                        <td className="border border-black px-3 py-2 font-semibold">{item.source}</td>
+                                        <td className="border border-black px-3 py-2 text-center">{item.count}</td>
+                                        <td className="border border-black px-3 py-2 text-right font-bold">
+                                            {formatRupiah(item.total_amount)}
+                                        </td>
+                                    </tr>
+                                ))
+                            ) : (
+                                <tr className="border-b border-black">
+                                    <td colSpan={4} className="border border-black px-3 py-3 text-center text-slate-500">
+                                        Belum ada catatan pendapatan.
                                     </td>
                                 </tr>
-                            ))}
+                            )}
                             <tr className="bg-slate-50 font-black">
                                 <td colSpan={3} className="border border-black px-3 py-2 text-right uppercase">
                                     Total Pendapatan Operasional (A):
@@ -163,16 +171,24 @@ export default function PrintSurplusDeficit({
                             </tr>
                         </thead>
                         <tbody>
-                            {expense_categories.map((cat, idx) => (
-                                <tr key={idx} className="border-b border-black">
-                                    <td className="border border-black px-3 py-2 text-center">{idx + 1}</td>
-                                    <td className="border border-black px-3 py-2 font-mono text-[11px]">{cat.account_code}</td>
-                                    <td className="border border-black px-3 py-2 font-semibold">{cat.account_name}</td>
-                                    <td className="border border-black px-3 py-2 text-right font-bold">
-                                        {formatRupiah(cat.spent)}
+                            {expense_categories.length > 0 ? (
+                                expense_categories.map((cat, idx) => (
+                                    <tr key={idx} className="border-b border-black">
+                                        <td className="border border-black px-3 py-2 text-center">{idx + 1}</td>
+                                        <td className="border border-black px-3 py-2 font-mono text-[11px]">{cat.account_code}</td>
+                                        <td className="border border-black px-3 py-2 font-semibold">{cat.account_name}</td>
+                                        <td className="border border-black px-3 py-2 text-right font-bold">
+                                            {formatRupiah(cat.spent)}
+                                        </td>
+                                    </tr>
+                                ))
+                            ) : (
+                                <tr className="border-b border-black">
+                                    <td colSpan={4} className="border border-black px-3 py-3 text-center text-slate-500">
+                                        Belum ada realisasi belanja.
                                     </td>
                                 </tr>
-                            ))}
+                            )}
                             <tr className="bg-slate-50 font-black">
                                 <td colSpan={3} className="border border-black px-3 py-2 text-right uppercase">
                                     Total Beban Belanja Operasional (B):

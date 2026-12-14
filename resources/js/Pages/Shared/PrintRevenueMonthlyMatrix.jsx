@@ -1,5 +1,5 @@
 import { Head, usePage } from '@inertiajs/react';
-import { useEffect } from 'react';
+import { Fragment, useEffect } from 'react';
 
 const formatRupiah = (value) =>
     new Intl.NumberFormat('id-ID', {
@@ -157,9 +157,9 @@ export default function PrintRevenueMonthlyMatrix({
                             const catNumber = `4.${catIdx + 1}`;
 
                             return (
-                                <>
+                                <Fragment key={category}>
                                     {/* Subtotal Category Header Row */}
-                                    <tr key={category} className="bg-slate-100 font-bold">
+                                    <tr className="bg-slate-100 font-bold">
                                         <td className="border border-black text-center py-1">{catNumber}</td>
                                         <td className="border border-black px-2 py-1 uppercase">{category}</td>
                                         <td className="border border-black px-1 py-1 text-right">{formatRupiah(catTotal.target_yearly)}</td>
@@ -189,7 +189,7 @@ export default function PrintRevenueMonthlyMatrix({
                                             <td className="border border-black text-center py-0.5">{item.persentase}%</td>
                                         </tr>
                                     ))}
-                                </>
+                                </Fragment>
                             );
                         })}
                     </tbody>

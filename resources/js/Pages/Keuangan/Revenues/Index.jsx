@@ -4,8 +4,8 @@ import RevenueFormModal from './Partials/RevenueFormModal';
 import RevenueTargetModal from './Partials/RevenueTargetModal';
 import DeleteConfirmationModal from '@/Components/DeleteConfirmationModal';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
-import { useMemo, useState, useEffect } from 'react';
-import { Plus, Wallet, TrendingUp, HandCoins, ReceiptText, Search, Trash2, Target, Table } from 'lucide-react';
+import { useMemo, useState, useEffect, useRef } from 'react';
+import { Plus, Wallet, TrendingUp, HandCoins, ReceiptText, Search, Trash2, Target, Table, AlertCircle } from 'lucide-react';
 
 const formatRupiah = (value) =>
     new Intl.NumberFormat('id-ID', {
@@ -36,18 +36,34 @@ export default function Index({
     active_year = new Date().getFullYear(),
     selected_year = null,
 }) {
-    const { url } = usePage();
+    const { url, props } = usePage();
+    const flashError = props?.flash?.error;
     const [selectedCategory, setSelectedCategory] = useState('Semua');
+    const lastHandledCreateRef = useRef('');
+
+    const clearCreateQueryParam = () => {
+        if (typeof window === 'undefined') return;
+        const parsed = new URL(window.location.href);
+        if (parsed.searchParams.has('create')) {
+            parsed.searchParams.delete('create');
+            const qs = parsed.searchParams.toString();
+            const cleanUrl = parsed.pathname + (qs ? `?${qs}` : '') + parsed.hash;
+            window.history.replaceState(window.history.state, '', cleanUrl);
+        }
+    };
 
     // Sync selectedCategory and create modal from URL
     useEffect(() => {
-        let currentCategory = 'Semua';
-        if (url.includes('?category=')) {
-            currentCategory = decodeURIComponent(url.split('?category=')[1].split('&')[0]);
-        }
+        const parsed = new URL(url, 'http://dummy.test');
+        const currentCategory = parsed.searchParams.get('category') || 'Semua';
         setSelectedCategory(currentCategory);
-        if (url.includes('create=true') || url.includes('create=1')) {
+
+        const createParam = parsed.searchParams.get('create');
+        if ((createParam === 'true' || createParam === '1') && lastHandledCreateRef.current !== url) {
+            lastHandledCreateRef.current = url;
             setIsCreateModalOpen(true);
+            clearCreateQueryParam();
+            setTimeout(clearCreateQueryParam, 150);
         }
     }, [url]);
 
@@ -73,6 +89,16 @@ export default function Index({
     }, [revenues, selectedCategory, searchQuery]);
 
     const totalPages = Math.ceil(filteredRevenues.length / itemsPerPage) || 1;
+    useEffect(() => {
+        setCurrentPage(1);
+    }, [selectedCategory, searchQuery]);
+
+    useEffect(() => {
+        if (currentPage > totalPages) {
+            setCurrentPage(totalPages);
+        }
+    }, [currentPage, totalPages]);
+
     const paginatedRevenues = useMemo(() => {
         const start = (currentPage - 1) * itemsPerPage;
         return filteredRevenues.slice(start, start + itemsPerPage);
@@ -135,6 +161,14 @@ export default function Index({
                     </button>
                 </div>
             </div>
+
+            {/* Flash Error Banner */}
+            {flashError && (
+                <div className="mb-5 flex items-center gap-3 rounded-2xl border-2 border-rose-200 bg-rose-50 p-4 text-sm font-bold text-rose-900 shadow-sm">
+                    <AlertCircle className="h-5 w-5 shrink-0 text-rose-600" />
+                    <p className="flex-1">{flashError}</p>
+                </div>
+            )}
 
             {/* Baseline Alert for Future Planning Years */}
             {stats.is_future_planning && (
@@ -326,7 +360,7 @@ export default function Index({
                 <Pagination
                     currentPage={currentPage}
                     totalPages={totalPages}
-                    totalItems={revenues.length}
+                    totalItems={filteredRevenues.length}
                     itemsPerPage={itemsPerPage}
                     onPageChange={(p) => setCurrentPage(p)}
                 />
@@ -351,7 +385,10 @@ export default function Index({
             {/* Modal Card Catat Pendapatan Baru */}
             <RevenueFormModal
                 show={isCreateModalOpen}
-                onClose={() => setIsCreateModalOpen(false)}
+                onClose={() => {
+                    setIsCreateModalOpen(false);
+                    clearCreateQueryParam();
+                }}
                 grouped_sources={grouped_sources}
                 sources={sources}
                 default_date={default_date}

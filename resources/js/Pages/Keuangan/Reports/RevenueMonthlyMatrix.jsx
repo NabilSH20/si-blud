@@ -1,6 +1,6 @@
 import KeuanganLayout from '@/Layouts/KeuanganLayout';
 import { Head, Link, router } from '@inertiajs/react';
-import { useMemo, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import { Printer, Download, Filter, Target, ArrowUpDown, ChevronRight, TrendingUp, Wallet, CheckCircle2, FileSpreadsheet } from 'lucide-react';
 
 const formatRupiah = (value) =>
@@ -54,18 +54,26 @@ export default function RevenueMonthlyMatrix({
         return ['Semua', ...Object.keys(matrix || {})];
     }, [matrix]);
 
-    // Export Table Data to CSV
+    // Export Table Data to CSV (UTF-8 BOM + Blob + quote-escaped)
     const exportToCSV = () => {
-        let csvContent = 'data:text/csv;charset=utf-8,';
-        csvContent += 'No,Kategori,Uraian Sumber Pendapatan,Target Anggaran,Jan,Feb,Mar,Apr,Mei,Jun,Jul,Agu,Sep,Okt,Nov,Des,Total Realisasi,Sisa Anggaran,% Capaian\r\n';
+        const csvCell = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`;
+        const lines = [
+            ['No', 'Kategori', 'Uraian Sumber Pendapatan', 'Target Anggaran', 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des', 'Total Realisasi', 'Sisa Anggaran', '% Capaian']
+                .map(csvCell)
+                .join(','),
+        ];
 
         let rowNo = 1;
         Object.entries(matrix || {}).forEach(([cat, items]) => {
-            items.forEach((item) => {
-                const row = [
+            if (selectedCategory !== 'Semua' && selectedCategory !== cat) return;
+            const filteredItems = items.filter((item) =>
+                !searchQuery || item.source_name.toLowerCase().includes(searchQuery.toLowerCase())
+            );
+            filteredItems.forEach((item) => {
+                lines.push([
                     rowNo++,
-                    `"${cat}"`,
-                    `"${item.source_name}"`,
+                    cat,
+                    item.source_name,
                     item.target_yearly,
                     item.months?.[1] || 0,
                     item.months?.[2] || 0,
@@ -82,18 +90,19 @@ export default function RevenueMonthlyMatrix({
                     item.total_realisasi,
                     item.sisa_anggaran,
                     `${item.persentase}%`,
-                ];
-                csvContent += row.join(',') + '\r\n';
+                ].map(csvCell).join(','));
             });
         });
 
-        const encodedUri = encodeURI(csvContent);
+        const blob = new Blob([`\uFEFF${lines.join('\r\n')}`], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
         const link = document.createElement('a');
-        link.setAttribute('href', encodedUri);
+        link.setAttribute('href', url);
         link.setAttribute('download', `Matriks_Pendapatan_BLUD_${selected_year}.csv`);
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
+        URL.revokeObjectURL(url);
     };
 
     return (
@@ -298,9 +307,9 @@ export default function RevenueMonthlyMatrix({
                                 if (filteredItems.length === 0) return null;
 
                                 return (
-                                    <>
+                                    <Fragment key={category}>
                                         {/* Category Subtotal Header Row */}
-                                        <tr key={category} className="bg-slate-50/80 font-bold text-slate-800 border-t border-b border-slate-200">
+                                        <tr className="bg-slate-50/80 font-bold text-slate-800 border-t border-b border-slate-200">
                                             <td className="px-3 py-2.5 text-center border-r border-slate-200 font-bold">{catNumber}</td>
                                             <td className="px-4 py-2.5 border-r border-slate-200 uppercase text-slate-900 font-bold tracking-wide">
                                                 {category}
@@ -373,7 +382,7 @@ export default function RevenueMonthlyMatrix({
                                                 </td>
                                             </tr>
                                         ))}
-                                    </>
+                                    </Fragment>
                                 );
                             })}
                         </tbody>

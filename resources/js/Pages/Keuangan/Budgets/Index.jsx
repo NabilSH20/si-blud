@@ -46,6 +46,12 @@ export default function Index({ budgets = [], success, error }) {
     }, [search, selectedYear]);
 
     const totalPages = Math.ceil(filteredBudgets.length / itemsPerPage) || 1;
+    useEffect(() => {
+        if (currentPage > totalPages) {
+            setCurrentPage(totalPages);
+        }
+    }, [currentPage, totalPages]);
+
     const paginatedBudgets = useMemo(() => {
         const start = (currentPage - 1) * itemsPerPage;
         return filteredBudgets.slice(start, start + itemsPerPage);

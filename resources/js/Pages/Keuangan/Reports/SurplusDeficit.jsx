@@ -1,6 +1,6 @@
 import KeuanganLayout from '@/Layouts/KeuanganLayout';
 import { Head, Link } from '@inertiajs/react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
     Bar,
     BarChart,
@@ -23,6 +23,16 @@ const formatRupiah = (value) =>
         maximumFractionDigits: 0,
     }).format(Number(value || 0));
 
+const formatAxisRupiah = (val) => {
+    const num = Number(val || 0);
+    const abs = Math.abs(num);
+    const sign = num < 0 ? '-' : '';
+    if (abs >= 1e9) return `${sign}${(abs / 1e9).toFixed(1)} M`;
+    if (abs >= 1e6) return `${sign}${(abs / 1e6).toFixed(0)} Jt`;
+    if (abs >= 1e3) return `${sign}${(abs / 1e3).toFixed(0)} Rb`;
+    return `${num}`;
+};
+
 export default function SurplusDeficit({
     period_year = new Date().getFullYear(),
     summary = {},
@@ -40,6 +50,14 @@ export default function SurplusDeficit({
 
     const totalExpPages = Math.max(1, Math.ceil(expense_categories.length / itemsPerPage));
     const paginatedExpenses = expense_categories.slice((pageExp - 1) * itemsPerPage, pageExp * itemsPerPage);
+
+    useEffect(() => {
+        if (pageRev > totalRevPages) setPageRev(totalRevPages);
+    }, [pageRev, totalRevPages]);
+
+    useEffect(() => {
+        if (pageExp > totalExpPages) setPageExp(totalExpPages);
+    }, [pageExp, totalExpPages]);
 
     const comparisonData = [
         {
@@ -202,7 +220,7 @@ export default function SurplusDeficit({
                                 <XAxis dataKey="name" tick={{ fontSize: 12, fill: '#475569' }} />
                                 <YAxis
                                     tick={{ fontSize: 10, fill: '#64748b' }}
-                                    tickFormatter={(val) => `${val / 1000000} Jt`}
+                                    tickFormatter={formatAxisRupiah}
                                 />
                                 <Tooltip
                                     formatter={(value) => [formatRupiah(value), '']}
@@ -245,7 +263,7 @@ export default function SurplusDeficit({
                     </div>
 
                     <div className="h-64 w-full my-3 flex items-center justify-center">
-                        {pieRevenueData.length > 0 ? (
+                        {pieRevenueData.some((d) => Number(d.value || 0) > 0) ? (
                             <ResponsiveContainer width="100%" height="100%">
                                 <PieChart>
                                     <Pie

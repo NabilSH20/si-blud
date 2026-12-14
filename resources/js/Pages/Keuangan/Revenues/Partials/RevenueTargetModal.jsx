@@ -27,6 +27,13 @@ const MONTHS = [
     { key: 'target_des', label: 'Des' },
 ];
 
+const resolveCanonicalCategory = (groupLabel) => {
+    const upper = String(groupLabel || '').toUpperCase();
+    if (upper.includes('HASIL KERJA SAMA')) return 'Hasil Kerja Sama';
+    if (upper.includes('LAIN-LAIN')) return 'Lain-lain BLUD Sah';
+    return 'Jasa Layanan';
+};
+
 export default function RevenueTargetModal({
     show = false,
     onClose = () => {},
@@ -55,7 +62,8 @@ export default function RevenueTargetModal({
                 
                 const item = {
                     source_name: sourceName,
-                    category: cat,
+                    group_label: cat,
+                    category: resolveCanonicalCategory(cat),
                     target_yearly: yearly,
                     target_weekly: weekly,
                 };
@@ -89,45 +97,58 @@ export default function RevenueTargetModal({
     const handleYearlyChange = (index, value) => {
         const numVal = Math.max(0, Number(value) || 0);
         const updated = [...data.targets];
-        updated[index].target_yearly = numVal;
-        updated[index].target_weekly = Math.round(numVal / 52);
-        
-        // Auto-distribute equally across 12 months
-        const perMonth = Math.round(numVal / 12);
+        const target = {
+            ...updated[index],
+            target_yearly: numVal,
+            target_weekly: Math.round(numVal / 52),
+        };
+
+        const perMonth = Math.floor(numVal / 12);
+        const decRemainder = numVal - perMonth * 11;
         MONTHS.forEach((m) => {
-            updated[index][m.key] = perMonth;
+            target[m.key] = m.key === 'target_des' ? decRemainder : perMonth;
         });
 
+        updated[index] = target;
         setData('targets', updated);
     };
 
     const handleWeeklyChange = (index, value) => {
         const numVal = Math.max(0, Number(value) || 0);
         const updated = [...data.targets];
-        updated[index].target_weekly = numVal;
+        updated[index] = {
+            ...updated[index],
+            target_weekly: numVal,
+        };
         setData('targets', updated);
     };
 
     const handleMonthlyChange = (index, monthKey, value) => {
         const numVal = Math.max(0, Number(value) || 0);
         const updated = [...data.targets];
-        updated[index][monthKey] = numVal;
+        const target = {
+            ...updated[index],
+            [monthKey]: numVal,
+        };
 
-        // Recompute yearly and weekly
-        const sumMonths = MONTHS.reduce((acc, m) => acc + (Number(updated[index][m.key]) || 0), 0);
-        updated[index].target_yearly = sumMonths;
-        updated[index].target_weekly = Math.round(sumMonths / 52);
+        const sumMonths = MONTHS.reduce((acc, m) => acc + (Number(target[m.key]) || 0), 0);
+        target.target_yearly = sumMonths;
+        target.target_weekly = Math.round(sumMonths / 52);
 
+        updated[index] = target;
         setData('targets', updated);
     };
 
     const distributeEqually = (index) => {
         const updated = [...data.targets];
         const yearly = Number(updated[index].target_yearly || 0);
-        const perMonth = Math.round(yearly / 12);
+        const perMonth = Math.floor(yearly / 12);
+        const decRemainder = yearly - perMonth * 11;
+        const target = { ...updated[index] };
         MONTHS.forEach((m) => {
-            updated[index][m.key] = perMonth;
+            target[m.key] = m.key === 'target_des' ? decRemainder : perMonth;
         });
+        updated[index] = target;
         setData('targets', updated);
     };
 
@@ -148,7 +169,7 @@ export default function RevenueTargetModal({
 
     const filteredTargets = useMemo(() => {
         if (!activeTab || activeTab === 'Semua') return data.targets || [];
-        return (data.targets || []).filter((t) => t.category === activeTab);
+        return (data.targets || []).filter((t) => (t.group_label || t.category) === activeTab);
     }, [data.targets, activeTab]);
 
     const handleSubmit = (e) => {
@@ -174,7 +195,10 @@ export default function RevenueTargetModal({
             if (res.isConfirmed) {
                 post(route('revenues.targets.store'), {
                     preserveScroll: true,
-                    onSuccess: () => {
+                    onSuccess: (page) => {
+                        if (page?.props?.flash?.error) {
+                            return;
+                        }
                         onClose();
                         Swal.fire({
                             icon: 'success',
@@ -185,10 +209,11 @@ export default function RevenueTargetModal({
                         });
                     },
                     onError: (err) => {
+                        const firstMsg = Object.values(err || {})[0];
                         Swal.fire({
                             icon: 'error',
                             title: 'Gagal Menyimpan',
-                            text: 'Periksa kembali data input target.',
+                            text: firstMsg || 'Periksa kembali data input target.',
                             confirmButtonColor: '#0d9488',
                         });
                     },
