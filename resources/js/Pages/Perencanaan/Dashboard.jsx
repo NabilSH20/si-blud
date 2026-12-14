@@ -214,12 +214,14 @@ export default function Dashboard({
                                             innerRadius={55}
                                             paddingAngle={4}
                                             stroke="none"
-                                            label={({ cx, cy, midAngle, innerRadius, outerRadius, percentage }) => {
+                                            isAnimationActive={false}
+                                            label={({ cx, cy, midAngle, innerRadius, outerRadius, percent }) => {
                                                 const RADIAN = Math.PI / 180;
                                                 const radius = innerRadius + (outerRadius - innerRadius) * 0.55;
                                                 const x = cx + radius * Math.cos(-midAngle * RADIAN);
                                                 const y = cy + radius * Math.sin(-midAngle * RADIAN);
-                                                if (Number(percentage) < 0.08) return null;
+                                                const pct = Number(percent || 0);
+                                                if (pct < 0.08) return null;
                                                 return (
                                                     <text
                                                         x={x}
@@ -229,7 +231,7 @@ export default function Dashboard({
                                                         dominantBaseline="central"
                                                         className="text-[11px] font-bold"
                                                     >
-                                                        {`${(percentage * 100).toFixed(0)}%`}
+                                                        {`${(pct * 100).toFixed(0)}%`}
                                                     </text>
                                                 );
                                             }}

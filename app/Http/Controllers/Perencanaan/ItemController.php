@@ -211,7 +211,7 @@ class ItemController extends Controller
         );
 
         return redirect()
-            ->route('items.index')
+            ->route('items.index', ['source' => 'USULAN_UNIT'])
             ->with('success', 'Barang "'.$item->name.'" ('.$item->item_code.') berhasil disahkan menjadi Standar Baku Rumah Sakit.');
     }
 

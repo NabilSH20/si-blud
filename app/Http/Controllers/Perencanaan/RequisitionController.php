@@ -46,7 +46,9 @@ class RequisitionController extends Controller
                         });
                 } elseif ($request->filled('fiscal_year')) {
                     $q->where('budget_year', (int) $request->fiscal_year)
-                        ->orWhere('fiscal_year', (int) $request->fiscal_year);
+                        ->orWhere(function ($sq) use ($request) {
+                            $sq->whereNull('budget_year')->where('fiscal_year', (int) $request->fiscal_year);
+                        });
                 } else {
                     $q->where('budget_year', $selectedYear)
                         ->orWhere(function ($sq) use ($selectedYear) {
@@ -445,7 +447,7 @@ class RequisitionController extends Controller
             'division',
             'unit',
             'user',
-            'requisitionDetails.item',
+            'requisitionDetails.item.rbaAccount',
             'rbaAccount',
             'verifiedByPerencanaan',
         ])->findOrFail($id);

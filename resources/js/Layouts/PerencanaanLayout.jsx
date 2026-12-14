@@ -428,7 +428,7 @@ export default function PerencanaanLayout({ children }) {
                                     />
                                 ) : (
                                     <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-600 font-black text-sm text-white shadow-xs">
-                                        {user.name.charAt(0).toUpperCase()}
+                                        {user.name ? user.name.charAt(0).toUpperCase() : 'P'}
                                     </div>
                                 )}
                                 <div className="hidden text-left sm:block">
@@ -465,7 +465,7 @@ export default function PerencanaanLayout({ children }) {
                                             />
                                         ) : (
                                             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-600 font-black text-base text-white shadow-xs">
-                                                {user.name.charAt(0).toUpperCase()}
+                                                {user.name ? user.name.charAt(0).toUpperCase() : 'P'}
                                             </div>
                                         )}
                                         <div className="min-w-0 flex-1">

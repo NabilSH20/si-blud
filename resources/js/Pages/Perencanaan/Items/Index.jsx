@@ -19,6 +19,7 @@ export default function Index({
     rbaAccounts = [],
     nextItemCode = '',
     success,
+    error,
     sourceFilter = 'ALL',
 }) {
     const [search, setSearch] = useState('');
@@ -118,6 +119,12 @@ export default function Index({
         return filteredItems.slice(start, start + itemsPerPage);
     }, [filteredItems, currentPage, itemsPerPage]);
 
+    useEffect(() => {
+        if (currentPage > totalPages) {
+            setCurrentPage(totalPages);
+        }
+    }, [currentPage, totalPages]);
+
     const openCreateModal = () => {
         setEditingItem(null);
         setIsFormModalOpen(true);
@@ -134,8 +141,21 @@ export default function Index({
 
         deleteForm.delete(route('items.destroy', confirmingDelete.id), {
             preserveScroll: true,
-            onSuccess: () => {
+            onSuccess: (page) => {
                 setConfirmingDelete(null);
+                const errMsg = page?.props?.error || page?.props?.flash?.error;
+                if (errMsg) {
+                    Swal.fire({
+                        toast: true,
+                        position: 'top-end',
+                        icon: 'error',
+                        title: errMsg,
+                        showConfirmButton: false,
+                        timer: 3500,
+                        timerProgressBar: true,
+                    });
+                    return;
+                }
                 Swal.fire({
                     toast: true,
                     position: 'top-end',
@@ -163,7 +183,20 @@ export default function Index({
             if (result.isConfirmed) {
                 router.patch(route(routeName, itemId), {}, {
                     preserveScroll: true,
-                    onSuccess: () => {
+                    onSuccess: (page) => {
+                        const errMsg = page?.props?.error || page?.props?.flash?.error;
+                        if (errMsg) {
+                            Swal.fire({
+                                toast: true,
+                                position: 'top-end',
+                                icon: 'error',
+                                title: errMsg,
+                                showConfirmButton: false,
+                                timer: 3500,
+                                timerProgressBar: true,
+                            });
+                            return;
+                        }
                         Swal.fire({
                             toast: true,
                             position: 'top-end',
@@ -251,6 +284,18 @@ export default function Index({
                     <span>Tambah Barang</span>
                 </button>
             </div>
+
+            {/* Alerts */}
+            {success && (
+                <div className="mb-5 flex items-center gap-3 rounded-2xl border-2 border-emerald-300 bg-emerald-50 p-4 text-sm font-bold text-emerald-900 shadow-xs">
+                    <p className="flex-1">{success}</p>
+                </div>
+            )}
+            {error && (
+                <div className="mb-5 flex items-center gap-3 rounded-2xl border-2 border-rose-300 bg-rose-50 p-4 text-sm font-bold text-rose-900 shadow-xs">
+                    <p className="flex-1">{error}</p>
+                </div>
+            )}
 
             {/* 2. Single-Row Clean Toolbar & Container Card */}
             <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">

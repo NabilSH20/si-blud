@@ -124,7 +124,7 @@ export default function Show({ requisition, rbaList = [], bludCashSummary = null
     }, [rbaList]);
 
     // Initialize form state
-    const { data, setData, put, processing, errors } = useForm({
+    const { data, setData, put, processing, errors, transform } = useForm({
         status: 'Disetujui',
         rba_account_id: requisition.rba_account_id || '',
         notes_perencanaan: requisition.notes_perencanaan || '',
@@ -302,57 +302,81 @@ export default function Show({ requisition, rbaList = [], bludCashSummary = null
             return;
         }
 
-        put(
-            route('perencanaan.requisitions.update', requisition.id),
-            {
-                status: 'Disetujui',
-                notes_perencanaan: data.notes_perencanaan,
-                items: data.items,
-                rba_account_id: data.rba_account_id || null,
+        transform((current) => ({
+            ...current,
+            status: 'Disetujui',
+            notes_perencanaan: current.notes_perencanaan,
+            enforce_cash_note: true,
+            items: current.items,
+            rba_account_id: current.rba_account_id || null,
+        }));
+
+        put(route('perencanaan.requisitions.update', requisition.id), {
+            preserveScroll: true,
+            onSuccess: () => {
+                Swal.fire({
+                    toast: true,
+                    position: 'top-end',
+                    icon: 'success',
+                    title: 'Usulan belanja berhasil disahkan (ACC Final)',
+                    showConfirmButton: false,
+                    timer: 2500,
+                    timerProgressBar: true,
+                });
             },
-            {
-                preserveScroll: true,
-                onSuccess: () => {
+            onError: (err) => {
+                const msg =
+                    err?.rba_account_id ||
+                    err?.notes_perencanaan ||
+                    err?.status ||
+                    Object.values(err || {})[0];
+                if (msg) {
                     Swal.fire({
-                        toast: true,
-                        position: 'top-end',
-                        icon: 'success',
-                        title: 'Usulan belanja berhasil disahkan (ACC Final)',
-                        showConfirmButton: false,
-                        timer: 2500,
-                        timerProgressBar: true,
+                        icon: 'warning',
+                        title: 'Validasi Gagal',
+                        text: String(msg),
                     });
-                },
-            }
-        );
+                }
+            },
+        });
     };
 
     // Handle Reject
     const handleConfirmReject = () => {
-        put(
-            route('perencanaan.requisitions.update', requisition.id),
-            {
-                status: 'Ditolak',
-                notes_perencanaan: data.notes_perencanaan || 'Pengajuan dinyatakan tidak sah pada verifikasi Perencanaan.',
-                items: data.items,
-                rba_account_id: data.rba_account_id || null,
+        transform((current) => ({
+            ...current,
+            status: 'Ditolak',
+            notes_perencanaan:
+                current.notes_perencanaan || 'Pengajuan dinyatakan tidak sah pada verifikasi Perencanaan.',
+            items: current.items,
+            rba_account_id: current.rba_account_id || null,
+        }));
+
+        put(route('perencanaan.requisitions.update', requisition.id), {
+            preserveScroll: true,
+            onSuccess: () => {
+                setShowRejectConfirmation(false);
+                Swal.fire({
+                    toast: true,
+                    position: 'top-end',
+                    icon: 'info',
+                    title: 'Usulan belanja ditolak',
+                    showConfirmButton: false,
+                    timer: 2500,
+                    timerProgressBar: true,
+                });
             },
-            {
-                preserveScroll: true,
-                onSuccess: () => {
-                    setShowRejectConfirmation(false);
+            onError: (err) => {
+                const msg = err?.status || err?.notes_perencanaan || Object.values(err || {})[0];
+                if (msg) {
                     Swal.fire({
-                        toast: true,
-                        position: 'top-end',
-                        icon: 'info',
-                        title: 'Usulan belanja ditolak',
-                        showConfirmButton: false,
-                        timer: 2500,
-                        timerProgressBar: true,
+                        icon: 'warning',
+                        title: 'Gagal Menolak Usulan',
+                        text: String(msg),
                     });
-                },
-            }
-        );
+                }
+            },
+        });
     };
 
     const unitName = requisition.unit?.name || requisition.division?.name || 'Unit Pengusul';

@@ -73,7 +73,7 @@ export default function ItemFormModal({
                 rba_account_id: item.rba_account_id || '',
                 item_code: item.item_code || '',
                 name: item.name || '',
-                unit_type: hasPredefinedUnit ? item.unit_type : 'Lainnya',
+                unit_type: item.unit_type || '',
                 standard_price: item.standard_price || '',
                 specification: item.specification || '',
             });

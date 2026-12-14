@@ -303,7 +303,7 @@ class PerencanaanItemManagementTest extends TestCase
         $response = $this->actingAs($this->perencanaanUser)
             ->patch(route('items.verify-standard', $item->id));
 
-        $response->assertRedirect(route('items.index'));
+        $response->assertRedirect(route('items.index', ['source' => 'USULAN_UNIT']));
         $response->assertSessionHas('success');
 
         $item->refresh();

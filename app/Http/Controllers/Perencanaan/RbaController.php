@@ -227,7 +227,10 @@ class RbaController extends Controller
         // 3. Approved Requisitions by Unit & Ringkasan RBA
         $approvedReqs = Requisition::with(['requisitionDetails.item.rbaAccount', 'rbaAccount'])
             ->where(function ($q) use ($selectedYear) {
-                $q->where('budget_year', $selectedYear)->orWhere('fiscal_year', $selectedYear);
+                $q->where('budget_year', $selectedYear)
+                    ->orWhere(function ($sq) use ($selectedYear) {
+                        $sq->whereNull('budget_year')->where('fiscal_year', $selectedYear);
+                    });
             })
             ->where('status', Requisition::STATUS_DISETUJUI)
             ->get();
@@ -315,18 +318,37 @@ class RbaController extends Controller
     }
 
     /**
-     * Print View for Ringkasan RBA (matching Document 3).
+     * Resolve target RBA shift for print endpoints, respecting active session year when shift_id is omitted.
      */
-    public function printRingkasan(Request $request): Response
+    protected function resolvePrintShift(Request $request): RbaShift
     {
         $shiftId = $request->query('shift_id');
         if ($shiftId === 'undefined' || $shiftId === 'null' || empty($shiftId)) {
             $shiftId = null;
         }
 
-        $shift = $shiftId
-            ? (RbaShift::find($shiftId) ?? RbaShift::where('status', 'Aktif')->first() ?? RbaShift::latest('id')->firstOrFail())
-            : (RbaShift::where('status', 'Aktif')->first() ?? RbaShift::latest('id')->firstOrFail());
+        if ($shiftId) {
+            $found = RbaShift::find($shiftId);
+            if ($found) {
+                return $found;
+            }
+        }
+
+        $defaultYear = class_exists(FiscalYear::class) ? FiscalYear::getDefaultYear() : (int) date('Y');
+        $activeYear = (int) ($request->query('year') ?: session('active_year', $defaultYear));
+
+        return RbaShift::where('year', $activeYear)->where('status', 'Aktif')->first()
+            ?? RbaShift::where('year', $activeYear)->latest('id')->first()
+            ?? RbaShift::where('status', 'Aktif')->first()
+            ?? RbaShift::latest('id')->firstOrFail();
+    }
+
+    /**
+     * Print View for Ringkasan RBA (matching Document 3).
+     */
+    public function printRingkasan(Request $request): Response
+    {
+        $shift = $this->resolvePrintShift($request);
 
         if ($shift) {
             $this->ensureShiftItemsPopulated($shift);
@@ -671,14 +693,7 @@ class RbaController extends Controller
      */
     public function printBelanja(Request $request): Response
     {
-        $shiftId = $request->query('shift_id');
-        if ($shiftId === 'undefined' || $shiftId === 'null' || empty($shiftId)) {
-            $shiftId = null;
-        }
-
-        $shift = $shiftId
-            ? (RbaShift::find($shiftId) ?? RbaShift::where('status', 'Aktif')->first() ?? RbaShift::latest('id')->firstOrFail())
-            : (RbaShift::where('status', 'Aktif')->first() ?? RbaShift::latest('id')->firstOrFail());
+        $shift = $this->resolvePrintShift($request);
 
         $items = $shift->expenseItems()->orderBy('order_index')->get();
 
@@ -693,14 +708,7 @@ class RbaController extends Controller
      */
     public function printPendapatan(Request $request): Response
     {
-        $shiftId = $request->query('shift_id');
-        if ($shiftId === 'undefined' || $shiftId === 'null' || empty($shiftId)) {
-            $shiftId = null;
-        }
-
-        $shift = $shiftId
-            ? (RbaShift::find($shiftId) ?? RbaShift::where('status', 'Aktif')->first() ?? RbaShift::latest('id')->firstOrFail())
-            : (RbaShift::where('status', 'Aktif')->first() ?? RbaShift::latest('id')->firstOrFail());
+        $shift = $this->resolvePrintShift($request);
 
         $items = app(BludFinancialService::class)->getDisplayRevenueItems((int) $shift->year, $shift);
 
@@ -1109,7 +1117,10 @@ class RbaController extends Controller
         if ($approvedReqs === null) {
             $approvedReqs = Requisition::with(['requisitionDetails.item.rbaAccount', 'rbaAccount'])
                 ->where(function ($q) use ($year) {
-                    $q->where('budget_year', $year)->orWhere('fiscal_year', $year);
+                    $q->where('budget_year', $year)
+                        ->orWhere(function ($sq) use ($year) {
+                            $sq->whereNull('budget_year')->where('fiscal_year', $year);
+                        });
                 })
                 ->where('status', Requisition::STATUS_DISETUJUI)
                 ->get();

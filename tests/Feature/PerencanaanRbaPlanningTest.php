@@ -610,4 +610,123 @@ class PerencanaanRbaPlanningTest extends TestCase
             ->where('requisitions.1.id', $seededFutureReq->id)
         );
     }
+
+    public function test_rba_index_and_ringkasan_exclude_cross_year_requisitions_consistently(): void
+    {
+        $rbaAcc = RbaAccount::first();
+
+        Requisition::create([
+            'requisition_number' => 'REQ-RBA-XY-2027',
+            'division_id' => $this->perencanaanDivision->id,
+            'user_id' => $this->perencanaanUser->id,
+            'rba_account_id' => $rbaAcc?->id,
+            'jenis_belanja' => 'Operasi',
+            'sumber_dana' => 'BLUD',
+            'fiscal_year' => 2026,
+            'budget_year' => 2027,
+            'status' => Requisition::STATUS_DISETUJUI,
+            'submission_date' => '2026-12-01',
+            'total_estimated' => 1250000,
+            'total_approved' => 1250000,
+        ]);
+
+        $response = $this->actingAs($this->perencanaanUser)
+            ->withSession(['active_year' => 2026])
+            ->get(route('perencanaan.rba.index', ['year' => 2026]));
+
+        $response->assertOk();
+        $response->assertInertia(fn (Assert $page) => $page
+            ->where('approved_requisitions_count', 0)
+            ->where('approved_requisitions_total', 0)
+        );
+    }
+
+    public function test_rba_print_routes_without_shift_id_respect_active_session_year(): void
+    {
+        $shift2025 = RbaShift::create([
+            'year' => 2025,
+            'shift_name' => 'Murni 2025',
+            'doc_title' => 'RBA MURNI 2025',
+            'period_month' => 'Januari 2025',
+            'status' => 'Aktif',
+        ]);
+
+        $this->actingAs($this->perencanaanUser)
+            ->withSession(['active_year' => 2026])
+            ->get(route('perencanaan.rba.print-ringkasan'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->where('shift.id', $this->activeShift->id));
+
+        $this->actingAs($this->perencanaanUser)
+            ->withSession(['active_year' => 2026])
+            ->get(route('perencanaan.rba.print-belanja'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->where('shift.id', $this->activeShift->id));
+
+        $this->actingAs($this->perencanaanUser)
+            ->withSession(['active_year' => 2026])
+            ->get(route('perencanaan.rba.print-pendapatan'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->where('shift.id', $this->activeShift->id));
+
+        $this->assertNotEquals($shift2025->id, $this->activeShift->id);
+    }
+
+    public function test_perencanaan_rejecting_requisition_does_not_deduct_rba_budget(): void
+    {
+        $rbaAcc = RbaAccount::where('period_year', 2026)->where('is_header', false)->first() ?? RbaAccount::first();
+        $initialRemaining = (float) $rbaAcc->remaining_budget;
+
+        $item = Item::create([
+            'rba_account_id' => $rbaAcc->id,
+            'item_code' => 'ITM-REJ-001',
+            'name' => 'Barang Uji Tolak',
+            'unit_type' => 'Pcs',
+            'standard_price' => 50000,
+            'source' => 'STANDAR',
+        ]);
+
+        $req = Requisition::create([
+            'requisition_number' => 'REQ-REJ-2026-001',
+            'division_id' => $this->perencanaanDivision->id,
+            'user_id' => $this->perencanaanUser->id,
+            'rba_account_id' => $rbaAcc->id,
+            'jenis_belanja' => 'Operasi',
+            'sumber_dana' => 'BLUD',
+            'fiscal_year' => 2026,
+            'budget_year' => 2026,
+            'status' => Requisition::STATUS_PENDING_PERENCANAAN,
+            'submission_date' => '2026-12-01',
+            'total_estimated' => 100000,
+        ]);
+
+        $detail = RequisitionDetail::create([
+            'requisition_id' => $req->id,
+            'item_id' => $item->id,
+            'item_name' => $item->name,
+            'unit_type' => 'Pcs',
+            'quantity_requested' => 2,
+            'quantity_approved' => 2,
+            'unit_price' => 50000,
+            'subtotal' => 100000,
+        ]);
+
+        $this->actingAs($this->perencanaanUser)
+            ->put(route('perencanaan.requisitions.update', $req->id), [
+                'status' => 'Ditolak',
+                'rba_account_id' => $rbaAcc->id,
+                'notes_perencanaan' => 'Ditolak karena tidak sesuai prioritas.',
+                'items' => [
+                    [
+                        'id' => $detail->id,
+                        'quantity_approved' => 0,
+                    ],
+                ],
+            ])
+            ->assertRedirect(route('perencanaan.requisitions.index'));
+
+        $this->assertEquals(Requisition::STATUS_DITOLAK, $req->fresh()->status);
+        $this->assertEquals(0, (float) $req->fresh()->total_approved);
+        $this->assertEquals($initialRemaining, (float) $rbaAcc->fresh()->remaining_budget);
+    }
 }

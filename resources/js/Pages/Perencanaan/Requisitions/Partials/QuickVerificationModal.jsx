@@ -277,11 +277,16 @@ export default function QuickVerificationModal({
                 },
                 onError: (err) => {
                     setIsSubmitting(false);
-                    if (err.notes_perencanaan) {
+                    const msg =
+                        err?.rba_account_id ||
+                        err?.notes_perencanaan ||
+                        err?.status ||
+                        Object.values(err || {})[0];
+                    if (msg) {
                         Swal.fire({
                             icon: 'warning',
                             title: 'Validasi Gagal',
-                            text: err.notes_perencanaan,
+                            text: String(msg),
                         });
                     }
                 },
@@ -316,8 +321,16 @@ export default function QuickVerificationModal({
                     });
                     onClose();
                 },
-                onError: () => {
+                onError: (err) => {
                     setIsSubmitting(false);
+                    const msg = err?.status || err?.notes_perencanaan || Object.values(err || {})[0];
+                    if (msg) {
+                        Swal.fire({
+                            icon: 'warning',
+                            title: 'Gagal Menolak Usulan',
+                            text: String(msg),
+                        });
+                    }
                 },
             }
         );

@@ -154,6 +154,12 @@ export default function Index({ requisitions = [], units = [], bludCashSummary =
         return filteredRequisitions.slice(start, start + itemsPerPage);
     }, [filteredRequisitions, currentPage, itemsPerPage]);
 
+    useEffect(() => {
+        if (currentPage > totalPages) {
+            setCurrentPage(totalPages);
+        }
+    }, [currentPage, totalPages]);
+
     const pendingCount = useMemo(() => {
         return requisitions.filter((r) => r.status === 'Pending_Perencanaan').length;
     }, [requisitions]);

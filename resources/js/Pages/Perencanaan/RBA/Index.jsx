@@ -96,6 +96,7 @@ export default function Index({
 
     const handleOpenEditModal = (item) => {
         if (item.is_effective_header ?? item.is_header) return;
+        itemForm.clearErrors();
         setEditingItem(item);
         itemForm.setData({
             after_jasa_layanan: item.after_jasa_layanan || 0,
@@ -108,6 +109,7 @@ export default function Index({
     };
 
     const handleOpenPembiayaanModal = () => {
+        pembiayaanForm.clearErrors();
         pembiayaanForm.setData({
             penerimaan_silpa: current_shift?.penerimaan_silpa || 0,
             penerimaan_divestasi: current_shift?.penerimaan_divestasi || 0,
@@ -156,6 +158,7 @@ export default function Index({
     };
 
     const handleOpenCreateShift = () => {
+        shiftForm.clearErrors();
         // Detect existing shifts for selected year to suggest next dynamic sequence (1..N)
         const existingNames = shifts.map((s) => (s.shift_name || '').toLowerCase());
         const romanMap = {
@@ -2457,6 +2460,14 @@ export default function Index({
                                     )}
                                 </div>
 
+                                {Object.keys(itemForm.errors).length > 0 && (
+                                    <div className="mb-4 rounded-xl border border-rose-300 bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-800 space-y-1">
+                                        {Object.values(itemForm.errors).map((errMsg, errIdx) => (
+                                            <p key={errIdx}>{errMsg}</p>
+                                        ))}
+                                    </div>
+                                )}
+
                                 <div className="mb-5 grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
                                     <div>
                                         <label className="block font-bold text-slate-700 mb-1">
@@ -2593,6 +2604,13 @@ export default function Index({
                         </div>
 
                         <div className="my-5 space-y-3 text-xs">
+                            {Object.keys(pembiayaanForm.errors).length > 0 && (
+                                <div className="rounded-xl border border-rose-300 bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-800 space-y-1">
+                                    {Object.values(pembiayaanForm.errors).map((errMsg, errIdx) => (
+                                        <p key={errIdx}>{errMsg}</p>
+                                    ))}
+                                </div>
+                            )}
                             <h4 className="font-bold uppercase text-slate-700 border-b border-slate-200 pb-1">
                                 C. Penerimaan Daerah
                             </h4>
@@ -2709,6 +2727,13 @@ export default function Index({
                         </div>
 
                         <div className="space-y-3.5 text-xs">
+                            {Object.keys(shiftForm.errors).length > 0 && (
+                                <div className="rounded-xl border border-rose-300 bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-800 space-y-1">
+                                    {Object.values(shiftForm.errors).map((errMsg, errIdx) => (
+                                        <p key={errIdx}>{errMsg}</p>
+                                    ))}
+                                </div>
+                            )}
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 <div>
                                     <label className="block font-bold text-slate-700 mb-1">
