@@ -11,6 +11,7 @@ use App\Services\AuditLogService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
@@ -98,14 +99,14 @@ class UserController extends Controller
             if (! in_array((int) $validated['division_id'], $allowedDivisions)) {
                 return back()->withErrors(['division_id' => 'Bidang pengusul pengadaan harus berasal dari Pelayanan Medik, Keperawatan, atau Penunjang Medik & Diklit.'])->withInput();
             }
+        }
 
-            if (! empty($validated['unit_id'])) {
-                $unitBelongs = Unit::where('id', $validated['unit_id'])
-                    ->where('division_id', $validated['division_id'])
-                    ->exists();
-                if (! $unitBelongs) {
-                    return back()->withErrors(['unit_id' => 'Unit kerja yang dipilih tidak sesuai dengan bidang yang dipilih.'])->withInput();
-                }
+        if (! empty($validated['division_id']) && ! empty($validated['unit_id'])) {
+            $unitBelongs = Unit::where('id', $validated['unit_id'])
+                ->where('division_id', $validated['division_id'])
+                ->exists();
+            if (! $unitBelongs) {
+                return back()->withErrors(['unit_id' => 'Unit kerja yang dipilih tidak sesuai dengan bidang yang dipilih.'])->withInput();
             }
         }
 
@@ -201,14 +202,14 @@ class UserController extends Controller
             if (! in_array((int) $validated['division_id'], $allowedDivisions)) {
                 return back()->withErrors(['division_id' => 'Bidang pengusul pengadaan harus berasal dari Pelayanan Medik, Keperawatan, atau Penunjang Medik & Diklit.'])->withInput();
             }
+        }
 
-            if (! empty($validated['unit_id'])) {
-                $unitBelongs = Unit::where('id', $validated['unit_id'])
-                    ->where('division_id', $validated['division_id'])
-                    ->exists();
-                if (! $unitBelongs) {
-                    return back()->withErrors(['unit_id' => 'Unit kerja yang dipilih tidak sesuai dengan bidang yang dipilih.'])->withInput();
-                }
+        if (! empty($validated['division_id']) && ! empty($validated['unit_id'])) {
+            $unitBelongs = Unit::where('id', $validated['unit_id'])
+                ->where('division_id', $validated['division_id'])
+                ->exists();
+            if (! $unitBelongs) {
+                return back()->withErrors(['unit_id' => 'Unit kerja yang dipilih tidak sesuai dengan bidang yang dipilih.'])->withInput();
             }
         }
 
@@ -225,12 +226,23 @@ class UserController extends Controller
             'unit_id' => $validated['role'] === 'divisi' ? $validated['unit_id'] : ($validated['unit_id'] ?? null),
         ];
 
+        $passwordChanged = false;
         if (! empty($validated['password'])) {
             $userData['password'] = Hash::make($validated['password']);
+            $passwordChanged = true;
         }
 
         $before = $user->only(['name', 'email', 'role', 'nip', 'nik', 'is_active']);
         $user->update($userData);
+
+        if ($passwordChanged && $user->id !== $currentUser->id) {
+            $user->forceFill(['remember_token' => null])->save();
+            if (Schema::hasTable('sessions')) {
+                DB::table('sessions')->where('user_id', $user->id)->delete();
+            }
+            Cache::put("force_logout_user_{$user->id}", now()->timestamp, now()->addHours(24));
+            Cache::forget("user_real_activity_{$user->id}");
+        }
 
         AuditLogService::log(
             'USERS',
@@ -267,8 +279,12 @@ class UserController extends Controller
             'is_active' => ! $user->is_active,
         ]);
 
-        if (! $user->is_active && Schema::hasTable('sessions')) {
-            DB::table('sessions')->where('user_id', $user->id)->delete();
+        if (! $user->is_active) {
+            $user->forceFill(['remember_token' => null])->save();
+            if (Schema::hasTable('sessions')) {
+                DB::table('sessions')->where('user_id', $user->id)->delete();
+            }
+            Cache::forget("user_real_activity_{$user->id}");
         }
 
         $statusLabel = $user->is_active ? 'diaktifkan' : 'dinonaktifkan';

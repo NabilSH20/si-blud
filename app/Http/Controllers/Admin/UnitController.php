@@ -4,10 +4,12 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Unit;
+use App\Models\User;
 use App\Services\AuditLogService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class UnitController extends Controller
@@ -45,7 +47,7 @@ class UnitController extends Controller
         );
 
         return redirect()
-            ->route('divisions.index')
+            ->route('divisions.index', ['tab' => 'units'])
             ->with('success', 'Unit Kerja "'.$validated['name'].'" berhasil ditambahkan.');
     }
 
@@ -77,7 +79,15 @@ class UnitController extends Controller
         $validated['unit_code'] = strtoupper(trim($validated['unit_code']));
         $before = $unit->only(['id', 'division_id', 'unit_code', 'name']);
 
-        $unit->update($validated);
+        DB::transaction(function () use ($unit, $validated, $before) {
+            $unit->update($validated);
+
+            if ((int) $before['division_id'] !== (int) $unit->division_id) {
+                User::where('unit_id', $unit->id)->update([
+                    'division_id' => $unit->division_id,
+                ]);
+            }
+        });
 
         AuditLogService::log(
             'ORGANIZATIONS',
@@ -88,7 +98,7 @@ class UnitController extends Controller
         );
 
         return redirect()
-            ->route('divisions.index')
+            ->route('divisions.index', ['tab' => 'units'])
             ->with('success', 'Unit Kerja "'.$unit->name.'" berhasil diperbarui.');
     }
 
@@ -119,7 +129,7 @@ class UnitController extends Controller
         );
 
         return redirect()
-            ->route('divisions.index')
+            ->route('divisions.index', ['tab' => 'units'])
             ->with('success', 'Unit Kerja "'.$name.'" berhasil dihapus.');
     }
 }

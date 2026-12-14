@@ -123,6 +123,7 @@ export default function Dashboard({
     const pieData = useMemo(() => {
         const counts = {};
         const roleLabels = {
+            super_admin: 'Super Admin',
             divisi: 'Unit / Divisi',
             perencanaan: 'Perencanaan',
             keuangan: 'Keuangan',
@@ -165,6 +166,8 @@ export default function Dashboard({
 
     const getRoleBadge = (role) => {
         switch (role) {
+            case 'super_admin':
+                return { label: 'Super Admin', className: 'bg-slate-100 text-slate-800 border-slate-300' };
             case 'admin':
                 return { label: 'Admin Sistem', className: 'bg-emerald-50 text-emerald-700 border-emerald-200' };
             case 'perencanaan':
@@ -292,6 +295,7 @@ export default function Dashboard({
                                 <option value="perencanaan">Perencanaan</option>
                                 <option value="keuangan">Keuangan</option>
                                 <option value="admin">Admin Sistem</option>
+                                <option value="super_admin">Super Admin</option>
                             </select>
                         </div>
 
@@ -374,12 +378,14 @@ export default function Dashboard({
                                                 cy="50%"
                                                 outerRadius={85}
                                                 innerRadius={0}
-                                                label={({ cx, cy, midAngle, innerRadius, outerRadius, percentage }) => {
+                                                isAnimationActive={false}
+                                                label={({ cx, cy, midAngle, innerRadius, outerRadius, percent, payload }) => {
                                                     const RADIAN = Math.PI / 180;
                                                     const radius = innerRadius + (outerRadius - innerRadius) * 0.55;
                                                     const x = cx + radius * Math.cos(-midAngle * RADIAN);
                                                     const y = cy + radius * Math.sin(-midAngle * RADIAN);
-                                                    if (Number(percentage) < 8) return null;
+                                                    const pctValue = payload?.percentage ?? ((percent || 0) * 100).toFixed(1);
+                                                    if (Number(pctValue) < 8) return null;
                                                     return (
                                                         <text
                                                             x={x}
@@ -389,7 +395,7 @@ export default function Dashboard({
                                                             dominantBaseline="central"
                                                             className="text-[11px] font-bold"
                                                         >
-                                                            {`${percentage}%`}
+                                                            {`${pctValue}%`}
                                                         </text>
                                                     );
                                                 }}

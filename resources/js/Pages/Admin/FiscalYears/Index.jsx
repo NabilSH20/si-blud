@@ -4,7 +4,7 @@ import DeleteConfirmationModal from '@/Components/DeleteConfirmationModal';
 import { Head, router, useForm } from '@inertiajs/react';
 import { useMemo, useState } from 'react';
 
-import { Calendar, Star, ClipboardList, CircleDollarSign } from 'lucide-react';
+import { Calendar, Star, ClipboardList, CircleDollarSign, Lock } from 'lucide-react';
 
 const formatRupiah = (value) =>
     new Intl.NumberFormat('id-ID', {
@@ -255,7 +255,7 @@ export default function Index({ fiscalYears = [], success, error }) {
                         >
                             <option value="ALL">Semua Status</option>
                             <option value="ACTIVE">Aktif (Buka Akses)</option>
-                            <option value="INACTIVE">Nonaktif (Tutup Buku)</option>
+                            <option value="INACTIVE">Nonaktif (Ditutup)</option>
                         </select>
 
                         {/* Data Counter */}
@@ -341,6 +341,11 @@ export default function Index({ fiscalYears = [], success, error }) {
                                                 {fy.is_default && (
                                                     <span className="inline-flex items-center rounded-md bg-teal-50 px-2 py-0.5 text-[10px] font-bold text-teal-800 border border-teal-200">
                                                         <Star fill="currentColor" size={14} className="inline mr-1 text-amber-500" /> Default
+                                                    </span>
+                                                )}
+                                                {fy.is_locked && (
+                                                    <span className="inline-flex items-center gap-1 rounded-md bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-700 border border-rose-200">
+                                                        <Lock size={11} className="text-rose-600" /> Terkunci
                                                     </span>
                                                 )}
                                             </div>
@@ -559,12 +564,19 @@ export default function Index({ fiscalYears = [], success, error }) {
 
                         {/* Checkbox Status Aktif & Default dengan Microcopy Jelas */}
                         <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-3.5">
-                            <label className="flex items-start gap-3 cursor-pointer select-none">
+                            <label
+                                className={`flex items-start gap-3 select-none ${
+                                    modalMode === 'edit' && selectedYear?.is_default
+                                        ? 'cursor-not-allowed opacity-70'
+                                        : 'cursor-pointer'
+                                }`}
+                            >
                                 <input
                                     type="checkbox"
                                     checked={data.is_active}
+                                    disabled={modalMode === 'edit' && Boolean(selectedYear?.is_default)}
                                     onChange={(e) => setData('is_active', e.target.checked)}
-                                    className="rounded-md border-slate-300 text-teal-600 focus:ring-teal-500 h-4 w-4 mt-0.5"
+                                    className="rounded-md border-slate-300 text-teal-600 focus:ring-teal-500 h-4 w-4 mt-0.5 disabled:opacity-60"
                                 />
                                 <div>
                                     <span className="font-bold text-slate-900 block text-xs">
@@ -576,12 +588,19 @@ export default function Index({ fiscalYears = [], success, error }) {
                                 </div>
                             </label>
 
-                            <label className="flex items-start gap-3 cursor-pointer select-none border-t border-slate-200/80 pt-3">
+                            <label
+                                className={`flex items-start gap-3 select-none border-t border-slate-200/80 pt-3 ${
+                                    modalMode === 'edit' && selectedYear?.is_default
+                                        ? 'cursor-not-allowed opacity-70'
+                                        : 'cursor-pointer'
+                                }`}
+                            >
                                 <input
                                     type="checkbox"
                                     checked={data.is_default}
+                                    disabled={modalMode === 'edit' && Boolean(selectedYear?.is_default)}
                                     onChange={(e) => setData('is_default', e.target.checked)}
-                                    className="rounded-md border-slate-300 text-teal-600 focus:ring-teal-500 h-4 w-4 mt-0.5"
+                                    className="rounded-md border-slate-300 text-teal-600 focus:ring-teal-500 h-4 w-4 mt-0.5 disabled:opacity-60"
                                 />
                                 <div>
                                     <span className="font-bold text-slate-900 block text-xs">
@@ -592,6 +611,12 @@ export default function Index({ fiscalYears = [], success, error }) {
                                     </p>
                                 </div>
                             </label>
+
+                            {modalMode === 'edit' && selectedYear?.is_default && (
+                                <p className="text-[11px] font-medium text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">
+                                    Tahun Default harus tetap aktif. Untuk mengganti, tetapkan tahun anggaran lain sebagai Default terlebih dahulu.
+                                </p>
+                            )}
                         </div>
 
                         <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">

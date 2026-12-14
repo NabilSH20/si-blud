@@ -27,6 +27,7 @@ class DashboardController extends Controller
         $authUser->load(['division', 'unit']);
 
         $roleMap = [
+            'super_admin' => 'Super Admin',
             'admin' => 'Admin Sistem',
             'divisi' => 'Unit / Divisi',
             'perencanaan' => 'Perencanaan',
@@ -55,7 +56,9 @@ class DashboardController extends Controller
         // Requisitions in active budget year
         $reqQuery = Requisition::where(function ($q) use ($activeYear) {
             $q->where('budget_year', $activeYear)
-                ->orWhere('fiscal_year', $activeYear);
+                ->orWhere(function ($sq) use ($activeYear) {
+                    $sq->whereNull('budget_year')->where('fiscal_year', $activeYear);
+                });
         });
 
         $totalRequisitions = (clone $reqQuery)->count();
@@ -101,7 +104,10 @@ class DashboardController extends Controller
 
         // Requisitions per division
         $requisitionsByDivision = Division::withCount(['requisitions' => function ($q) use ($activeYear) {
-            $q->where('budget_year', $activeYear)->orWhere('fiscal_year', $activeYear);
+            $q->where('budget_year', $activeYear)
+                ->orWhere(function ($sq) use ($activeYear) {
+                    $sq->whereNull('budget_year')->where('fiscal_year', $activeYear);
+                });
         }])
             ->orderByDesc('requisitions_count')
             ->limit(5)

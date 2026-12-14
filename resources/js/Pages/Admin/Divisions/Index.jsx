@@ -119,6 +119,12 @@ export default function Index({ divisions = [], units = [], initial_tab = 'divis
         return activeData.slice(start, start + itemsPerPage);
     }, [activeData, currentPage, itemsPerPage]);
 
+    useEffect(() => {
+        if (currentPage > totalPages) {
+            setCurrentPage(totalPages);
+        }
+    }, [currentPage, totalPages]);
+
     // Handlers for Division Modal
     const handleOpenCreateDivision = () => {
         setEditingDivision(null);

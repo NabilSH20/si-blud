@@ -151,22 +151,16 @@ export default function UserFormModal({
 
         if (newRole === 'perencanaan') {
             const renDiv = divisions.find((d) => d.division_code === 'REN');
-            if (renDiv) {
-                newDivisionId = String(renDiv.id);
-                newUnitId = renDiv.units?.[0]?.id ? String(renDiv.units[0].id) : '';
-            }
+            newDivisionId = renDiv ? String(renDiv.id) : '';
+            newUnitId = renDiv?.units?.[0]?.id ? String(renDiv.units[0].id) : '';
         } else if (newRole === 'keuangan') {
             const keuDiv = divisions.find((d) => d.division_code === 'KEU');
-            if (keuDiv) {
-                newDivisionId = String(keuDiv.id);
-                newUnitId = keuDiv.units?.[0]?.id ? String(keuDiv.units[0].id) : '';
-            }
+            newDivisionId = keuDiv ? String(keuDiv.id) : '';
+            newUnitId = keuDiv?.units?.[0]?.id ? String(keuDiv.units[0].id) : '';
         } else if (newRole === 'admin') {
             const tuDiv = divisions.find((d) => d.division_code === 'TU');
-            if (tuDiv) {
-                newDivisionId = String(tuDiv.id);
-                newUnitId = tuDiv.units?.[0]?.id ? String(tuDiv.units[0].id) : '';
-            }
+            newDivisionId = tuDiv ? String(tuDiv.id) : '';
+            newUnitId = tuDiv?.units?.[0]?.id ? String(tuDiv.units[0].id) : '';
         } else if (newRole === 'divisi') {
             if (!selectedDivision || (!requesterDivisionCodes.includes(selectedDivision.division_code) && selectedDivision.group !== 'Pelayanan_Keperawatan')) {
                 newDivisionId = '';

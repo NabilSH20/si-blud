@@ -247,4 +247,82 @@ class FiscalYearManagementAndLoginTest extends TestCase
             ->where('stats.total_revenue', 5000000)
         );
     }
+
+    public function test_admin_fiscal_year_update_protects_default_and_writes_audit_logs(): void
+    {
+        $fyDefault = FiscalYear::create([
+            'year' => 2026,
+            'name' => 'TA 2026',
+            'is_active' => true,
+            'is_default' => true,
+            'is_locked' => false,
+        ]);
+
+        // Cannot deactivate default year via update
+        $this->actingAs($this->adminUser)
+            ->put(route('fiscal-years.update', $fyDefault), [
+                'name' => 'TA 2026',
+                'is_active' => false,
+                'is_default' => true,
+            ])
+            ->assertRedirect(route('fiscal-years.index'))
+            ->assertSessionHas('error');
+
+        $this->assertTrue((bool) $fyDefault->fresh()->is_active);
+
+        // Cannot unset default directly via update
+        $this->actingAs($this->adminUser)
+            ->put(route('fiscal-years.update', $fyDefault), [
+                'name' => 'TA 2026',
+                'is_active' => true,
+                'is_default' => false,
+            ])
+            ->assertRedirect(route('fiscal-years.index'))
+            ->assertSessionHas('error');
+
+        $this->assertTrue((bool) $fyDefault->fresh()->is_default);
+
+        // Store creates CREATE_YEAR audit log
+        $this->actingAs($this->adminUser)
+            ->post(route('fiscal-years.store'), [
+                'year' => 2028,
+                'name' => 'TA 2028',
+                'is_active' => true,
+                'is_default' => false,
+            ])
+            ->assertRedirect(route('fiscal-years.index'));
+
+        $this->assertDatabaseHas('activity_logs', [
+            'module' => 'FISCAL_YEAR',
+            'action' => 'CREATE_YEAR',
+            'user_id' => $this->adminUser->id,
+        ]);
+    }
+
+    public function test_admin_dashboard_filters_cross_year_requisitions_consistently(): void
+    {
+        FiscalYear::create(['year' => 2026, 'name' => 'TA 2026', 'is_active' => true, 'is_default' => true]);
+
+        Requisition::create([
+            'requisition_number' => 'REQ-ADMIN-XY-001',
+            'division_id' => $this->divisiUser->division_id ?? 1,
+            'unit_id' => $this->divisiUser->unit_id,
+            'user_id' => $this->divisiUser->id,
+            'jenis_belanja' => 'Operasi',
+            'sumber_dana' => 'BLUD',
+            'budget_year' => 2027,
+            'fiscal_year' => 2026,
+            'status' => 'Pending_Perencanaan',
+            'submission_date' => today(),
+            'total_estimated' => 750000,
+        ]);
+
+        $this->actingAs($this->adminUser)
+            ->withSession(['active_year' => 2026])
+            ->get(route('admin.dashboard'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('requisition_stats.total', 0)
+            );
+    }
 }

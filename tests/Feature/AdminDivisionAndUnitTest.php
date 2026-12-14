@@ -168,7 +168,7 @@ class AdminDivisionAndUnitTest extends TestCase
             'description' => 'Pengelolaan obat dan alkes rumah sakit',
         ]);
 
-        $response->assertRedirect(route('divisions.index'));
+        $response->assertRedirect(route('divisions.index', ['tab' => 'units']));
         $response->assertSessionHas('success');
 
         $this->assertDatabaseHas('units', [
@@ -207,7 +207,7 @@ class AdminDivisionAndUnitTest extends TestCase
             'description' => 'Pemeriksaan sampel dan tes penunjang',
         ]);
 
-        $response->assertRedirect(route('divisions.index'));
+        $response->assertRedirect(route('divisions.index', ['tab' => 'units']));
         $response->assertSessionHas('success');
 
         $this->assertDatabaseHas('units', [
@@ -312,8 +312,45 @@ class AdminDivisionAndUnitTest extends TestCase
 
         $response = $this->actingAs($this->admin)->delete(route('units.destroy', $unit));
 
-        $response->assertRedirect(route('divisions.index'));
+        $response->assertRedirect(route('divisions.index', ['tab' => 'units']));
         $response->assertSessionHas('success');
         $this->assertDatabaseMissing('units', ['id' => $unit->id]);
+    }
+
+    public function test_moving_unit_to_another_division_syncs_linked_users_division_id(): void
+    {
+        $division1 = Division::create([
+            'division_code' => 'MEDIK',
+            'name' => 'Bidang Pelayanan Medik',
+            'group' => 'Pelayanan_Keperawatan',
+        ]);
+
+        $division2 = Division::create([
+            'division_code' => 'PENUNJANG',
+            'name' => 'Bidang Penunjang Medik',
+            'group' => 'Pelayanan_Keperawatan',
+        ]);
+
+        $unit = Unit::create([
+            'division_id' => $division1->id,
+            'unit_code' => 'LAB_SYNC',
+            'name' => 'Laboratorium Sinkron',
+        ]);
+
+        $staff = User::factory()->create([
+            'role' => 'divisi',
+            'division_id' => $division1->id,
+            'unit_id' => $unit->id,
+        ]);
+
+        $response = $this->actingAs($this->admin)->put(route('units.update', $unit), [
+            'division_id' => $division2->id,
+            'unit_code' => 'LAB_SYNC',
+            'name' => 'Laboratorium Sinkron',
+        ]);
+
+        $response->assertRedirect(route('divisions.index', ['tab' => 'units']));
+        $this->assertEquals($division2->id, $staff->fresh()->division_id);
+        $this->assertEquals($unit->id, $staff->fresh()->unit_id);
     }
 }

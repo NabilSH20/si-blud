@@ -8,6 +8,8 @@ use App\Models\User;
 use Database\Seeders\DivisionSeeder;
 use Database\Seeders\UnitSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
@@ -262,5 +264,55 @@ class UserLoginAndCrudTest extends TestCase
         ]);
         $this->assertAuthenticatedAs($user);
         $successLogin->assertRedirect('/perencanaan/dashboard');
+    }
+
+    public function test_admin_password_update_and_deactivate_invalidate_sessions_and_remember_token(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+        $staff = User::factory()->create([
+            'role' => 'keuangan',
+            'is_active' => true,
+            'remember_token' => 'old-token-admin-test',
+        ]);
+
+        DB::table('sessions')->insert([
+            'id' => 'sess_admin_pw_01',
+            'user_id' => $staff->id,
+            'ip_address' => '127.0.0.1',
+            'user_agent' => 'PHPUnit',
+            'payload' => base64_encode('a:0:{}'),
+            'last_activity' => now()->timestamp,
+        ]);
+
+        $this->actingAs($admin)->put(route('users.update', $staff), [
+            'name' => $staff->name,
+            'email' => $staff->email,
+            'role' => 'keuangan',
+            'password' => 'NewAdminPass!2026',
+        ])->assertRedirect(route('users.index'));
+
+        $this->assertNull($staff->fresh()->remember_token);
+        $this->assertDatabaseMissing('sessions', ['user_id' => $staff->id]);
+        $this->assertTrue(Cache::has("force_logout_user_{$staff->id}"));
+
+        // Re-seed session & remember_token then deactivate via toggleStatus
+        Cache::forget("force_logout_user_{$staff->id}");
+        $staff->forceFill(['remember_token' => 'token-before-deactivate'])->save();
+        DB::table('sessions')->insert([
+            'id' => 'sess_admin_deact_02',
+            'user_id' => $staff->id,
+            'ip_address' => '127.0.0.1',
+            'user_agent' => 'PHPUnit',
+            'payload' => base64_encode('a:0:{}'),
+            'last_activity' => now()->timestamp,
+        ]);
+
+        $this->actingAs($admin)
+            ->patch(route('users.toggle-status', $staff))
+            ->assertRedirect();
+
+        $this->assertFalse((bool) $staff->fresh()->is_active);
+        $this->assertNull($staff->fresh()->remember_token);
+        $this->assertDatabaseMissing('sessions', ['user_id' => $staff->id]);
     }
 }

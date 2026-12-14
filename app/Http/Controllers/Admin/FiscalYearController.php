@@ -35,6 +35,7 @@ class FiscalYearController extends Controller
                 'name' => $fy->name,
                 'is_active' => (bool) $fy->is_active,
                 'is_default' => (bool) $fy->is_default,
+                'is_locked' => (bool) ($fy->is_locked ?? false),
                 'description' => $fy->description,
                 'requisitions_count' => $reqCount,
                 'revenues_sum' => $revSum,
@@ -77,13 +78,21 @@ class FiscalYearController extends Controller
             $isActive = true;
         }
 
-        FiscalYear::create([
+        $fy = FiscalYear::create([
             'year' => $validated['year'],
             'name' => $validated['name'],
             'description' => $validated['description'] ?? null,
             'is_active' => $isActive,
             'is_default' => $isDefault,
         ]);
+
+        AuditLogService::log(
+            'FISCAL_YEAR',
+            'CREATE_YEAR',
+            "Menambahkan Tahun Anggaran baru {$fy->year} ({$fy->name})",
+            null,
+            $fy->toArray()
+        );
 
         return redirect()->route('fiscal-years.index')
             ->with('success', "Tahun Anggaran {$validated['year']} berhasil ditambahkan.");
@@ -105,8 +114,20 @@ class FiscalYearController extends Controller
             'name.required' => 'Nama/Label tahun anggaran wajib diisi.',
         ]);
 
+        $before = $fiscalYear->only(['name', 'description', 'is_active', 'is_default', 'is_locked']);
+
         $isDefault = (bool) ($validated['is_default'] ?? false);
         $isActive = isset($validated['is_active']) ? (bool) $validated['is_active'] : $fiscalYear->is_active;
+
+        if ($fiscalYear->is_default && ! $isActive) {
+            return redirect()->route('fiscal-years.index')
+                ->with('error', 'Tahun anggaran default tidak dapat dinonaktifkan. Tetapkan tahun default lain terlebih dahulu.');
+        }
+
+        if ($fiscalYear->is_default && ! $isDefault) {
+            return redirect()->route('fiscal-years.index')
+                ->with('error', 'Status default tidak dapat dicabut langsung. Tetapkan tahun anggaran lain sebagai default terlebih dahulu.');
+        }
 
         if ($isDefault && ! $fiscalYear->is_default) {
             FiscalYear::query()->update(['is_default' => false]);
@@ -119,6 +140,14 @@ class FiscalYearController extends Controller
             'is_active' => $isActive,
             'is_default' => $isDefault,
         ]);
+
+        AuditLogService::log(
+            'FISCAL_YEAR',
+            'UPDATE_YEAR',
+            "Memperbarui data Tahun Anggaran {$fiscalYear->year}",
+            $before,
+            $fiscalYear->fresh()->only(['name', 'description', 'is_active', 'is_default', 'is_locked'])
+        );
 
         return redirect()->route('fiscal-years.index')
             ->with('success', "Tahun Anggaran {$fiscalYear->year} berhasil diperbarui.");
@@ -136,10 +165,19 @@ class FiscalYearController extends Controller
                 ->with('error', 'Tahun anggaran default tidak dapat dinonaktifkan. Tetapkan tahun default lain terlebih dahulu.');
         }
 
+        $before = ['is_active' => (bool) $fiscalYear->is_active];
         $fiscalYear->is_active = ! $fiscalYear->is_active;
         $fiscalYear->save();
 
         $statusLabel = $fiscalYear->is_active ? 'diaktifkan' : 'dinonaktifkan / ditutup';
+
+        AuditLogService::log(
+            'FISCAL_YEAR',
+            'TOGGLE_STATUS',
+            "Mengubah status aktif Tahun Anggaran {$fiscalYear->year} menjadi {$statusLabel}",
+            $before,
+            ['is_active' => (bool) $fiscalYear->is_active]
+        );
 
         return redirect()->route('fiscal-years.index')
             ->with('success', "Tahun Anggaran {$fiscalYear->year} berhasil {$statusLabel}.");
@@ -157,6 +195,12 @@ class FiscalYearController extends Controller
         $fiscalYear->is_default = true;
         $fiscalYear->is_active = true;
         $fiscalYear->save();
+
+        AuditLogService::log(
+            'FISCAL_YEAR',
+            'SET_DEFAULT',
+            "Menetapkan Tahun Anggaran {$fiscalYear->year} sebagai Default Sistem"
+        );
 
         return redirect()->route('fiscal-years.index')
             ->with('success', "Tahun Anggaran {$fiscalYear->year} berhasil ditetapkan sebagai Tahun Default.");
@@ -188,7 +232,16 @@ class FiscalYearController extends Controller
         }
 
         $yr = $fiscalYear->year;
+        $deletedData = $fiscalYear->toArray();
         $fiscalYear->delete();
+
+        AuditLogService::log(
+            'FISCAL_YEAR',
+            'DELETE_YEAR',
+            "Menghapus Tahun Anggaran {$yr}",
+            $deletedData,
+            null
+        );
 
         return redirect()->route('fiscal-years.index')
             ->with('success', "Tahun Anggaran {$yr} berhasil dihapus.");
