@@ -1,6 +1,7 @@
 import SuperAdminLayout from '@/Layouts/SuperAdminLayout';
-import { Head, useForm } from '@inertiajs/react';
+import { Head, useForm, usePage } from '@inertiajs/react';
 import {
+    AlertCircle,
     Building2,
     CheckCircle2,
     Save,
@@ -8,15 +9,21 @@ import {
 } from 'lucide-react';
 
 export default function Index({ settings = [], grouped_settings = {}, success }) {
+    const { flash } = usePage().props;
     // Flatten settings array to key-value object for form initial state
     const initialValues = {};
     settings.forEach((s) => {
         initialValues[s.key_name] = s.value || '';
     });
 
-    const { data, setData, post, processing } = useForm({
+    const { data, setData, post, processing, errors } = useForm({
         settings: initialValues,
     });
+
+    const firstErrorMessage =
+        flash?.error ||
+        errors?.settings ||
+        Object.values(errors || {}).find((val) => Boolean(val));
 
     const handleFieldChange = (key, val) => {
         setData('settings', {
@@ -62,6 +69,12 @@ export default function Index({ settings = [], grouped_settings = {}, success })
                     <div className="flex items-center gap-3 rounded-2xl border-2 border-emerald-300 bg-emerald-50 p-4 text-sm font-bold text-emerald-900 shadow-xs">
                         <CheckCircle2 className="h-5 w-5 text-emerald-600 shrink-0" />
                         <span>{success}</span>
+                    </div>
+                )}
+                {firstErrorMessage && (
+                    <div className="flex items-center gap-3 rounded-2xl border-2 border-rose-300 bg-rose-50 p-4 text-sm font-bold text-rose-900 shadow-xs">
+                        <AlertCircle className="h-5 w-5 text-rose-600 shrink-0" />
+                        <span>{firstErrorMessage}</span>
                     </div>
                 )}
 

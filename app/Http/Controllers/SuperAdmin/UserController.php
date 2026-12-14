@@ -11,6 +11,7 @@ use App\Services\AuditLogService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
@@ -88,8 +89,8 @@ class UserController extends Controller
             'is_active' => $request->has('is_active') ? (bool) $request->is_active : true,
             'password' => Hash::make($validated['password']),
             'role' => $validated['role'],
-            'division_id' => $validated['role'] === 'divisi' ? $validated['division_id'] : ($validated['division_id'] ?? null),
-            'unit_id' => $validated['role'] === 'divisi' ? $validated['unit_id'] : ($validated['unit_id'] ?? null),
+            'division_id' => $validated['role'] === 'divisi' ? $validated['division_id'] : null,
+            'unit_id' => $validated['role'] === 'divisi' ? $validated['unit_id'] : null,
         ]);
 
         AuditLogService::log(
@@ -155,8 +156,8 @@ class UserController extends Controller
             'phone' => $request->has('phone') ? ($validated['phone'] ?? null) : $user->phone,
             'is_active' => $request->has('is_active') ? (bool) $request->is_active : $user->is_active,
             'role' => $validated['role'],
-            'division_id' => $validated['role'] === 'divisi' ? $validated['division_id'] : ($validated['division_id'] ?? null),
-            'unit_id' => $validated['role'] === 'divisi' ? $validated['unit_id'] : ($validated['unit_id'] ?? null),
+            'division_id' => $validated['role'] === 'divisi' ? $validated['division_id'] : null,
+            'unit_id' => $validated['role'] === 'divisi' ? $validated['unit_id'] : null,
         ];
 
         if (! empty($validated['password'])) {
@@ -186,14 +187,29 @@ class UserController extends Controller
             'password' => ['required', Password::defaults()],
         ]);
 
-        $user->update([
+        $user->forceFill([
             'password' => Hash::make($request->password),
-        ]);
+            'remember_token' => null,
+        ])->save();
+
+        $terminatedSessions = 0;
+        if (Schema::hasTable('sessions')) {
+            $terminatedSessions = DB::table('sessions')
+                ->where('user_id', $user->id)
+                ->delete();
+        }
+
+        if ($user->id !== Auth::id()) {
+            Cache::put("force_logout_user_{$user->id}", now()->timestamp, now()->addHours(24));
+            Cache::forget("user_real_activity_{$user->id}");
+        }
 
         AuditLogService::log(
             'AUTH',
             'RESET_PASSWORD',
-            "Super Admin melakukan reset kata sandi darurat untuk akun: {$user->name} ({$user->email})"
+            "Super Admin melakukan reset kata sandi darurat untuk akun: {$user->name} ({$user->email})",
+            null,
+            ['target_user_id' => $user->id, 'sessions_terminated' => $terminatedSessions]
         );
 
         return back()->with('success', "Kata sandi akun {$user->name} berhasil direset.");

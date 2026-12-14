@@ -59,7 +59,9 @@ class MonitoringController extends Controller
 
         $query = Requisition::where(function ($q) use ($activeYear) {
             $q->where('budget_year', $activeYear)
-                ->orWhere('fiscal_year', $activeYear);
+                ->orWhere(function ($sq) use ($activeYear) {
+                    $sq->whereNull('budget_year')->where('fiscal_year', $activeYear);
+                });
         })->with([
             'division:id,name,division_code',
             'unit:id,name,unit_code',

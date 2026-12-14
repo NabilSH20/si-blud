@@ -127,6 +127,16 @@ class FiscalYearController extends Controller
         $isActive = isset($validated['is_active']) ? (bool) $validated['is_active'] : $fiscalYear->is_active;
         $isLocked = isset($validated['is_locked']) ? (bool) $validated['is_locked'] : (bool) $fiscalYear->is_locked;
 
+        if ($fiscalYear->is_default && ! $isActive) {
+            return redirect()->route('superadmin.fiscal-years.index')
+                ->with('error', 'Tahun anggaran default tidak dapat dinonaktifkan. Tetapkan tahun default lain terlebih dahulu.');
+        }
+
+        if ($fiscalYear->is_default && ! $isDefault) {
+            return redirect()->route('superadmin.fiscal-years.index')
+                ->with('error', 'Status default tidak dapat dicabut langsung. Tetapkan tahun anggaran lain sebagai default terlebih dahulu.');
+        }
+
         if ($isDefault && ! $fiscalYear->is_default) {
             FiscalYear::query()->update(['is_default' => false]);
             $isActive = true;

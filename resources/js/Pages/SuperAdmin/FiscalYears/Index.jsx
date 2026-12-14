@@ -607,29 +607,49 @@ export default function Index({ fiscalYears = [], stats = {}, success, error }) 
                         </div>
 
                         <div className="space-y-3 pt-2 border-t border-slate-100">
-                            <label className="flex items-center gap-2.5 cursor-pointer">
+                            <label
+                                className={`flex items-center gap-2.5 ${
+                                    modalMode === 'edit' && selectedYear?.is_default
+                                        ? 'cursor-not-allowed opacity-70'
+                                        : 'cursor-pointer'
+                                }`}
+                            >
                                 <input
                                     type="checkbox"
                                     checked={data.is_active}
+                                    disabled={modalMode === 'edit' && Boolean(selectedYear?.is_default)}
                                     onChange={(e) => setData('is_active', e.target.checked)}
-                                    className="h-4 w-4 rounded border-slate-300 text-teal-600 focus:ring-teal-500"
+                                    className="h-4 w-4 rounded border-slate-300 text-teal-600 focus:ring-teal-500 disabled:opacity-60"
                                 />
                                 <span className="text-xs font-bold text-slate-700">
                                     Status Aktif (Tersedia untuk sesi pengguna)
                                 </span>
                             </label>
 
-                            <label className="flex items-center gap-2.5 cursor-pointer">
+                            <label
+                                className={`flex items-center gap-2.5 ${
+                                    modalMode === 'edit' && selectedYear?.is_default
+                                        ? 'cursor-not-allowed opacity-70'
+                                        : 'cursor-pointer'
+                                }`}
+                            >
                                 <input
                                     type="checkbox"
                                     checked={data.is_default}
+                                    disabled={modalMode === 'edit' && Boolean(selectedYear?.is_default)}
                                     onChange={(e) => setData('is_default', e.target.checked)}
-                                    className="h-4 w-4 rounded border-slate-300 text-teal-600 focus:ring-teal-500"
+                                    className="h-4 w-4 rounded border-slate-300 text-teal-600 focus:ring-teal-500 disabled:opacity-60"
                                 />
                                 <span className="text-xs font-bold text-slate-700">
                                     Jadikan Tahun Default Sistem Utama
                                 </span>
                             </label>
+
+                            {modalMode === 'edit' && selectedYear?.is_default && (
+                                <p className="text-[11px] font-medium text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">
+                                    Tahun Default harus tetap aktif. Untuk mengganti, tetapkan tahun lain sebagai Default terlebih dahulu.
+                                </p>
+                            )}
 
                             <label className="flex items-center gap-2.5 cursor-pointer">
                                 <input

@@ -2,7 +2,7 @@ import Modal from '@/Components/Modal';
 import Pagination from '@/Components/Pagination';
 import SuperAdminLayout from '@/Layouts/SuperAdminLayout';
 import { Head, router } from '@inertiajs/react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
     Activity,
     AlertTriangle,
@@ -81,6 +81,42 @@ export default function Index({
     const [inspectingLog, setInspectingLog] = useState(null);
     const [forceLogoutTarget, setForceLogoutTarget] = useState(null);
     const [isForcingLogout, setIsForcingLogout] = useState(false);
+
+    useEffect(() => {
+        const syncSessionsAndLogs = () => {
+            if (
+                (typeof document !== 'undefined' && document.hidden) ||
+                inspectingLog ||
+                forceLogoutTarget ||
+                isForcingLogout
+            ) {
+                return;
+            }
+
+            router.reload({
+                only: ['active_sessions', 'logs'],
+                preserveState: true,
+                preserveScroll: true,
+            });
+        };
+
+        const intervalId = window.setInterval(syncSessionsAndLogs, 5000);
+        const handleFocus = () => syncSessionsAndLogs();
+        const handleVisibilityChange = () => {
+            if (typeof document !== 'undefined' && !document.hidden) {
+                syncSessionsAndLogs();
+            }
+        };
+
+        window.addEventListener('focus', handleFocus);
+        document.addEventListener('visibilitychange', handleVisibilityChange);
+
+        return () => {
+            window.clearInterval(intervalId);
+            window.removeEventListener('focus', handleFocus);
+            document.removeEventListener('visibilitychange', handleVisibilityChange);
+        };
+    }, [inspectingLog, forceLogoutTarget, isForcingLogout]);
 
     const applyFilters = () => {
         router.get(
@@ -220,7 +256,7 @@ export default function Index({
                                     </span>
                                 </div>
                                 <p className="text-xs text-slate-500 font-medium">
-                                    Pantau pengguna dari seluruh role yang memiliki sesi aktif dan hentikan akses secara paksa bila diperlukan.
+                                    Pantau pengguna dari seluruh role yang memiliki sesi aktif dan hentikan akses secara paksa bila diperlukan. Sinkronisasi otomatis setiap 5 detik.
                                 </p>
                             </div>
                         </div>

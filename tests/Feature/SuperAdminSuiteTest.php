@@ -2,10 +2,15 @@
 
 namespace Tests\Feature;
 
+use App\Models\Division;
 use App\Models\FiscalYear;
+use App\Models\Requisition;
 use App\Models\SystemSetting;
+use App\Models\Unit;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
@@ -330,5 +335,141 @@ class SuperAdminSuiteTest extends TestCase
         $this->actingAs($perencanaan)->get('/super-admin/fiscal-years')->assertStatus(403);
         $this->actingAs($keuangan)->get('/super-admin/fiscal-years')->assertStatus(403);
         $this->actingAs($divisi)->get('/super-admin/fiscal-years')->assertStatus(403);
+    }
+
+    public function test_super_admin_emergency_reset_password_invalidates_active_sessions_and_remember_token()
+    {
+        $superAdmin = User::factory()->create(['role' => 'super_admin']);
+        $target = User::factory()->create([
+            'role' => 'keuangan',
+            'remember_token' => 'old-remember-token',
+        ]);
+
+        DB::table('sessions')->insert([
+            'id' => 'sess_reset_pw_test_01',
+            'user_id' => $target->id,
+            'ip_address' => '127.0.0.1',
+            'user_agent' => 'PHPUnit',
+            'payload' => base64_encode('a:0:{}'),
+            'last_activity' => now()->timestamp,
+        ]);
+
+        $this->actingAs($superAdmin)
+            ->post("/super-admin/users/{$target->id}/reset-password", [
+                'password' => 'NewStr0ng!Pass123',
+            ])
+            ->assertRedirect();
+
+        $target->refresh();
+        $this->assertTrue(Hash::check('NewStr0ng!Pass123', $target->password));
+        $this->assertNull($target->remember_token);
+        $this->assertDatabaseMissing('sessions', ['user_id' => $target->id]);
+        $this->assertTrue(Cache::has("force_logout_user_{$target->id}"));
+    }
+
+    public function test_super_admin_cannot_deactivate_or_unset_default_fiscal_year_via_update()
+    {
+        $superAdmin = User::factory()->create(['role' => 'super_admin']);
+        $fyDefault = FiscalYear::where('year', 2026)->first();
+        $fyDefault->update(['is_default' => true, 'is_active' => true]);
+
+        $this->actingAs($superAdmin)
+            ->put("/super-admin/fiscal-years/{$fyDefault->id}", [
+                'name' => 'TA 2026',
+                'is_active' => false,
+                'is_default' => true,
+            ])
+            ->assertRedirect(route('superadmin.fiscal-years.index'))
+            ->assertSessionHas('error');
+
+        $this->assertTrue((bool) $fyDefault->fresh()->is_active);
+
+        $this->actingAs($superAdmin)
+            ->put("/super-admin/fiscal-years/{$fyDefault->id}", [
+                'name' => 'TA 2026',
+                'is_active' => true,
+                'is_default' => false,
+            ])
+            ->assertRedirect(route('superadmin.fiscal-years.index'))
+            ->assertSessionHas('error');
+
+        $this->assertTrue((bool) $fyDefault->fresh()->is_default);
+    }
+
+    public function test_super_admin_changing_user_role_from_divisi_clears_division_and_unit_assignment()
+    {
+        $superAdmin = User::factory()->create(['role' => 'super_admin']);
+        $division = Division::create(['division_code' => 'DIV-TEST', 'name' => 'Bidang Pengujian']);
+        $unit = Unit::create([
+            'division_id' => $division->id,
+            'unit_code' => 'UNIT-TEST',
+            'name' => 'Unit Pengujian',
+        ]);
+
+        $staff = User::factory()->create([
+            'role' => 'divisi',
+            'division_id' => $division->id,
+            'unit_id' => $unit->id,
+        ]);
+
+        $this->actingAs($superAdmin)
+            ->put("/super-admin/users/{$staff->id}", [
+                'name' => $staff->name,
+                'email' => $staff->email,
+                'role' => 'perencanaan',
+                'division_id' => $division->id,
+                'unit_id' => $unit->id,
+            ])
+            ->assertRedirect(route('superadmin.users.index'));
+
+        $staff->refresh();
+        $this->assertEquals('perencanaan', $staff->role);
+        $this->assertNull($staff->division_id);
+        $this->assertNull($staff->unit_id);
+    }
+
+    public function test_super_admin_dashboard_and_monitoring_filter_cross_year_requisitions_consistently()
+    {
+        $superAdmin = User::factory()->create(['role' => 'super_admin']);
+        $division = Division::create(['division_code' => 'DIV-XY', 'name' => 'Bidang Lintas Tahun']);
+        $unit = Unit::create([
+            'division_id' => $division->id,
+            'unit_code' => 'UNIT-XY',
+            'name' => 'Unit Lintas Tahun',
+        ]);
+        $requester = User::factory()->create([
+            'role' => 'divisi',
+            'division_id' => $division->id,
+            'unit_id' => $unit->id,
+        ]);
+
+        // Cross-year requisition created in fiscal_year 2026 but budgeted for 2027
+        Requisition::create([
+            'requisition_number' => 'REQ-XY-2027-001',
+            'submission_date' => '2026-12-08',
+            'user_id' => $requester->id,
+            'division_id' => $division->id,
+            'unit_id' => $unit->id,
+            'fiscal_year' => 2026,
+            'budget_year' => 2027,
+            'urgency_reason' => 'Usulan lintas tahun',
+            'status' => 'Pending_Perencanaan',
+            'total_estimated' => 1000000,
+        ]);
+
+        $this->actingAs($superAdmin)
+            ->withSession(['active_year' => 2026])
+            ->get('/super-admin/dashboard')
+            ->assertStatus(200)
+            ->assertInertia(fn ($page) => $page
+                ->where('kpi_perencanaan.total_usulan', 0)
+                ->where('requisitions_by_division.0.count', 0)
+            );
+
+        $this->actingAs($superAdmin)
+            ->withSession(['active_year' => 2026])
+            ->get('/super-admin/monitoring/requisitions')
+            ->assertStatus(200)
+            ->assertInertia(fn ($page) => $page->has('requisitions.data', 0));
     }
 }

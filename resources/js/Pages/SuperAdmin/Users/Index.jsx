@@ -4,7 +4,7 @@ import Modal from '@/Components/Modal';
 import Pagination from '@/Components/Pagination';
 import SuperAdminLayout from '@/Layouts/SuperAdminLayout';
 import { Head, router, useForm, usePage } from '@inertiajs/react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
     Eye,
     KeyRound,
@@ -42,6 +42,7 @@ export default function Index({ users = [], divisions = [], success, error }) {
         processing: formProcessing,
         errors: formErrors,
         reset: resetForm,
+        clearErrors: clearFormErrors,
     } = useForm({
         name: '',
         nip: '',
@@ -64,6 +65,7 @@ export default function Index({ users = [], divisions = [], success, error }) {
         processing: passwordProcessing,
         errors: passwordErrors,
         reset: resetPasswordForm,
+        clearErrors: clearPasswordErrors,
     } = useForm({
         password: '',
     });
@@ -100,8 +102,15 @@ export default function Index({ users = [], divisions = [], success, error }) {
         return filteredUsers.slice(start, start + itemsPerPage);
     }, [filteredUsers, currentPage, itemsPerPage]);
 
+    useEffect(() => {
+        if (currentPage > totalPages) {
+            setCurrentPage(totalPages);
+        }
+    }, [currentPage, totalPages]);
+
     // Handle Open Create Modal
     const openCreateModal = () => {
+        clearFormErrors();
         resetForm();
         setFormData({
             name: '',
@@ -121,6 +130,7 @@ export default function Index({ users = [], divisions = [], success, error }) {
 
     // Handle Open Edit Modal
     const openEditModal = (u) => {
+        clearFormErrors();
         resetForm();
         setFormData({
             name: u.name || '',
@@ -525,6 +535,7 @@ export default function Index({ users = [], divisions = [], success, error }) {
                                                     <button
                                                         type="button"
                                                         onClick={() => {
+                                                            clearPasswordErrors();
                                                             setResettingUser(u);
                                                             setPasswordData('password', '');
                                                         }}
@@ -660,7 +671,15 @@ export default function Index({ users = [], divisions = [], success, error }) {
                                 </label>
                                 <select
                                     value={formData.role}
-                                    onChange={(e) => setFormData('role', e.target.value)}
+                                    onChange={(e) => {
+                                        const nextRole = e.target.value;
+                                        setFormData({
+                                            ...formData,
+                                            role: nextRole,
+                                            division_id: nextRole === 'divisi' ? formData.division_id : '',
+                                            unit_id: nextRole === 'divisi' ? formData.unit_id : '',
+                                        });
+                                    }}
                                     className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs font-bold text-slate-900 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 shadow-2xs"
                                     required
                                 >
@@ -773,7 +792,14 @@ export default function Index({ users = [], divisions = [], success, error }) {
             </Modal>
 
             {/* Modal Reset Password Darurat */}
-            <Modal show={Boolean(resettingUser)} onClose={() => setResettingUser(null)} maxWidth="sm">
+            <Modal
+                show={Boolean(resettingUser)}
+                onClose={() => {
+                    clearPasswordErrors();
+                    setResettingUser(null);
+                }}
+                maxWidth="sm"
+            >
                 <form onSubmit={handleResetPassword} className="p-6">
                     <div className="flex items-center gap-3 border-b border-slate-200 pb-4">
                         <div className="rounded-xl bg-amber-50 p-2.5 text-amber-700 border border-amber-200">

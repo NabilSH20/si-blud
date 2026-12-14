@@ -72,7 +72,10 @@ class DashboardController extends Controller
 
         // 5. Sebaran Usulan per Divisi Induk
         $requisitionsByDivision = Division::withCount(['requisitions' => function ($q) use ($activeYear) {
-            $q->where('budget_year', $activeYear)->orWhere('fiscal_year', $activeYear);
+            $q->where('budget_year', $activeYear)
+                ->orWhere(function ($sq) use ($activeYear) {
+                    $sq->whereNull('budget_year')->where('fiscal_year', $activeYear);
+                });
         }])
             ->get(['id', 'name', 'division_code'])
             ->map(fn ($d) => [
