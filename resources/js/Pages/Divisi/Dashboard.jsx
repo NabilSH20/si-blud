@@ -251,7 +251,9 @@ export default function Dashboard({
                                     {recent_requisitions && recent_requisitions.length > 0 ? (
                                         recent_requisitions.map((req, index) => {
                                             const badge = getStatusBadge(req.status);
-                                            const nominal = req.total_approved > 0 ? req.total_approved : req.total_estimated;
+                                            const nominal = req.status === 'Disetujui'
+                                                ? Number(req.total_approved || 0)
+                                                : Number(req.total_estimated || 0);
                                             return (
                                                 <tr key={req.id} className="hover:bg-slate-50/80 transition-colors">
                                                     <td className="px-4 py-3 text-center font-mono text-slate-400">
@@ -268,18 +270,23 @@ export default function Dashboard({
                                                     </td>
 
                                                     <td className="px-4 py-3">
-                                                        <div className="font-semibold text-slate-800 truncate max-w-xs" title={req.rba_account?.account_name}>
-                                                            {req.rba_account?.account_name || 'Rekening RBA'}
+                                                        <div
+                                                            className="font-semibold text-slate-800 truncate max-w-xs"
+                                                            title={req.rba_account?.account_name || (req.jenis_belanja === 'Campuran' ? 'Multi-Rekening (Operasi & Modal)' : 'Rekening RBA')}
+                                                        >
+                                                            {req.rba_account?.account_name || (req.jenis_belanja === 'Campuran' ? 'Multi-Rekening (Operasi & Modal)' : 'Rekening RBA')}
                                                         </div>
                                                         <div className="text-[11px] text-slate-400 font-mono">
-                                                            {req.rba_account?.account_code || '-'}
+                                                            {req.rba_account?.account_code || (req.jenis_belanja === 'Campuran' ? 'MULTI' : '-')}
                                                         </div>
                                                     </td>
 
                                                     <td className="px-4 py-3">
                                                         <span
                                                             className={`inline-flex items-center rounded px-2 py-0.5 text-[10px] font-bold ${
-                                                                req.jenis_belanja === 'Modal'
+                                                                req.jenis_belanja === 'Campuran'
+                                                                    ? 'bg-indigo-50 text-indigo-700 border border-indigo-200'
+                                                                    : req.jenis_belanja === 'Modal'
                                                                     ? 'bg-purple-50 text-purple-700 border border-purple-200'
                                                                     : 'bg-teal-50 text-teal-700 border border-teal-200'
                                                             }`}

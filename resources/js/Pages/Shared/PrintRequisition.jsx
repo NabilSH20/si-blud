@@ -68,8 +68,16 @@ export default function PrintRequisition({ requisition }) {
         return acc + qty * price;
     }, 0);
 
-    const opDetails = details.filter((d) => (d.jenis_belanja || requisition.jenis_belanja || 'Operasi') !== 'Modal');
-    const modDetails = details.filter((d) => d.jenis_belanja === 'Modal' || (!d.jenis_belanja && requisition.jenis_belanja === 'Modal'));
+    const isModalDetail = (d) => {
+        if (d.jenis_belanja) return d.jenis_belanja === 'Modal';
+        const itemAcc = d.rba_account || d.rbaAccount || d.item?.rba_account || d.item?.rbaAccount;
+        if (itemAcc?.kategori_belanja) return itemAcc.kategori_belanja === 'Modal';
+        if (itemAcc?.account_code?.startsWith('1.2')) return true;
+        return requisition.jenis_belanja === 'Modal';
+    };
+
+    const opDetails = details.filter((d) => !isModalDetail(d));
+    const modDetails = details.filter((d) => isModalDetail(d));
 
     const opTotal = opDetails.reduce((acc, item) => {
         const qty = Number(item.quantity_approved ?? item.quantity_requested ?? 0);
@@ -95,7 +103,7 @@ export default function PrintRequisition({ requisition }) {
     const groupDetailsByAccount = (itemList, defaultAcc, fallbackLabel) => {
         const groups = new Map();
         itemList.forEach((item) => {
-            const acc = item.rba_account || item.rbaAccount || defaultAcc;
+            const acc = item.rba_account || item.rbaAccount || item.item?.rba_account || item.item?.rbaAccount || defaultAcc;
             const key = acc?.id || acc?.account_code || 'default';
             if (!groups.has(key)) {
                 groups.set(key, {

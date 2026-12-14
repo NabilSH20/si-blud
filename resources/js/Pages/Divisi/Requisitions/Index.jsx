@@ -4,7 +4,7 @@ import RequisitionFormModal from './Partials/RequisitionFormModal';
 import RequisitionDetailModal from '@/Pages/Shared/RequisitionDetailModal';
 import DeleteConfirmationModal from '@/Components/DeleteConfirmationModal';
 import { Head, router, usePage } from '@inertiajs/react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { ClipboardList } from 'lucide-react';
 
@@ -75,6 +75,25 @@ export default function Index({
     const [currentPage, setCurrentPage] = useState(1);
     const itemsPerPage = 10;
 
+    const clearModalQueryParams = () => {
+        if (typeof window === 'undefined') return;
+        const url = new URL(window.location.href);
+        let changed = false;
+        ['create', 'edit', 'jenis'].forEach((param) => {
+            if (url.searchParams.has(param)) {
+                url.searchParams.delete(param);
+                changed = true;
+            }
+        });
+        if (changed) {
+            const cleanSearch = url.searchParams.toString();
+            const cleanUrl = url.pathname + (cleanSearch ? `?${cleanSearch}` : '') + url.hash;
+            window.history.replaceState(window.history.state, '', cleanUrl);
+        }
+    };
+
+    const lastHandledQueryRef = useRef('');
+
     // Baca parameter status, edit, dan create dari URL jika ada atau berubah via Sidebar
     useEffect(() => {
         if (typeof window !== 'undefined') {
@@ -82,16 +101,28 @@ export default function Index({
             const s = params.get('status');
             setStatusFilter(s || 'ALL');
             const createParam = params.get('create');
-            if (createParam) {
+            const editId = params.get('edit');
+            const queryKey = `${page.url}|${window.location.search}`;
+
+            if (createParam && lastHandledQueryRef.current !== queryKey) {
+                lastHandledQueryRef.current = queryKey;
                 const jenisParam = params.get('jenis') || 'Operasi';
                 handleOpenCreateModal(jenisParam);
+                clearModalQueryParams();
+                setTimeout(clearModalQueryParams, 150);
+                return;
             }
-            const editId = params.get('edit');
-            if (editId && requisitions && requisitions.length > 0) {
+            if (!createParam && params.has('jenis')) {
+                setJenisFilter(params.get('jenis') || 'ALL');
+            }
+            if (editId && requisitions && requisitions.length > 0 && lastHandledQueryRef.current !== queryKey) {
+                lastHandledQueryRef.current = queryKey;
                 const found = requisitions.find((r) => String(r.id) === String(editId));
                 if (found && (found.status === 'Pending_Perencanaan' || found.status === 'Ditolak')) {
                     handleOpenEditModal(found);
                 }
+                clearModalQueryParams();
+                setTimeout(clearModalQueryParams, 150);
             }
         }
     }, [requisitions, page.url]);
@@ -123,6 +154,7 @@ export default function Index({
     const handleCloseModal = () => {
         setIsModalOpen(false);
         setSelectedRequisition(null);
+        clearModalQueryParams();
     };
 
     const handleOpenDetailModal = (req) => {
@@ -174,6 +206,11 @@ export default function Index({
     }, [search, statusFilter, jenisFilter]);
 
     const totalPages = Math.ceil(filteredRequisitions.length / itemsPerPage) || 1;
+    useEffect(() => {
+        if (currentPage > totalPages) {
+            setCurrentPage(totalPages);
+        }
+    }, [currentPage, totalPages]);
     const paginatedRequisitions = useMemo(() => {
         const start = (currentPage - 1) * itemsPerPage;
         return filteredRequisitions.slice(start, start + itemsPerPage);
@@ -339,8 +376,8 @@ export default function Index({
                             ) : (
                                 paginatedRequisitions.map((req, idx) => {
                                     const badge = getStatusBadge(req.status);
-                                    const totalCost = Number(req.total_approved || 0) > 0
-                                        ? Number(req.total_approved)
+                                    const totalCost = req.status === 'Disetujui'
+                                        ? Number(req.total_approved ?? 0)
                                         : Number(req.total_estimated || 0) > 0
                                         ? Number(req.total_estimated)
                                         : req.requisition_details?.reduce(

@@ -75,6 +75,10 @@ export default function Show({ requisition }) {
         0
     );
 
+    const hasApprovedQty = details.some(
+        (d) => d.quantity_approved !== null && d.quantity_approved !== undefined
+    );
+
     return (
         <DivisiLayout>
             <Head title={`Rincian ${requisition.requisition_number} - E-BLUD RSJ Tampan`} />
@@ -357,6 +361,16 @@ export default function Show({ requisition }) {
                                                             {formatRupiah(detail.original_unit_price)}
                                                         </span>
                                                     )}
+                                                    {detail.price_validation_status === 'SAH' && (
+                                                        <span className="inline-block mt-0.5 rounded bg-teal-50 border border-teal-200 px-1.5 py-0.2 text-[9px] font-bold text-teal-700">
+                                                            Harga Baru Sah
+                                                        </span>
+                                                    )}
+                                                    {detail.price_validation_status === 'TIDAK_SAH' && (
+                                                        <span className="inline-block mt-0.5 rounded bg-rose-50 border border-rose-200 px-1.5 py-0.2 text-[9px] font-bold text-rose-700">
+                                                            Pakai Harga Awal
+                                                        </span>
+                                                    )}
                                                 </td>
                                                 <td className="whitespace-nowrap px-4 py-3 text-right font-bold text-teal-800">
                                                     {formatRupiah(detail.subtotal)}
@@ -368,17 +382,19 @@ export default function Show({ requisition }) {
                             <tfoot className="border-t border-slate-200 bg-slate-50/70 font-bold text-xs">
                                 <tr>
                                     <td colSpan="2" className="px-5 py-3.5 text-right uppercase tracking-wider text-slate-600">
-                                        Total Estimasi Belanja:
+                                        {requisition.status === 'Disetujui' ? 'Total Anggaran Disetujui:' : 'Total Estimasi Belanja:'}
                                     </td>
                                     <td className="px-4 py-3.5 text-center text-slate-800">
                                         {totalQty} unit
                                     </td>
                                     <td className="px-4 py-3.5 text-center text-teal-800">
-                                        {details.reduce((sum, d) => sum + Number(d.quantity_approved ?? d.quantity_requested ?? 0), 0)} unit
+                                        {hasApprovedQty
+                                            ? `${details.reduce((sum, d) => sum + Number(d.quantity_approved ?? 0), 0)} unit`
+                                            : '-'}
                                     </td>
                                     <td></td>
                                     <td className="whitespace-nowrap px-4 py-3.5 text-right text-sm font-bold text-teal-700">
-                                        {formatRupiah(requisition.total_approved && requisition.total_approved > 0 ? requisition.total_approved : totalCost)}
+                                        {formatRupiah(requisition.status === 'Disetujui' ? Number(requisition.total_approved ?? 0) : totalCost)}
                                     </td>
                                 </tr>
                             </tfoot>

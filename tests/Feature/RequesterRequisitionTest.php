@@ -885,4 +885,239 @@ class RequesterRequisitionTest extends TestCase
         $this->assertEquals('099/FAR/REJ/2026/REV', $freshReq->nomor_surat_unit);
         $this->assertEquals('Pelayanan dan Penunjang Pelayanan BLUD RS Jiwa Tampan - Revisi', $freshReq->sub_kegiatan);
     }
+
+    public function test_deleting_requisition_clears_orphan_pending_price_on_master_item(): void
+    {
+        $this->actingAs($this->farmasiUser)->post(route('requisitions.store'), [
+            'rba_account_id' => $this->rbaOperasiBlud->id,
+            'jenis_belanja' => 'Operasi',
+            'sub_kegiatan' => 'Pelayanan Farmasi 2027',
+            'fiscal_year' => 2027,
+            'items' => [
+                [
+                    'item_id' => $this->itemObat->id,
+                    'quantity' => 5,
+                    'unit_price' => 88000,
+                ],
+            ],
+        ])->assertRedirect(route('requisitions.index'));
+
+        $this->actingAs($this->radiologiUser)->post(route('requisitions.store'), [
+            'rba_account_id' => $this->rbaOperasiBlud->id,
+            'jenis_belanja' => 'Operasi',
+            'sub_kegiatan' => 'Pelayanan Radiologi 2027',
+            'fiscal_year' => 2027,
+            'items' => [
+                [
+                    'item_id' => $this->itemObat->id,
+                    'quantity' => 3,
+                    'unit_price' => 92000,
+                ],
+            ],
+        ])->assertRedirect(route('requisitions.index'));
+
+        $reqFarmasi = Requisition::where('unit_id', $this->farmasiUnit->id)->latest('id')->firstOrFail();
+        $reqRadiologi = Requisition::where('unit_id', $this->radiologiUnit->id)->latest('id')->firstOrFail();
+
+        $freshItem = $this->itemObat->fresh();
+        $this->assertEquals('PENDING', $freshItem->price_status);
+        $this->assertEquals(92000, (float) $freshItem->pending_price);
+
+        // Deleting Radiologi requisition must fall back pending_price to Farmasi's pending requisition
+        $this->actingAs($this->radiologiUser)->delete(route('requisitions.destroy', $reqRadiologi->id))
+            ->assertRedirect(route('requisitions.index'));
+
+        $freshItem = $this->itemObat->fresh();
+        $this->assertEquals('PENDING', $freshItem->price_status);
+        $this->assertEquals(88000, (float) $freshItem->pending_price);
+        $this->assertEquals($this->farmasiUnit->id, $freshItem->price_origin_unit_id);
+
+        // Deleting the last pending requisition must clear pending_price completely
+        $this->actingAs($this->farmasiUser)->delete(route('requisitions.destroy', $reqFarmasi->id))
+            ->assertRedirect(route('requisitions.index'));
+
+        $freshItem = $this->itemObat->fresh();
+        $this->assertEquals('NONE', $freshItem->price_status);
+        $this->assertNull($freshItem->pending_price);
+        $this->assertNull($freshItem->price_origin_unit_id);
+    }
+
+    public function test_removing_price_updated_item_during_update_clears_orphan_pending_price(): void
+    {
+        $this->actingAs($this->farmasiUser)->post(route('requisitions.store'), [
+            'rba_account_id' => $this->rbaOperasiBlud->id,
+            'jenis_belanja' => 'Operasi',
+            'sub_kegiatan' => 'Pelayanan Farmasi 2027',
+            'fiscal_year' => 2027,
+            'items' => [
+                [
+                    'item_id' => $this->itemObat->id,
+                    'quantity' => 5,
+                    'unit_price' => 95000,
+                ],
+                [
+                    'item_id' => $this->itemAlkesModal->id,
+                    'quantity' => 1,
+                    'unit_price' => 150000000,
+                ],
+            ],
+        ])->assertRedirect(route('requisitions.index'));
+
+        $this->assertEquals('PENDING', $this->itemObat->fresh()->price_status);
+
+        $requisition = Requisition::where('unit_id', $this->farmasiUnit->id)->latest('id')->firstOrFail();
+
+        // Update requisition removing itemObat completely
+        $this->actingAs($this->farmasiUser)->put(route('requisitions.update', $requisition->id), [
+            'rba_account_id' => $this->rbaModalBlud->id,
+            'jenis_belanja' => 'Modal',
+            'sub_kegiatan' => 'Pengadaan Alat Radiologi',
+            'fiscal_year' => 2027,
+            'items' => [
+                [
+                    'item_id' => $this->itemAlkesModal->id,
+                    'quantity' => 1,
+                    'unit_price' => 150000000,
+                ],
+            ],
+        ])->assertRedirect(route('requisitions.index'));
+
+        $freshItem = $this->itemObat->fresh();
+        $this->assertEquals('NONE', $freshItem->price_status);
+        $this->assertNull($freshItem->pending_price);
+        $this->assertNull($freshItem->price_origin_unit_id);
+    }
+
+    public function test_store_rejects_rejected_catalog_item_and_apbd_account(): void
+    {
+        $rejectedItem = Item::create([
+            'rba_account_id' => $this->rbaOperasiBlud->id,
+            'item_code' => 'REJ-001',
+            'name' => 'Barang Ditolak Katalog',
+            'unit_type' => 'Unit',
+            'standard_price' => 100000,
+            'source' => 'DITOLAK',
+        ]);
+
+        // 1. Rejects DITOLAK catalog item
+        $this->actingAs($this->farmasiUser)->post(route('requisitions.store'), [
+            'rba_account_id' => $this->rbaOperasiBlud->id,
+            'sub_kegiatan' => 'Pelayanan Farmasi',
+            'fiscal_year' => 2027,
+            'items' => [
+                [
+                    'item_id' => $rejectedItem->id,
+                    'quantity' => 1,
+                ],
+            ],
+        ])->assertSessionHasErrors('items.0.item_id');
+
+        // 2. Rejects APBD account on top-level and item-level
+        $this->actingAs($this->farmasiUser)->post(route('requisitions.store'), [
+            'rba_account_id' => $this->rbaApbd->id,
+            'sub_kegiatan' => 'Pelayanan Farmasi',
+            'fiscal_year' => 2027,
+            'items' => [
+                [
+                    'item_id' => $this->itemObat->id,
+                    'rba_account_id' => $this->rbaApbd->id,
+                    'quantity' => 1,
+                ],
+            ],
+        ])->assertSessionHasErrors(['rba_account_id', 'items.0.rba_account_id']);
+    }
+
+    public function test_index_cross_year_fiscal_year_filter_does_not_leak_other_budget_year(): void
+    {
+        Requisition::create([
+            'requisition_number' => 'REQ-CROSS-2027',
+            'division_id' => $this->medikDivision->id,
+            'unit_id' => $this->farmasiUnit->id,
+            'user_id' => $this->farmasiUser->id,
+            'rba_account_id' => $this->rbaOperasiBlud->id,
+            'jenis_belanja' => 'Operasi',
+            'sumber_dana' => 'BLUD',
+            'sub_kegiatan' => 'Pelayanan 2027',
+            'fiscal_year' => 2026,
+            'budget_year' => 2027,
+            'status' => 'Pending_Perencanaan',
+            'submission_date' => today(),
+            'total_estimated' => 75000,
+        ]);
+
+        Requisition::create([
+            'requisition_number' => 'REQ-LEGACY-2026',
+            'division_id' => $this->medikDivision->id,
+            'unit_id' => $this->farmasiUnit->id,
+            'user_id' => $this->farmasiUser->id,
+            'rba_account_id' => $this->rbaOperasiBlud->id,
+            'jenis_belanja' => 'Operasi',
+            'sumber_dana' => 'BLUD',
+            'sub_kegiatan' => 'Pelayanan 2026',
+            'fiscal_year' => 2026,
+            'budget_year' => 2026,
+            'status' => 'Pending_Perencanaan',
+            'submission_date' => today(),
+            'total_estimated' => 75000,
+        ]);
+
+        $this->actingAs($this->farmasiUser)
+            ->get(route('requisitions.index', ['fiscal_year' => 2026]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('requisitions', 1)
+                ->where('requisitions.0.requisition_number', 'REQ-LEGACY-2026')
+            );
+
+        // ?create=1&jenis=Modal must still return all requisition types & reset selectedJenis to ALL
+        $this->actingAs($this->farmasiUser)
+            ->get(route('requisitions.index', ['create' => 1, 'jenis' => 'Modal']))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('selectedJenis', 'ALL')
+                ->has('requisitions', 1)
+                ->where('requisitions.0.requisition_number', 'REQ-CROSS-2027')
+            );
+    }
+
+    public function test_index_and_print_eager_load_item_rba_account_for_campuran_requisition(): void
+    {
+        $this->actingAs($this->farmasiUser)->post(route('requisitions.store'), [
+            'sub_kegiatan' => 'PELAYANAN CAMPURAN 2027',
+            'fiscal_year' => 2027,
+            'budget_year' => 2027,
+            'items' => [
+                [
+                    'item_id' => $this->itemObat->id,
+                    'quantity' => 2,
+                    'unit_price' => 75000,
+                ],
+                [
+                    'item_id' => $this->itemAlkesModal->id,
+                    'quantity' => 1,
+                    'unit_price' => 150000000,
+                ],
+            ],
+        ])->assertRedirect(route('requisitions.index'));
+
+        $requisition = Requisition::where('sub_kegiatan', 'PELAYANAN CAMPURAN 2027')->firstOrFail();
+        $this->assertEquals('Campuran', $requisition->jenis_belanja);
+
+        $this->actingAs($this->farmasiUser)
+            ->get(route('requisitions.index'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('requisitions.0.requisition_details', 2)
+                ->where('requisitions.0.requisition_details.0.item.rba_account.kategori_belanja', 'Operasi')
+                ->where('requisitions.0.requisition_details.1.item.rba_account.kategori_belanja', 'Modal')
+            );
+
+        $this->actingAs($this->farmasiUser)
+            ->get(route('requisitions.print', $requisition->id))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('requisition.requisition_details.0.item.rba_account.kategori_belanja', 'Operasi')
+                ->where('requisition.requisition_details.1.item.rba_account.kategori_belanja', 'Modal')
+            );
+    }
 }

@@ -74,6 +74,10 @@ export default function RequisitionDetailModal({
         0
     );
 
+    const hasApprovedQty = details.some(
+        (d) => d.quantity_approved !== null && d.quantity_approved !== undefined
+    );
+
     const totalApprovedCost = details.reduce((sum, d) => {
         const qty = d.quantity_approved !== null && d.quantity_approved !== undefined
             ? Number(d.quantity_approved)
@@ -393,13 +397,15 @@ export default function RequisitionDetailModal({
                                             {totalQty} Diminta
                                         </td>
                                         <td className="px-4 py-3 text-center text-emerald-800">
-                                            {details.reduce((sum, d) => sum + Number(d.quantity_approved ?? d.quantity_requested ?? 0), 0)} Unit
+                                            {hasApprovedQty
+                                                ? `${details.reduce((sum, d) => sum + Number(d.quantity_approved ?? 0), 0)} Unit`
+                                                : '-'}
                                         </td>
                                         <td className="px-4 py-3 text-right uppercase tracking-wider text-slate-700">
                                             Total Biaya:
                                         </td>
                                         <td className="whitespace-nowrap px-4 py-3 text-right text-sm font-black text-emerald-700">
-                                            {formatRupiah(requisition.total_approved && Number(requisition.total_approved) > 0 ? requisition.total_approved : (requisition.status === 'Disetujui' ? totalApprovedCost : totalCost))}
+                                            {formatRupiah(requisition.status === 'Disetujui' ? Number(requisition.total_approved ?? totalApprovedCost) : totalCost)}
                                         </td>
                                     </tr>
                                 </tfoot>

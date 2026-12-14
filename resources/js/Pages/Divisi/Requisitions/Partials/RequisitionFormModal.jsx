@@ -80,7 +80,7 @@ export default function RequisitionFormModal({
     }, []);
 
     // Form State Inertia
-    const { data, setData, post, put, processing, reset } = useForm({
+    const { data, setData, post, put, processing, reset, transform } = useForm({
         jenis_belanja: 'Operasi',
         rba_account_id: '',
         budget_year: resolvedYear,
@@ -171,20 +171,21 @@ export default function RequisitionFormModal({
         return groups;
     }, [filteredLeafAccounts, accountByCodeMap]);
 
-    // Otomatis pilih akun pertama pada kategori aktif jika belum ada yang terpilih
+    // Otomatis pilih akun pertama pada hasil pencarian aktif jika pilihan saat ini tidak ada di daftar
     useEffect(() => {
-        if (categoryLeafAccounts.length > 0) {
-            const exists = categoryLeafAccounts.some((ro) => String(ro.id) === String(selectedRincianObjekId));
+        if (filteredLeafAccounts.length > 0) {
+            const exists = filteredLeafAccounts.some((ro) => String(ro.id) === String(selectedRincianObjekId));
             if (!exists) {
-                setSelectedRincianObjekId(String(categoryLeafAccounts[0].id));
+                setSelectedRincianObjekId(String(filteredLeafAccounts[0].id));
             }
         }
-    }, [categoryLeafAccounts, selectedRincianObjekId]);
+    }, [filteredLeafAccounts, selectedRincianObjekId]);
 
-    // Active Selected RBA Account dari database
+    // Active Selected RBA Account dari hasil filter aktif
     const activeAccount = useMemo(() => {
-        return rbaAccounts.find((a) => String(a.id) === String(selectedRincianObjekId)) || categoryLeafAccounts[0] || null;
-    }, [rbaAccounts, selectedRincianObjekId, categoryLeafAccounts]);
+        if (filteredLeafAccounts.length === 0) return null;
+        return filteredLeafAccounts.find((a) => String(a.id) === String(selectedRincianObjekId)) || filteredLeafAccounts[0] || null;
+    }, [filteredLeafAccounts, selectedRincianObjekId]);
 
     // -------------------------------------------------------------
     // 4. INPUT RINCIAN BARANG STATE
@@ -258,11 +259,12 @@ export default function RequisitionFormModal({
         }
     }, [selectedRincianObjekId, isManualMode, selectedCatalogItem]);
 
-    // Reset input row cleanly when modal opens/closes
+    // Reset input row & search state cleanly when modal closes
     useEffect(() => {
         if (!show) {
             resetItemInputRow(false);
             setSubmitError(null);
+            setAccountSearchQuery('');
         }
     }, [show]);
 
@@ -404,16 +406,22 @@ export default function RequisitionFormModal({
             .reduce((sum, it) => sum + (Number(it.quantity || 0) * Number(it.unit_price || 0)), 0);
     }, [data.items]);
 
-    // Handle initial edit loading
+    // Handle Create / Edit state initialization cleanly when modal opens
     useEffect(() => {
+        if (!show) return;
+
+        setAccountSearchQuery('');
+        setSubmitError(null);
+
         if (isEdit && requisition) {
             const existingDetails = requisition.requisition_details || requisition.requisitionDetails || [];
             const loadedItems = existingDetails.map((d, index) => {
+                const acc = d.rba_account || d.rbaAccount || d.item?.rba_account || d.item?.rbaAccount || requisition.rba_account || {};
                 const isItemModal =
                     d.jenis_belanja === 'Modal' ||
-                    d.rba_account?.kategori_belanja === 'Modal' ||
-                    requisition.jenis_belanja === 'Modal';
-                const acc = d.rba_account || d.rbaAccount || requisition.rba_account || {};
+                    acc?.kategori_belanja === 'Modal' ||
+                    acc?.account_code?.startsWith('1.2') ||
+                    (!acc?.kategori_belanja && !acc?.account_code && requisition.jenis_belanja === 'Modal');
 
                 const isItemNew = Boolean(d.is_new_item || d.item?.source === 'USULAN_UNIT' || !d.item_id);
                 const basePrice = d.original_unit_price !== null && d.original_unit_price !== undefined
@@ -426,7 +434,7 @@ export default function RequisitionFormModal({
                 return {
                     id: d.id || `exist-${index}`,
                     item_id: d.item_id || null,
-                    rba_account_id: d.rba_account_id || requisition.rba_account_id,
+                    rba_account_id: d.rba_account_id || d.item?.rba_account_id || acc?.id || requisition.rba_account_id,
                     account_code: acc.account_code || (isItemModal ? '1.2.1.2.1' : '1.1.2.1.1'),
                     account_name: acc.account_name || 'Rekening RBA',
                     name: d.item?.name || d.item_name || d.manual_item_name || 'Barang Usulan',
@@ -459,18 +467,40 @@ export default function RequisitionFormModal({
                 items: loadedItems,
             });
 
-            if (requisition.rba_account_id) {
-                setSelectedRincianObjekId(String(requisition.rba_account_id));
-                const targetAcc = rbaAccounts.find((a) => a.id === requisition.rba_account_id);
+            const initialAccountId = requisition.rba_account_id || loadedItems[0]?.rba_account_id;
+            if (initialAccountId) {
+                setSelectedRincianObjekId(String(initialAccountId));
+                const targetAcc = rbaAccounts.find((a) => String(a.id) === String(initialAccountId));
                 if (targetAcc) {
                     const isModal = targetAcc.kategori_belanja === 'Modal' || targetAcc.account_code?.startsWith('1.2');
                     setSelectedKategori(isModal ? 'Modal' : 'Operasi');
+                } else {
+                    setSelectedKategori(requisition.jenis_belanja === 'Modal' ? 'Modal' : 'Operasi');
                 }
-            } else if (requisition.jenis_belanja === 'Modal') {
-                setSelectedKategori('Modal');
+            } else {
+                setSelectedKategori(requisition.jenis_belanja === 'Modal' ? 'Modal' : 'Operasi');
             }
+        } else {
+            const createJenis = initialJenis === 'Modal' ? 'Modal' : 'Operasi';
+            setSelectedKategori(createJenis);
+            setData({
+                jenis_belanja: createJenis,
+                rba_account_id: '',
+                budget_year: resolvedYear,
+                fiscal_year: new Date().getFullYear(),
+                program: 'Program Peningkatan Pelayanan Kesehatan Pada BLUD',
+                kegiatan: '1. Pelayanan Kesehatan',
+                sub_kegiatan: smartDefaultSub,
+                tolok_ukur_output: smartDefaultOutput,
+                target_output: '100%',
+                tolok_ukur_outcome: smartDefaultOutcome,
+                target_outcome: '100%',
+                nomor_surat_unit: '',
+                urgency_reason: '',
+                items: [],
+            });
         }
-    }, [isEdit, requisition, rbaAccounts]);
+    }, [show, isEdit, requisition?.id, initialJenis]);
 
     // Form Submission
     const handleSubmit = (e) => {
@@ -538,9 +568,10 @@ export default function RequisitionFormModal({
             }),
         };
 
+        transform(() => payload);
+
         if (isEdit && requisition) {
             put(route('requisitions.update', requisition.id), {
-                data: payload,
                 onSuccess: () => {
                     reset();
                     onClose();
@@ -552,7 +583,6 @@ export default function RequisitionFormModal({
             });
         } else {
             post(route('requisitions.store'), {
-                data: payload,
                 onSuccess: () => {
                     reset();
                     onClose();
@@ -573,7 +603,7 @@ export default function RequisitionFormModal({
                 <div className="flex items-center justify-between border-b border-slate-200/80 bg-white px-6 py-4">
                     <div className="flex items-center gap-3">
                         <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-600 text-white shadow-xs font-bold text-lg">
-                            <ClipboardList size={18} className="inline mr-1 text-slate-500" />
+                            <ClipboardList size={18} className="text-white" />
                         </div>
                         <div>
                             <div className="flex items-center gap-2">
@@ -581,7 +611,7 @@ export default function RequisitionFormModal({
                                     {isEdit ? (requisition?.status === 'Ditolak' ? 'Revisi & Ajukan Ulang Usulan Belanja' : 'Ubah Usulan Belanja E-BLUD') : 'Formulir Usulan Belanja E-BLUD RS Jiwa Tampan'}
                                 </h2>
                                 <span className="inline-flex items-center rounded-md bg-teal-50 px-2 py-0.5 text-[11px] font-bold text-teal-700 border border-teal-200" title="Tahun Anggaran Target Pembebanan RBA">
-                                    TA {resolvedYear} (Target RBA)
+                                    TA {data.budget_year || resolvedYear} (Target RBA)
                                 </span>
                                 <span className="inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600 border border-slate-200" title="Tahun Penginputan Berjalan">
                                     Input {data.fiscal_year || new Date().getFullYear()}
