@@ -32,6 +32,8 @@ export default function Index({ users = [], divisions = [], success, error }) {
     const [editingUser, setEditingUser] = useState(null);
     const [deletingUser, setDeletingUser] = useState(null);
     const [resettingUser, setResettingUser] = useState(null);
+    const [impersonatingUser, setImpersonatingUser] = useState(null);
+    const [isStartingImpersonate, setIsStartingImpersonate] = useState(false);
 
     // Form for Create / Edit
     const {
@@ -162,11 +164,24 @@ export default function Index({ users = [], divisions = [], success, error }) {
         }
     };
 
-    // Impersonate
+    // Impersonate (buka modal konfirmasi React agar tidak memicu window.focus dari native confirm)
     const handleImpersonate = (u) => {
-        if (confirm(`Mulai mode troubleshooting dan login atas nama ${u.name}?`)) {
-            router.post(route('superadmin.impersonate.start', u.id));
-        }
+        setImpersonatingUser(u);
+    };
+
+    const confirmImpersonate = () => {
+        if (!impersonatingUser || isStartingImpersonate) return;
+        router.post(
+            route('superadmin.impersonate.start', impersonatingUser.id),
+            {},
+            {
+                onStart: () => setIsStartingImpersonate(true),
+                onFinish: () => {
+                    setIsStartingImpersonate(false);
+                    setImpersonatingUser(null);
+                },
+            }
+        );
     };
 
     // Toggle Status
@@ -851,6 +866,58 @@ export default function Index({ users = [], divisions = [], success, error }) {
                         </button>
                     </div>
                 </form>
+            </Modal>
+
+            {/* Modal Konfirmasi Mode Troubleshooting */}
+            <Modal
+                show={Boolean(impersonatingUser)}
+                onClose={() => !isStartingImpersonate && setImpersonatingUser(null)}
+                maxWidth="sm"
+            >
+                <div className="p-6">
+                    <div className="flex items-center gap-3 border-b border-slate-200 pb-4">
+                        <div className="rounded-xl bg-teal-50 p-2.5 text-teal-700 border border-teal-200">
+                            <Eye className="h-5 w-5" />
+                        </div>
+                        <div>
+                            <h3 className="text-base font-bold text-slate-900">Mulai Mode Troubleshooting?</h3>
+                            <p className="text-xs text-slate-500">
+                                Login sebagai: <strong className="text-slate-800">{impersonatingUser?.name}</strong>
+                            </p>
+                        </div>
+                    </div>
+
+                    <div className="mt-4 space-y-2.5 text-xs text-slate-600 leading-relaxed">
+                        <p>
+                            Anda akan masuk sementara ke tampilan akun{' '}
+                            <strong className="text-slate-800">{impersonatingUser?.name}</strong>{' '}
+                            ({impersonatingUser?.nip || impersonatingUser?.email}).
+                        </p>
+                        <div className="rounded-xl bg-teal-50/70 p-3 border border-teal-200/80 text-teal-900">
+                            Sesi troubleshooting tercatat di Audit Log dan Anda dapat kembali ke akun Super Admin kapan saja melalui banner di bagian atas halaman.
+                        </div>
+                    </div>
+
+                    <div className="mt-6 flex items-center justify-end gap-2.5 border-t border-slate-200 pt-4">
+                        <button
+                            type="button"
+                            disabled={isStartingImpersonate}
+                            onClick={() => setImpersonatingUser(null)}
+                            className="rounded-xl border border-slate-300 bg-white hover:bg-slate-50 active:scale-95 px-4 py-2 text-xs font-bold text-slate-700 transition cursor-pointer shadow-2xs disabled:opacity-50"
+                        >
+                            Batal
+                        </button>
+                        <button
+                            type="button"
+                            disabled={isStartingImpersonate}
+                            onClick={confirmImpersonate}
+                            className="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 active:scale-95 px-4 py-2 text-xs font-bold text-white transition cursor-pointer shadow-2xs disabled:opacity-50"
+                        >
+                            <Eye className="h-3.5 w-3.5" />
+                            {isStartingImpersonate ? 'Memproses...' : 'Mulai Troubleshoot'}
+                        </button>
+                    </div>
+                </div>
             </Modal>
 
             {/* Modal Konfirmasi Hapus */}

@@ -437,4 +437,62 @@ class AuditLogAndForceLogoutTest extends TestCase
 
         $this->get('/perencanaan/dashboard')->assertOk();
     }
+
+    public function test_impersonation_sessions_are_excluded_from_audit_log_active_sessions(): void
+    {
+        $superAdmin = User::factory()->superAdmin()->create();
+        $admin = User::factory()->create(['role' => 'admin']);
+        $divisi = User::factory()->create(['role' => 'divisi']);
+        $perencanaan = User::factory()->create(['role' => 'perencanaan']);
+
+        DB::table('sessions')->insert([
+            [
+                'id' => 'real-perencanaan-session',
+                'user_id' => $perencanaan->id,
+                'ip_address' => '10.10.1.30',
+                'user_agent' => 'Mozilla/5.0 Chrome Windows',
+                'payload' => base64_encode(json_encode(['_token' => 'abc'])),
+                'last_activity' => time(),
+            ],
+            [
+                'id' => 'impersonated-admin-json-session',
+                'user_id' => $admin->id,
+                'ip_address' => '10.10.1.31',
+                'user_agent' => 'Mozilla/5.0 Chrome Windows',
+                'payload' => base64_encode(json_encode(['impersonator_id' => $superAdmin->id])),
+                'last_activity' => time(),
+            ],
+            [
+                'id' => 'impersonated-divisi-php-session',
+                'user_id' => $divisi->id,
+                'ip_address' => '10.10.1.32',
+                'user_agent' => 'Mozilla/5.0 Chrome Windows',
+                'payload' => base64_encode(serialize(['impersonator_id' => $superAdmin->id])),
+                'last_activity' => time(),
+            ],
+        ]);
+
+        $this->actingAs($superAdmin)
+            ->get(route('superadmin.audit-logs.index'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('SuperAdmin/AuditLogs/Index')
+                ->has('active_sessions', 1)
+                ->where('active_sessions.0.user_id', $perencanaan->id)
+            );
+    }
+
+    public function test_heartbeat_401_does_not_overwrite_session_cookie(): void
+    {
+        $response = $this->getJson(route('session.heartbeat', ['uid' => 99999]))
+            ->assertStatus(401);
+
+        $sessionCookieName = (string) config('session.cookie');
+        $sessionCookies = array_filter(
+            $response->headers->getCookies(),
+            fn ($cookie) => $cookie->getName() === $sessionCookieName
+        );
+
+        $this->assertCount(0, $sessionCookies, 'Heartbeat 401 tidak boleh menimpa cookie sesi browser.');
+    }
 }

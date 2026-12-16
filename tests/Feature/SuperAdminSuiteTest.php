@@ -182,6 +182,53 @@ class SuperAdminSuiteTest extends TestCase
         ]);
     }
 
+    public function test_super_admin_can_impersonate_exit_and_impersonate_another_user_without_orphan_sessions()
+    {
+        $superAdmin = User::factory()->superAdmin()->create();
+        $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+        $divisi = User::factory()->create(['role' => 'divisi', 'is_active' => true]);
+
+        // Seed an orphaned impersonation session left behind from an interrupted session
+        DB::table('sessions')->insert([
+            'id' => 'orphan-impersonation-session',
+            'user_id' => $admin->id,
+            'ip_address' => '127.0.0.1',
+            'user_agent' => 'PHPUnit',
+            'payload' => base64_encode(json_encode(['impersonator_id' => $superAdmin->id])),
+            'last_activity' => time(),
+        ]);
+
+        // 1. Impersonate Admin -> should purge the orphaned session
+        $this->actingAs($superAdmin)
+            ->post("/super-admin/impersonate/{$admin->id}")
+            ->assertRedirect($admin->dashboardPath());
+
+        $this->assertEquals($admin->id, auth()->id());
+        $this->assertEquals($superAdmin->id, session('impersonator_id'));
+        $this->assertDatabaseMissing('sessions', ['id' => 'orphan-impersonation-session']);
+
+        // 2. Exit troubleshooting back to Super Admin
+        $this->post('/impersonate-leave')
+            ->assertRedirect('/super-admin/users');
+
+        $this->assertEquals($superAdmin->id, auth()->id());
+        $this->assertNull(session('impersonator_id'));
+
+        // 3. Immediately impersonate another user (Divisi) without losing Super Admin session
+        $this->post("/super-admin/impersonate/{$divisi->id}")
+            ->assertRedirect($divisi->dashboardPath());
+
+        $this->assertEquals($divisi->id, auth()->id());
+        $this->assertEquals($superAdmin->id, session('impersonator_id'));
+
+        // 4. Exit troubleshooting again
+        $this->post('/impersonate-leave')
+            ->assertRedirect('/super-admin/users');
+
+        $this->assertEquals($superAdmin->id, auth()->id());
+        $this->assertNull(session('impersonator_id'));
+    }
+
     public function test_system_settings_update_persists_correctly()
     {
         $superAdmin = User::factory()->superAdmin()->create();

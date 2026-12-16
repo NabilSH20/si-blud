@@ -5,6 +5,7 @@ use App\Http\Middleware\CheckForcedLogout;
 use App\Http\Middleware\EnsureUserHasRole;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\NormalizeActiveFiscalYear;
+use App\Http\Middleware\ProtectHeartbeatSession;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -18,12 +19,17 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->web(append: [
-            CheckForcedLogout::class,
-            NormalizeActiveFiscalYear::class,
-            HandleInertiaRequests::class,
-            AddLinkHeadersForPreloadedAssets::class,
-        ]);
+        $middleware->web(
+            prepend: [
+                ProtectHeartbeatSession::class,
+            ],
+            append: [
+                CheckForcedLogout::class,
+                NormalizeActiveFiscalYear::class,
+                HandleInertiaRequests::class,
+                AddLinkHeadersForPreloadedAssets::class,
+            ],
+        );
 
         //
         $middleware->alias([

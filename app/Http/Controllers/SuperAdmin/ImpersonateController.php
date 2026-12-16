@@ -8,6 +8,8 @@ use App\Services\AuditLogService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class ImpersonateController extends Controller
 {
@@ -42,8 +44,8 @@ class ImpersonateController extends Controller
         );
 
         Auth::login($user);
-        $request->session()->regenerate();
         $request->session()->put('auth_logged_in_at', now()->timestamp);
+        $this->purgeImpersonationSessions($impersonatorId, $request->session()->getId());
 
         return redirect($user->dashboardPath())
             ->with('success', "Mode Troubleshooting Aktif: Anda sedang melihat tampilan sebagai {$user->name}.");
@@ -54,6 +56,7 @@ class ImpersonateController extends Controller
      */
     public function stop(Request $request): RedirectResponse
     {
+        $impersonatedSessionId = $request->session()->getId();
         $impersonatorId = $request->session()->get('impersonator_id');
 
         if (! $impersonatorId) {
@@ -73,9 +76,9 @@ class ImpersonateController extends Controller
         }
 
         Auth::login($impersonator);
-        $request->session()->regenerate();
         $request->session()->put('auth_logged_in_at', now()->timestamp);
         $request->session()->forget('impersonator_id');
+        $this->purgeImpersonationSessions($impersonator->id, $request->session()->getId(), $impersonatedSessionId);
 
         AuditLogService::log(
             'AUTH',
@@ -85,5 +88,40 @@ class ImpersonateController extends Controller
 
         return redirect()->route('superadmin.users.index')
             ->with('success', 'Kembali ke sesi Super Admin.');
+    }
+
+    /**
+     * Remove stale troubleshooting sessions belonging to the impersonator so
+     * they never linger in the database or appear in Audit Log active sessions.
+     */
+    private function purgeImpersonationSessions(int $impersonatorId, ?string $exceptSessionId = null, ?string $extraSessionId = null): void
+    {
+        if (! Schema::hasTable('sessions')) {
+            return;
+        }
+
+        if ($extraSessionId && $extraSessionId !== $exceptSessionId) {
+            DB::table('sessions')->where('id', $extraSessionId)->delete();
+        }
+
+        $rows = DB::table('sessions')
+            ->whereNotNull('user_id')
+            ->get(['id', 'payload']);
+
+        $staleIds = [];
+        foreach ($rows as $row) {
+            if ($exceptSessionId && $row->id === $exceptSessionId) {
+                continue;
+            }
+
+            $payload = AuditLogService::decodeSessionPayload($row->payload ?? null);
+            if ((int) ($payload['impersonator_id'] ?? 0) === $impersonatorId) {
+                $staleIds[] = $row->id;
+            }
+        }
+
+        if ($staleIds !== []) {
+            DB::table('sessions')->whereIn('id', $staleIds)->delete();
+        }
     }
 }

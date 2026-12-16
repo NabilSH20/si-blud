@@ -146,6 +146,7 @@ class AuditLogController extends Controller
                 'sessions.user_id',
                 'sessions.ip_address',
                 'sessions.user_agent',
+                'sessions.payload',
                 'sessions.last_activity',
                 'users.name as user_name',
                 'users.nip as user_nip',
@@ -155,6 +156,11 @@ class AuditLogController extends Controller
             ]);
 
         return $rows
+            ->reject(function ($row) {
+                $payload = AuditLogService::decodeSessionPayload($row->payload ?? null);
+
+                return ! empty($payload['impersonator_id']);
+            })
             ->groupBy('user_id')
             ->map(function ($userSessions) use ($currentSessionId) {
                 $latest = $userSessions->first();

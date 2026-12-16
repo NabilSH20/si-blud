@@ -1,6 +1,11 @@
 import { router, usePage } from '@inertiajs/react';
 import { useEffect, useRef } from 'react';
 
+const isAuthTransitionPath = (path = '') =>
+    path.endsWith('/logout') ||
+    path.endsWith('/impersonate-leave') ||
+    path.includes('/super-admin/impersonate/');
+
 /**
  * Periodically verifies the active session so a user kicked by Super Admin
  * is redirected to /login immediately without requiring a click or manual refresh.
@@ -8,24 +13,46 @@ import { useEffect, useRef } from 'react';
 export default function SessionMonitor({ intervalMs = 4000 }) {
     const { auth } = usePage().props;
     const userId = auth?.user?.id;
+    const isImpersonating = Boolean(auth?.impersonator);
     const isLoggingOutRef = useRef(false);
     const isRedirectingRef = useRef(false);
 
     useEffect(() => {
-        if (!userId) return undefined;
+        isLoggingOutRef.current = false;
+
+        if (!userId || isImpersonating) return undefined;
 
         let active = true;
         let controller = null;
 
         const removeStartListener = router.on('start', (event) => {
             const path = event?.detail?.visit?.url?.pathname || '';
-            if (path.endsWith('/logout') || path.endsWith('/impersonate-leave')) {
+            if (isAuthTransitionPath(path)) {
                 isLoggingOutRef.current = true;
+                if (controller) {
+                    controller.abort();
+                }
+            }
+        });
+
+        const removeFinishListener = router.on('finish', (event) => {
+            const path = event?.detail?.visit?.url?.pathname || '';
+            if (
+                path.includes('/super-admin/impersonate/') &&
+                typeof window !== 'undefined' &&
+                !window.location.pathname.endsWith('/login')
+            ) {
+                isLoggingOutRef.current = false;
             }
         });
 
         const checkSession = async () => {
-            if (!active || isLoggingOutRef.current || isRedirectingRef.current) {
+            if (
+                !active ||
+                isLoggingOutRef.current ||
+                isRedirectingRef.current ||
+                (typeof document !== 'undefined' && document.hidden)
+            ) {
                 return;
             }
 
@@ -93,11 +120,12 @@ export default function SessionMonitor({ intervalMs = 4000 }) {
             window.removeEventListener('focus', handleFocus);
             document.removeEventListener('visibilitychange', handleVisibilityChange);
             removeStartListener();
+            removeFinishListener();
             if (controller) {
                 controller.abort();
             }
         };
-    }, [userId, intervalMs]);
+    }, [userId, isImpersonating, intervalMs]);
 
     return null;
 }

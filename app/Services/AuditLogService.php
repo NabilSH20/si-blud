@@ -35,4 +35,30 @@ class AuditLogService
             'created_at' => now(),
         ]);
     }
+
+    /**
+     * Safely decode Laravel database session payload (supports JSON and legacy PHP serialization).
+     *
+     * @return array<string, mixed>
+     */
+    public static function decodeSessionPayload(?string $payload): array
+    {
+        if (! is_string($payload) || $payload === '') {
+            return [];
+        }
+
+        $decoded = base64_decode($payload, true);
+        if ($decoded === false) {
+            return [];
+        }
+
+        $json = json_decode($decoded, true);
+        if (is_array($json)) {
+            return $json;
+        }
+
+        $unserialized = @unserialize($decoded, ['allowed_classes' => false]);
+
+        return is_array($unserialized) ? $unserialized : [];
+    }
 }

@@ -1,17 +1,27 @@
 import { router, usePage } from '@inertiajs/react';
-import { AlertTriangle, LogOut, ShieldAlert } from 'lucide-react';
+import { AlertTriangle, LogOut } from 'lucide-react';
+import { useState } from 'react';
 
 export default function ImpersonateBanner() {
     const { auth } = usePage().props;
     const impersonator = auth?.impersonator;
     const currentUser = auth?.user;
+    const [isLeaving, setIsLeaving] = useState(false);
 
     if (!impersonator) {
         return null;
     }
 
     const handleLeave = () => {
-        router.post(route('superadmin.impersonate.leave'));
+        if (isLeaving) return;
+        router.post(
+            route('superadmin.impersonate.leave'),
+            {},
+            {
+                onStart: () => setIsLeaving(true),
+                onFinish: () => setIsLeaving(false),
+            }
+        );
     };
 
     return (
@@ -37,11 +47,12 @@ export default function ImpersonateBanner() {
 
                 <button
                     type="button"
+                    disabled={isLeaving}
                     onClick={handleLeave}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-white text-slate-900 hover:bg-amber-50 active:scale-95 px-3.5 py-1 text-xs font-black shadow-sm transition-all duration-150 cursor-pointer whitespace-nowrap shrink-0"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-white text-slate-900 hover:bg-amber-50 active:scale-95 px-3.5 py-1 text-xs font-black shadow-sm transition-all duration-150 cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-60"
                 >
                     <LogOut className="h-3.5 w-3.5 text-amber-700" />
-                    <span>Kembali ke Super Admin</span>
+                    <span>{isLeaving ? 'Kembali...' : 'Kembali ke Super Admin'}</span>
                 </button>
             </div>
         </div>
