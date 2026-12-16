@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8">
-  <title>ERD SI-BLUD RS Jiwa Tampan Provinsi Riau</title>
+  <title>ERD E-BLUD RS Jiwa Tampan Provinsi Riau (v2.0)</title>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
 
@@ -17,8 +17,8 @@
       background: #0f172a;
       color: #f8fafc;
       padding: 40px;
-      min-width: 2560px;
-      min-height: 1600px;
+      min-width: 2800px;
+      min-height: 1750px;
     }
 
     .header {
@@ -44,6 +44,7 @@
     .badge-bar {
       display: flex;
       justify-content: center;
+      flex-wrap: wrap;
       gap: 16px;
       margin-top: 14px;
     }
@@ -63,6 +64,7 @@
     .badge-amber { background: #78350f; color: #fcd34d; border: 1px solid #d97706; }
     .badge-rose { background: #881337; color: #fda4af; border: 1px solid #e11d48; }
     .badge-purple { background: #581c87; color: #d8b4fe; border: 1px solid #9333ea; }
+    .badge-cyan { background: #164e63; color: #67e8f9; border: 1px solid #0891b2; }
 
     #mermaid-container {
       background: #1e293b;
@@ -108,13 +110,14 @@
 <body>
   <div class="header">
     <h1>DIAGRAM RELASI ENTITAS (ERD) TERINTEGRASI</h1>
-    <p>Sistem Informasi Pengelolaan Keuangan BLUD (SI-BLUD) RS Jiwa Tampan Provinsi Riau — Versi 1.0</p>
+    <p>Sistem Informasi Pengelolaan Keuangan BLUD (E-BLUD) RS Jiwa Tampan Provinsi Riau — Versi 2.0 (15 Tabel Domain)</p>
     <div class="badge-bar">
-      <span class="badge badge-green">● Modul Master & Organisasi</span>
-      <span class="badge badge-blue">● Modul Perencanaan & RBA</span>
+      <span class="badge badge-green">● Master Organisasi & Pengguna</span>
+      <span class="badge badge-blue">● Perencanaan & RBA</span>
       <span class="badge badge-amber">● Katalog Acuan SSH</span>
-      <span class="badge badge-rose">● Modul Unit Pengaju & Verifikasi</span>
-      <span class="badge badge-purple">● Modul Keuangan & Pendapatan BLUD</span>
+      <span class="badge badge-rose">● Pengajuan & Verifikasi</span>
+      <span class="badge badge-purple">● Keuangan & Pendapatan BLUD</span>
+      <span class="badge badge-cyan">● Audit Log & Pengaturan Sistem</span>
     </div>
   </div>
 
@@ -127,10 +130,12 @@ erDiagram
     UNITS ||--o{ USERS : "has"
     UNITS ||--o{ REQUISITIONS : "proposes"
     UNITS ||--o{ ITEMS : "proposes_custom"
+    UNITS ||--o{ ITEMS : "proposes_price"
 
     FISCAL_YEARS ||--o{ RBA_SHIFTS : "governs"
     FISCAL_YEARS ||--o{ RBA_ACCOUNTS : "governs"
-    FISCAL_YEARS ||--o{ REQUISITIONS : "governs"
+    FISCAL_YEARS ||--o{ REQUISITIONS : "governs_budget"
+    FISCAL_YEARS ||--o{ REVENUE_TARGETS : "governs"
     FISCAL_YEARS ||--o{ REVENUES : "governs"
 
     RBA_SHIFTS ||--o{ RBA_EXPENSE_ITEMS : "contains"
@@ -139,39 +144,42 @@ erDiagram
     RBA_ACCOUNTS ||--o{ ITEMS : "classifies"
     RBA_ACCOUNTS ||--o{ REQUISITIONS : "funds"
 
-    USERS ||--o{ REQUISITIONS : "creates (user_id)"
-    USERS ||--o{ REQUISITIONS : "verifies (perencanaan)"
-    USERS ||--o{ REQUISITIONS : "approves_disburses (keuangan)"
+    USERS ||--o{ REQUISITIONS : "creates"
+    USERS ||--o{ REQUISITIONS : "verifies"
+    USERS ||--o{ ACTIVITY_LOGS : "performs"
+    USERS ||--o{ ACTIVITY_LOGS : "impersonates"
+    USERS ||--o{ SYSTEM_SETTINGS : "updates"
 
     REQUISITIONS ||--|{ REQUISITION_DETAILS : "contains"
     ITEMS ||--o{ REQUISITION_DETAILS : "referenced_in"
-    RBA_REVENUE_ITEMS ||..o{ REVENUES : "target_vs_realization"
+    REVENUE_TARGETS ||..o{ REVENUES : "target_vs_realization"
 
     DIVISIONS {
         bigint id PK
         varchar division_code "UK"
-        varchar name "NOT NULL"
-        varchar group "ENUM: Pelayanan_Keperawatan, Umum_Kepegawaian"
+        varchar name
+        varchar group
     }
 
     UNITS {
         bigint id PK
         bigint division_id FK
         varchar unit_code "UK"
-        varchar name "NOT NULL"
+        varchar name
         text description
     }
 
     USERS {
         bigint id PK
-        varchar name "NOT NULL"
+        varchar name
         varchar nip "UK"
+        varchar nik "UK"
         varchar email "UK"
         timestamp email_verified_at
-        varchar password "NOT NULL"
+        varchar password
         bigint division_id FK
         bigint unit_id FK
-        enum role "ENUM: admin, perencanaan, keuangan, divisi"
+        enum role "super_admin, admin, perencanaan, keuangan, divisi"
         varchar position
         varchar phone
         boolean is_active
@@ -182,24 +190,25 @@ erDiagram
     FISCAL_YEARS {
         bigint id PK
         int year "UK"
-        varchar name "NOT NULL"
+        varchar name
         boolean is_active
         boolean is_default
+        boolean is_locked
         varchar description
     }
 
     RBA_SHIFTS {
         bigint id PK
-        int year "NOT NULL"
-        varchar shift_name "NOT NULL"
+        int year
+        varchar shift_name
         varchar doc_title
-        varchar period_month "NOT NULL"
+        varchar period_month
         decimal penerimaan_silpa
         decimal penerimaan_divestasi
         decimal penerimaan_pinjaman
         decimal pengeluaran_investasi
         decimal pengeluaran_pokok_utang
-        enum status "ENUM: Draft, Aktif, Arsip"
+        enum status "Draft, Aktif, Arsip"
         text notes
     }
 
@@ -207,22 +216,12 @@ erDiagram
         bigint id PK
         bigint rba_shift_id FK
         bigint rba_account_id FK
-        varchar account_code "NOT NULL"
-        varchar account_name "NOT NULL"
+        varchar account_code
+        varchar account_name
         varchar parent_code
         tinyint level
         boolean is_header
-        decimal before_jasa_layanan
-        decimal before_hasil_kerjasama
-        decimal before_lain_lain_sah
-        decimal before_silpa
-        decimal before_apbd
         decimal before_total
-        decimal after_jasa_layanan
-        decimal after_hasil_kerjasama
-        decimal after_lain_lain_sah
-        decimal after_silpa
-        decimal after_apbd
         decimal after_total
         decimal difference
         text keterangan
@@ -232,8 +231,8 @@ erDiagram
     RBA_REVENUE_ITEMS {
         bigint id PK
         bigint rba_shift_id FK
-        varchar item_code "NOT NULL"
-        varchar item_name "NOT NULL"
+        varchar item_code
+        varchar item_name
         varchar parent_code
         tinyint level
         boolean is_header
@@ -246,14 +245,12 @@ erDiagram
 
     RBA_ACCOUNTS {
         bigint id PK
-        varchar account_code "NOT NULL"
+        varchar account_code
         varchar parent_code
-        varchar account_name "NOT NULL"
-        varchar kategori_belanja "ENUM: Operasi, Modal"
-        varchar sumber_dana "ENUM: BLUD, APBD"
-        varchar funding_source
-        int period_year "NOT NULL"
-        int year
+        varchar account_name
+        varchar kategori_belanja
+        varchar sumber_dana
+        int period_year
         decimal total_budget
         decimal budget_after_revision
         decimal remaining_budget
@@ -264,12 +261,15 @@ erDiagram
         bigint id PK
         bigint rba_account_id FK
         varchar item_code "UK"
-        varchar name "NOT NULL"
+        varchar name
         text specification
-        varchar unit_type "NOT NULL"
-        varchar source "ENUM: STANDAR, USULAN_UNIT"
+        varchar unit_type
+        varchar source
         bigint origin_unit_id FK
+        bigint price_origin_unit_id FK
         decimal standard_price
+        decimal pending_price
+        varchar price_status
     }
 
     REQUISITIONS {
@@ -280,20 +280,14 @@ erDiagram
         bigint unit_id FK
         bigint user_id FK
         bigint rba_account_id FK
-        varchar jenis_belanja "ENUM: Operasi, Modal"
-        varchar sumber_dana "NOT NULL"
-        varchar program
-        varchar kegiatan
+        varchar jenis_belanja
+        varchar sumber_dana
         varchar sub_kegiatan
-        text tolok_ukur_output
-        varchar target_output
-        text tolok_ukur_outcome
-        varchar target_outcome
         text urgency_reason
-        int fiscal_year "NOT NULL"
+        int fiscal_year
         int budget_year
-        enum status "ENUM: Pending_Perencanaan, Diproses_Keuangan, Disetujui_Selesai, Ditolak"
-        date submission_date "NOT NULL"
+        enum status "Pending_Perencanaan, Disetujui, Ditolak"
+        date submission_date
         decimal total_estimated
         decimal total_operasional
         decimal total_modal
@@ -301,11 +295,6 @@ erDiagram
         text notes_perencanaan
         bigint verified_by_perencanaan_id FK
         timestamp verified_perencanaan_at
-        text notes_keuangan
-        bigint approved_by_keuangan_id FK
-        timestamp approved_keuangan_at
-        varchar sp2d_number
-        varchar receipt_number
     }
 
     REQUISITION_DETAILS {
@@ -315,20 +304,60 @@ erDiagram
         varchar item_name
         varchar unit_type
         text specification
-        int quantity_requested "NOT NULL"
+        boolean is_new_item
+        varchar item_validation_status
+        int quantity_requested
         int quantity_approved
         decimal unit_price
+        decimal original_unit_price
+        boolean is_price_updated
+        varchar price_validation_status
         boolean exceeds_ssh
         decimal subtotal
+    }
+
+    REVENUE_TARGETS {
+        bigint id PK
+        int fiscal_year
+        varchar source_name
+        varchar category
+        enum period_type
+        decimal target_yearly
+        json weekly_breakdown
+        text notes
     }
 
     REVENUES {
         bigint id PK
         varchar revenue_number "UK"
-        varchar source "Pos Pendapatan BLUD"
-        decimal amount "NOT NULL"
-        date date "NOT NULL"
+        varchar source
+        decimal amount
+        date date
         text description
+    }
+
+    ACTIVITY_LOGS {
+        bigint id PK
+        bigint user_id FK
+        bigint impersonator_id FK
+        varchar action
+        varchar module
+        text description
+        varchar ip_address
+        text user_agent
+        json payload_before
+        json payload_after
+        timestamp created_at
+    }
+
+    SYSTEM_SETTINGS {
+        bigint id PK
+        varchar key_name "UK"
+        text value
+        varchar label
+        varchar group_name
+        varchar type
+        bigint updated_by FK
     }
     </div>
   </div>

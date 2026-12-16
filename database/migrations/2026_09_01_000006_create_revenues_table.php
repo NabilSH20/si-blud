@@ -15,12 +15,11 @@ return new class extends Migration
             $table->id();
             $table->string('revenue_number')->unique();
             $table->string('source');
-            $table->decimal('amount', 15, 2);
+            $table->decimal('amount', 18, 2);
             $table->date('date');
             $table->text('description')->nullable();
             $table->timestamps();
 
-            $table->index('date', 'revenues_date_idx');
             $table->index(['date', 'source'], 'revenues_date_source_idx');
         });
     }

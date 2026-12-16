@@ -78,7 +78,7 @@ export default function MonitoringRequisitions({
                 };
             default:
                 return {
-                    label: statusName || 'Draft',
+                    label: statusName || '-',
                     bg: 'bg-slate-100 text-slate-700 border-slate-300',
                     dot: 'bg-slate-400',
                 };

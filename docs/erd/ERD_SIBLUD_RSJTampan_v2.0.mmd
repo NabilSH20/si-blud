@@ -1,7 +1,7 @@
 erDiagram
     %% ========================================================================
-    %% ERD TERINTEGRASI SI-BLUD RS JIWA TAMPAN PROVINSI RIAU (v1.0)
-    %% Sesuai database/migrations/ tanpa created_at & updated_at
+    %% ERD TERINTEGRASI E-BLUD RS JIWA TAMPAN PROVINSI RIAU (v2.0)
+    %% Sesuai database/migrations/ konsolidasi (15 tabel domain, tanpa timestamps)
     %% ========================================================================
 
     DIVISIONS ||--o{ UNITS : "has"
@@ -10,10 +10,12 @@ erDiagram
     UNITS ||--o{ USERS : "has"
     UNITS ||--o{ REQUISITIONS : "proposes"
     UNITS ||--o{ ITEMS : "proposes_custom"
+    UNITS ||--o{ ITEMS : "proposes_price"
 
     FISCAL_YEARS ||--o{ RBA_SHIFTS : "governs"
     FISCAL_YEARS ||--o{ RBA_ACCOUNTS : "governs"
-    FISCAL_YEARS ||--o{ REQUISITIONS : "governs"
+    FISCAL_YEARS ||--o{ REQUISITIONS : "governs_budget"
+    FISCAL_YEARS ||--o{ REVENUE_TARGETS : "governs"
     FISCAL_YEARS ||--o{ REVENUES : "governs"
 
     RBA_SHIFTS ||--o{ RBA_EXPENSE_ITEMS : "contains"
@@ -24,11 +26,13 @@ erDiagram
 
     USERS ||--o{ REQUISITIONS : "creates (user_id)"
     USERS ||--o{ REQUISITIONS : "verifies (perencanaan)"
-    USERS ||--o{ REQUISITIONS : "approves_disburses (keuangan)"
+    USERS ||--o{ ACTIVITY_LOGS : "performs"
+    USERS ||--o{ ACTIVITY_LOGS : "impersonates"
+    USERS ||--o{ SYSTEM_SETTINGS : "updates"
 
     REQUISITIONS ||--|{ REQUISITION_DETAILS : "contains"
     ITEMS ||--o{ REQUISITION_DETAILS : "referenced_in"
-    RBA_REVENUE_ITEMS ||..o{ REVENUES : "target_vs_realization"
+    REVENUE_TARGETS ||..o{ REVENUES : "target_vs_realization"
 
     DIVISIONS {
         bigint id PK
@@ -49,12 +53,13 @@ erDiagram
         bigint id PK
         varchar name
         varchar nip "UK"
+        varchar nik "UK"
         varchar email "UK"
         timestamp email_verified_at
         varchar password
         bigint division_id FK
         bigint unit_id FK
-        enum role "ENUM: admin, perencanaan, keuangan, divisi"
+        enum role "ENUM: super_admin, admin, perencanaan, keuangan, divisi"
         varchar position
         varchar phone
         boolean is_active
@@ -68,6 +73,7 @@ erDiagram
         varchar name
         boolean is_active
         boolean is_default
+        boolean is_locked
         varchar description
     }
 
@@ -134,9 +140,7 @@ erDiagram
         varchar account_name
         varchar kategori_belanja "ENUM: Operasi, Modal"
         varchar sumber_dana "ENUM: BLUD, APBD"
-        varchar funding_source
         int period_year
-        int year
         decimal total_budget
         decimal budget_after_revision
         decimal remaining_budget
@@ -152,7 +156,10 @@ erDiagram
         varchar unit_type
         varchar source "ENUM: STANDAR, USULAN_UNIT"
         bigint origin_unit_id FK
+        bigint price_origin_unit_id FK
         decimal standard_price
+        decimal pending_price
+        varchar price_status
     }
 
     REQUISITIONS {
@@ -175,7 +182,7 @@ erDiagram
         text urgency_reason
         int fiscal_year
         int budget_year
-        enum status "ENUM: Pending_Perencanaan, Diproses_Keuangan, Disetujui_Selesai, Ditolak"
+        enum status "ENUM: Pending_Perencanaan, Disetujui, Ditolak"
         date submission_date
         decimal total_estimated
         decimal total_operasional
@@ -184,11 +191,6 @@ erDiagram
         text notes_perencanaan
         bigint verified_by_perencanaan_id FK
         timestamp verified_perencanaan_at
-        text notes_keuangan
-        bigint approved_by_keuangan_id FK
-        timestamp approved_keuangan_at
-        varchar sp2d_number
-        varchar receipt_number
     }
 
     REQUISITION_DETAILS {
@@ -198,9 +200,14 @@ erDiagram
         varchar item_name
         varchar unit_type
         text specification
+        boolean is_new_item
+        varchar item_validation_status
         int quantity_requested
         int quantity_approved
         decimal unit_price
+        decimal original_unit_price
+        boolean is_price_updated
+        varchar price_validation_status
         boolean exceeds_ssh
         decimal subtotal
     }
@@ -208,8 +215,44 @@ erDiagram
     REVENUES {
         bigint id PK
         varchar revenue_number "UK"
-        varchar source "Pos Pendapatan BLUD"
+        varchar source
         decimal amount
         date date
         text description
+    }
+
+    REVENUE_TARGETS {
+        bigint id PK
+        int fiscal_year
+        varchar source_name
+        varchar category
+        enum period_type "ENUM: yearly, monthly, weekly"
+        decimal target_yearly
+        decimal target_jan_to_dec
+        json weekly_breakdown
+        text notes
+    }
+
+    ACTIVITY_LOGS {
+        bigint id PK
+        bigint user_id FK
+        bigint impersonator_id FK
+        varchar action
+        varchar module
+        text description
+        varchar ip_address
+        text user_agent
+        json payload_before
+        json payload_after
+        timestamp created_at
+    }
+
+    SYSTEM_SETTINGS {
+        bigint id PK
+        varchar key_name "UK"
+        text value
+        varchar label
+        varchar group_name
+        varchar type
+        bigint updated_by FK
     }

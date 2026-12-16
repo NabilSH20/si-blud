@@ -230,7 +230,6 @@ class P0SecurityAndIntegrityTest extends TestCase
             'kategori_belanja' => 'Operasi',
             'sumber_dana' => 'BLUD',
             'period_year' => 2026,
-            'year' => 2026,
             'total_budget' => 10000000,
             'remaining_budget' => 10000000,
             'spent_budget' => 0,

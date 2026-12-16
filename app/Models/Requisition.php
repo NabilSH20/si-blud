@@ -8,7 +8,6 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Requisition extends Model
 {
-    public const STATUS_DRAFT = 'Draft';
     public const STATUS_PENDING_PERENCANAAN = 'Pending_Perencanaan';
     public const STATUS_DISETUJUI = 'Disetujui';
     public const STATUS_DITOLAK = 'Ditolak';

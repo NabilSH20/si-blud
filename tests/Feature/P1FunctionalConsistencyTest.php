@@ -95,10 +95,10 @@ class P1FunctionalConsistencyTest extends TestCase
             'status' => 'Draft',
         ]);
 
-        $accRoot = RbaAccount::create(['account_code' => '1', 'parent_code' => null, 'account_name' => 'BELANJA', 'period_year' => 2026, 'year' => 2026, 'total_budget' => 0, 'budget_after_revision' => 0, 'remaining_budget' => 0, 'spent_budget' => 0]);
-        $accModal = RbaAccount::create(['account_code' => '1.2', 'parent_code' => '1', 'account_name' => 'BELANJA MODAL', 'kategori_belanja' => 'Modal', 'period_year' => 2026, 'year' => 2026, 'total_budget' => 0, 'budget_after_revision' => 0, 'remaining_budget' => 0, 'spent_budget' => 0]);
-        $accModalBlud = RbaAccount::create(['account_code' => '1.2.1', 'parent_code' => '1.2', 'account_name' => 'Belanja Modal BLUD', 'kategori_belanja' => 'Modal', 'period_year' => 2026, 'year' => 2026, 'total_budget' => 0, 'budget_after_revision' => 0, 'remaining_budget' => 0, 'spent_budget' => 0]);
-        $accTanah = RbaAccount::create(['account_code' => '1.2.1.1', 'parent_code' => '1.2.1', 'account_name' => 'Belanja Modal Tanah', 'kategori_belanja' => 'Modal', 'period_year' => 2026, 'year' => 2026, 'total_budget' => 0, 'budget_after_revision' => 0, 'remaining_budget' => 0, 'spent_budget' => 0]);
+        $accRoot = RbaAccount::create(['account_code' => '1', 'parent_code' => null, 'account_name' => 'BELANJA', 'period_year' => 2026, 'total_budget' => 0, 'budget_after_revision' => 0, 'remaining_budget' => 0, 'spent_budget' => 0]);
+        $accModal = RbaAccount::create(['account_code' => '1.2', 'parent_code' => '1', 'account_name' => 'BELANJA MODAL', 'kategori_belanja' => 'Modal', 'period_year' => 2026, 'total_budget' => 0, 'budget_after_revision' => 0, 'remaining_budget' => 0, 'spent_budget' => 0]);
+        $accModalBlud = RbaAccount::create(['account_code' => '1.2.1', 'parent_code' => '1.2', 'account_name' => 'Belanja Modal BLUD', 'kategori_belanja' => 'Modal', 'period_year' => 2026, 'total_budget' => 0, 'budget_after_revision' => 0, 'remaining_budget' => 0, 'spent_budget' => 0]);
+        $accTanah = RbaAccount::create(['account_code' => '1.2.1.1', 'parent_code' => '1.2.1', 'account_name' => 'Belanja Modal Tanah', 'kategori_belanja' => 'Modal', 'period_year' => 2026, 'total_budget' => 0, 'budget_after_revision' => 0, 'remaining_budget' => 0, 'spent_budget' => 0]);
 
         $expRoot = RbaExpenseItem::create(['rba_shift_id' => $shift->id, 'rba_account_id' => $accRoot->id, 'account_code' => '1', 'parent_code' => null, 'account_name' => 'BELANJA', 'level' => 1, 'is_header' => true, 'order_index' => 1]);
         $expModal = RbaExpenseItem::create(['rba_shift_id' => $shift->id, 'rba_account_id' => $accModal->id, 'account_code' => '1.2', 'parent_code' => '1', 'account_name' => 'BELANJA MODAL', 'level' => 2, 'is_header' => true, 'order_index' => 2]);
@@ -151,7 +151,6 @@ class P1FunctionalConsistencyTest extends TestCase
             'kategori_belanja' => 'Operasi',
             'sumber_dana' => 'BLUD',
             'period_year' => 2026,
-            'year' => 2026,
             'total_budget' => 50000000,
             'remaining_budget' => 50000000,
             'spent_budget' => 0,

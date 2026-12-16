@@ -152,7 +152,6 @@ class RbaShift extends Model
                         'remaining_budget' => max(0, (float) $item->after_total - (float) $account->spent_budget),
                         'account_name' => $item->account_name,
                         'period_year' => $this->year,
-                        'year' => $this->year,
                     ]);
                 } else {
                     $kategori = str_starts_with($item->account_code, '1.2') ? 'Modal' : 'Operasi';
@@ -165,7 +164,6 @@ class RbaShift extends Model
                         'kategori_belanja' => $kategori,
                         'sumber_dana' => $sumber,
                         'period_year' => $this->year,
-                        'year' => $this->year,
                         'total_budget' => $item->after_total,
                         'budget_after_revision' => $item->after_total,
                         'remaining_budget' => $item->after_total,

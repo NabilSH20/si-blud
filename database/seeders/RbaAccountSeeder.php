@@ -425,8 +425,6 @@ class RbaAccountSeeder extends Seeder
                     'account_name' => $acc['account_name'],
                     'kategori_belanja' => $acc['kategori_belanja'],
                     'sumber_dana' => 'BLUD',
-                    'funding_source' => 'BLUD',
-                    'year' => 2027,
                     'budget_after_revision' => 0,
                     'total_budget' => 0,
                     'remaining_budget' => 0,

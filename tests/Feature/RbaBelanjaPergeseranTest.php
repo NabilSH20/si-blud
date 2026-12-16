@@ -230,7 +230,6 @@ class RbaBelanjaPergeseranTest extends TestCase
             'account_code' => '5.1.02.01.01.0002',
             'account_name' => 'Belanja Bahan Medis Awal',
             'period_year' => 2027,
-            'year' => 2027,
             'kategori_belanja' => 'Operasi',
             'sumber_dana' => 'BLUD',
             'total_budget' => 5000000,

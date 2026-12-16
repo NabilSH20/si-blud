@@ -23,13 +23,6 @@ const formatTanggal = (dateString) => {
 
 const getStatusBadge = (status) => {
     switch (status) {
-        case 'Draft':
-            return {
-                label: 'Draf Usulan Belanja',
-                desc: 'Pengajuan usulan belanja masih dalam tahap draf penyusunan oleh unit kerja.',
-                bg: 'bg-slate-50 text-slate-800 border-slate-200',
-                dot: 'bg-slate-400',
-            };
         case 'Pending_Perencanaan':
             return {
                 label: 'Menunggu Telaah Perencanaan',

@@ -73,7 +73,6 @@ class RevenueWorkflowAndCleanupTest extends TestCase
             'total_budget' => 50000000,
             'spent_budget' => 0,
             'remaining_budget' => 50000000,
-            'year' => 2027,
             'period_year' => 2027,
         ]);
 

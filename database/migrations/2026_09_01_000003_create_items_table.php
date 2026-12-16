@@ -20,7 +20,10 @@ return new class extends Migration
             $table->string('unit_type');
             $table->string('source')->default('STANDAR');
             $table->foreignId('origin_unit_id')->nullable()->constrained('units')->nullOnDelete();
+            $table->foreignId('price_origin_unit_id')->nullable()->constrained('units')->nullOnDelete();
             $table->decimal('standard_price', 18, 2)->default(0);
+            $table->decimal('pending_price', 18, 2)->nullable();
+            $table->string('price_status', 30)->default('NONE');
             $table->timestamps();
         });
     }

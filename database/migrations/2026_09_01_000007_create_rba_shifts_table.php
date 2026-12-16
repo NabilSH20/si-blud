@@ -13,10 +13,10 @@ return new class extends Migration
     {
         Schema::create('rba_shifts', function (Blueprint $table) {
             $table->id();
-            $table->year('year')->default(2026);
+            $table->integer('year')->default(2027);
             $table->string('shift_name');
             $table->string('doc_title')->nullable()->default(null);
-            $table->string('period_month')->default('Juli 2026');
+            $table->string('period_month')->default('Januari');
             $table->decimal('penerimaan_silpa', 18, 2)->default(0);
             $table->decimal('penerimaan_divestasi', 18, 2)->default(0);
             $table->decimal('penerimaan_pinjaman', 18, 2)->default(0);
@@ -25,6 +25,8 @@ return new class extends Migration
             $table->enum('status', ['Draft', 'Aktif', 'Arsip'])->default('Aktif');
             $table->text('notes')->nullable();
             $table->timestamps();
+
+            $table->index(['year', 'status'], 'rba_shifts_year_status_idx');
         });
     }
 

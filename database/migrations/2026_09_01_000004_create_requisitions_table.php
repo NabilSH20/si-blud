@@ -29,12 +29,11 @@ return new class extends Migration
             $table->text('tolok_ukur_outcome')->nullable();
             $table->string('target_outcome', 50)->nullable()->default('100%');
             $table->text('urgency_reason')->nullable();
-            $table->integer('fiscal_year')->default(2027);
-            $table->integer('budget_year')->nullable();
+            $table->integer('fiscal_year')->default(2027)->comment('Tahun input kalender saat usulan dibuat');
+            $table->integer('budget_year')->default(2027)->comment('Tahun Anggaran target RBA yang dibebankan');
             $table->enum('status', [
                 'Pending_Perencanaan',
-                'Diproses_Keuangan',
-                'Disetujui_Selesai',
+                'Disetujui',
                 'Ditolak',
             ])->default('Pending_Perencanaan');
             $table->date('submission_date');
@@ -45,11 +44,6 @@ return new class extends Migration
             $table->text('notes_perencanaan')->nullable();
             $table->foreignId('verified_by_perencanaan_id')->nullable()->constrained('users')->nullOnDelete();
             $table->timestamp('verified_perencanaan_at')->nullable();
-            $table->text('notes_keuangan')->nullable();
-            $table->foreignId('approved_by_keuangan_id')->nullable()->constrained('users')->nullOnDelete();
-            $table->timestamp('approved_keuangan_at')->nullable();
-            $table->string('sp2d_number')->nullable();
-            $table->string('receipt_number')->nullable();
             $table->timestamps();
 
             $table->index(['budget_year', 'status'], 'requisitions_budget_year_status_idx');

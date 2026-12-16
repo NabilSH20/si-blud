@@ -1,0 +1,373 @@
+// ============================================================================
+// DATABASE MARKUP LANGUAGE (DBML)
+// ERD E-BLUD RS Jiwa Tampan Provinsi Riau (Versi 2.0 - Konsolidasi)
+// Sumber: database/migrations/ (15 Tabel Domain, tanpa created_at/updated_at)
+// Dapat dibuka langsung di: https://dbdiagram.io
+// ============================================================================
+
+Project EBLUD_RSJ_Tampan_v2 {
+  database_type: 'MySQL'
+  Note: '''
+    # ERD Terintegrasi E-BLUD RS Jiwa Tampan Provinsi Riau (v2.0)
+    Mencakup Modul Super Admin & Audit Log, Admin Master Data, Unit Pengusul,
+    Perencanaan & RBA/SSH, serta Keuangan & Pendapatan BLUD.
+  '''
+}
+
+// ==========================================
+// KELOMPOK A: MASTER ORGANISASI & PENGGUNA
+// ==========================================
+
+Table divisions {
+  id bigint [pk, increment]
+  division_code varchar(255) [unique, not null]
+  name varchar(255) [not null]
+  group varchar(255) [not null, default: 'Pelayanan_Keperawatan', note: "Pelayanan_Keperawatan | Umum_Kepegawaian"]
+
+  Note: 'Master Bidang / Bagian'
+}
+
+Table units {
+  id bigint [pk, increment]
+  division_id bigint [not null]
+  unit_code varchar(255) [unique, not null]
+  name varchar(255) [not null]
+  description text [null]
+
+  Note: 'Master Unit Kerja / Instalasi'
+}
+
+Table users {
+  id bigint [pk, increment]
+  name varchar(255) [not null]
+  nip varchar(30) [unique, null]
+  nik varchar(20) [unique, null]
+  email varchar(255) [unique, not null]
+  email_verified_at timestamp [null]
+  password varchar(255) [not null]
+  division_id bigint [null]
+  unit_id bigint [null]
+  role enum [not null, default: 'divisi', note: "super_admin | admin | perencanaan | keuangan | divisi"]
+  position varchar(255) [null]
+  phone varchar(30) [null]
+  is_active boolean [not null, default: true]
+  remember_token varchar(100) [null]
+  avatar varchar(255) [null]
+
+  Note: 'Pengguna Sistem dengan 5 Role'
+}
+
+Table fiscal_years {
+  id bigint [pk, increment]
+  year int [unique, not null]
+  name varchar(255) [not null]
+  is_active boolean [not null, default: true]
+  is_default boolean [not null, default: false]
+  is_locked boolean [not null, default: false, note: 'Kunci tutup buku tahun anggaran']
+  description varchar(255) [null]
+
+  Note: 'Master Tahun Anggaran Fiskal'
+}
+
+// ==========================================
+// KELOMPOK B: PERENCANAAN & RBA
+// ==========================================
+
+Table rba_shifts {
+  id bigint [pk, increment]
+  year int [not null, default: 2027]
+  shift_name varchar(255) [not null]
+  doc_title varchar(255) [null]
+  period_month varchar(255) [not null, default: 'Januari']
+  penerimaan_silpa decimal(18,2) [not null, default: 0]
+  penerimaan_divestasi decimal(18,2) [not null, default: 0]
+  penerimaan_pinjaman decimal(18,2) [not null, default: 0]
+  pengeluaran_investasi decimal(18,2) [not null, default: 0]
+  pengeluaran_pokok_utang decimal(18,2) [not null, default: 0]
+  status enum [not null, default: 'Aktif', note: "Draft | Aktif | Arsip"]
+  notes text [null]
+
+  indexes {
+    (year, status) [name: 'rba_shifts_year_status_idx']
+  }
+  Note: 'Versi Dokumen RBA (Murni & Pergeseran)'
+}
+
+Table rba_expense_items {
+  id bigint [pk, increment]
+  rba_shift_id bigint [not null]
+  rba_account_id bigint [null]
+  account_code varchar(255) [not null]
+  account_name varchar(255) [not null]
+  parent_code varchar(255) [null]
+  level tinyint [not null, default: 1]
+  is_header boolean [not null, default: false]
+  before_jasa_layanan decimal(18,2) [not null, default: 0]
+  before_hasil_kerjasama decimal(18,2) [not null, default: 0]
+  before_lain_lain_sah decimal(18,2) [not null, default: 0]
+  before_silpa decimal(18,2) [not null, default: 0]
+  before_apbd decimal(18,2) [not null, default: 0]
+  before_total decimal(18,2) [not null, default: 0]
+  after_jasa_layanan decimal(18,2) [not null, default: 0]
+  after_hasil_kerjasama decimal(18,2) [not null, default: 0]
+  after_lain_lain_sah decimal(18,2) [not null, default: 0]
+  after_silpa decimal(18,2) [not null, default: 0]
+  after_apbd decimal(18,2) [not null, default: 0]
+  after_total decimal(18,2) [not null, default: 0]
+  difference decimal(18,2) [not null, default: 0]
+  keterangan text [null]
+  order_index int [not null, default: 0]
+
+  indexes {
+    (rba_shift_id, order_index)
+    account_code
+  }
+  Note: 'Matriks RBA Belanja Sebelum & Sesudah Pergeseran'
+}
+
+Table rba_revenue_items {
+  id bigint [pk, increment]
+  rba_shift_id bigint [not null]
+  item_code varchar(255) [not null]
+  item_name varchar(255) [not null]
+  parent_code varchar(255) [null]
+  level tinyint [not null, default: 1]
+  is_header boolean [not null, default: false]
+  before_amount decimal(18,2) [not null, default: 0]
+  after_amount decimal(18,2) [not null, default: 0]
+  difference decimal(18,2) [not null, default: 0]
+  keterangan text [null]
+  order_index int [not null, default: 0]
+
+  indexes {
+    (rba_shift_id, order_index)
+    item_code
+  }
+  Note: 'Snapshot Target Pendapatan pada Dokumen Shift RBA'
+}
+
+Table rba_accounts {
+  id bigint [pk, increment]
+  account_code varchar(255) [not null]
+  parent_code varchar(255) [null]
+  account_name varchar(255) [not null]
+  kategori_belanja varchar(50) [not null, default: 'Operasi', note: "Operasi | Modal"]
+  sumber_dana varchar(255) [not null, default: 'BLUD', note: "BLUD | APBD"]
+  period_year int [not null, default: 2027]
+  total_budget decimal(18,2) [not null, default: 0]
+  budget_after_revision decimal(18,2) [null]
+  remaining_budget decimal(18,2) [not null, default: 0]
+  spent_budget decimal(18,2) [not null, default: 0]
+
+  indexes {
+    (account_code, period_year) [unique]
+    parent_code
+    (period_year, kategori_belanja) [name: 'rba_accounts_period_year_kategori_idx']
+  }
+  Note: 'Buku Kas Rekening DPA / Pagu Belanja Resmi (alias model: Budget)'
+}
+
+// ==========================================
+// KELOMPOK C: KATALOG STANDAR SATUAN HARGA (SSH)
+// ==========================================
+
+Table items {
+  id bigint [pk, increment]
+  rba_account_id bigint [null]
+  item_code varchar(255) [unique, not null]
+  name varchar(255) [not null]
+  specification text [null]
+  unit_type varchar(255) [not null]
+  source varchar(255) [not null, default: 'STANDAR', note: "STANDAR | USULAN_UNIT"]
+  origin_unit_id bigint [null]
+  price_origin_unit_id bigint [null]
+  standard_price decimal(18,2) [not null, default: 0]
+  pending_price decimal(18,2) [null]
+  price_status varchar(30) [not null, default: 'NONE', note: "NONE | PENDING | APPROVED | REJECTED"]
+
+  Note: 'Katalog Barang Acuan SSH & Tracking Usulan Harga Unit'
+}
+
+// ==========================================
+// KELOMPOK D: PENGAJUAN & VERIFIKASI PERENCANAAN
+// ==========================================
+
+Table requisitions {
+  id bigint [pk, increment]
+  requisition_number varchar(255) [unique, not null]
+  nomor_surat_unit varchar(255) [null]
+  division_id bigint [not null]
+  unit_id bigint [null]
+  user_id bigint [not null]
+  rba_account_id bigint [null]
+  jenis_belanja varchar(30) [not null, default: 'Operasi', note: "Operasi | Modal"]
+  sumber_dana varchar(255) [not null, default: 'BLUD']
+  program varchar(255) [null]
+  kegiatan varchar(255) [null]
+  sub_kegiatan varchar(255) [null]
+  tolok_ukur_output text [null]
+  target_output varchar(50) [null, default: '100%']
+  tolok_ukur_outcome text [null]
+  target_outcome varchar(50) [null, default: '100%']
+  urgency_reason text [null]
+  fiscal_year int [not null, default: 2027, note: 'Tahun input kalender saat usulan dibuat']
+  budget_year int [not null, default: 2027, note: 'Tahun Anggaran target RBA yang dibebankan']
+  status enum [not null, default: 'Pending_Perencanaan', note: "Pending_Perencanaan | Disetujui | Ditolak"]
+  submission_date date [not null]
+  total_estimated decimal(18,2) [not null, default: 0]
+  total_operasional decimal(18,2) [not null, default: 0]
+  total_modal decimal(18,2) [not null, default: 0]
+  total_approved decimal(18,2) [not null, default: 0]
+  notes_perencanaan text [null]
+  verified_by_perencanaan_id bigint [null]
+  verified_perencanaan_at timestamp [null]
+
+  indexes {
+    (budget_year, status) [name: 'requisitions_budget_year_status_idx']
+    status [name: 'requisitions_status_idx']
+    (unit_id, budget_year) [name: 'requisitions_unit_id_budget_year_idx']
+    (division_id, budget_year) [name: 'requisitions_division_id_budget_year_idx']
+  }
+  Note: 'Nota Dinas Usulan Belanja Unit Kerja'
+}
+
+Table requisition_details {
+  id bigint [pk, increment]
+  requisition_id bigint [not null]
+  item_id bigint [null]
+  item_name varchar(255) [null]
+  unit_type varchar(255) [null]
+  specification text [null]
+  is_new_item boolean [not null, default: false]
+  item_validation_status varchar(30) [null]
+  quantity_requested int [not null]
+  quantity_approved int [null]
+  unit_price decimal(18,2) [not null, default: 0]
+  original_unit_price decimal(18,2) [null]
+  is_price_updated boolean [not null, default: false]
+  price_validation_status varchar(30) [not null, default: 'NONE']
+  exceeds_ssh boolean [not null, default: false]
+  subtotal decimal(18,2) [not null, default: 0]
+
+  Note: 'Rincian Item Barang & Status Validasi SSH per Nota Dinas'
+}
+
+// ==========================================
+// KELOMPOK E: KEUANGAN & PENDAPATAN BLUD
+// ==========================================
+
+Table revenue_targets {
+  id bigint [pk, increment]
+  fiscal_year int [not null]
+  source_name varchar(255) [not null]
+  category varchar(100) [not null, default: 'Jasa Layanan']
+  period_type enum [not null, default: 'monthly', note: "yearly | monthly | weekly"]
+  target_yearly decimal(18,2) [not null, default: 0]
+  target_jan decimal(18,2) [not null, default: 0]
+  target_feb decimal(18,2) [not null, default: 0]
+  target_mar decimal(18,2) [not null, default: 0]
+  target_apr decimal(18,2) [not null, default: 0]
+  target_may decimal(18,2) [not null, default: 0]
+  target_jun decimal(18,2) [not null, default: 0]
+  target_jul decimal(18,2) [not null, default: 0]
+  target_aug decimal(18,2) [not null, default: 0]
+  target_sep decimal(18,2) [not null, default: 0]
+  target_oct decimal(18,2) [not null, default: 0]
+  target_nov decimal(18,2) [not null, default: 0]
+  target_dec decimal(18,2) [not null, default: 0]
+  weekly_breakdown json [null]
+  notes text [null]
+
+  indexes {
+    (fiscal_year, source_name) [unique, name: 'revenue_targets_year_source_unique']
+  }
+  Note: 'Target Pendapatan BLUD Tahunan/Bulanan (Single Source of Truth)'
+}
+
+Table revenues {
+  id bigint [pk, increment]
+  revenue_number varchar(255) [unique, not null]
+  source varchar(255) [not null]
+  amount decimal(18,2) [not null]
+  date date [not null]
+  description text [null]
+
+  indexes {
+    (date, source) [name: 'revenues_date_source_idx']
+  }
+  Note: 'Realisasi Kas Masuk Harian BLUD'
+}
+
+// ==========================================
+// KELOMPOK F: AUDIT LOG & PENGATURAN SISTEM
+// ==========================================
+
+Table activity_logs {
+  id bigint [pk, increment]
+  user_id bigint [null]
+  impersonator_id bigint [null]
+  action varchar(100) [not null]
+  module varchar(50) [not null]
+  description text [not null]
+  ip_address varchar(45) [null]
+  user_agent text [null]
+  payload_before json [null]
+  payload_after json [null]
+  created_at timestamp [null]
+
+  indexes {
+    module
+    action
+    created_at
+    (module, created_at) [name: 'activity_logs_module_created_idx']
+    (user_id, created_at) [name: 'activity_logs_user_created_idx']
+  }
+  Note: 'Jejak Audit Aktivitas & Troubleshooting Seluruh Role'
+}
+
+Table system_settings {
+  id bigint [pk, increment]
+  key_name varchar(100) [unique, not null]
+  value text [null]
+  label varchar(255) [not null, default: '']
+  group_name varchar(50) [not null, default: 'general']
+  type varchar(30) [not null, default: 'text']
+  updated_by bigint [null]
+
+  Note: 'Konfigurasi Global & Penandatangan Dokumen Cetak'
+}
+
+// ============================================================================
+// RELASI ANTAR TABEL
+// ============================================================================
+
+Ref: divisions.id < units.division_id [delete: cascade]
+Ref: divisions.id < users.division_id [delete: set null]
+Ref: divisions.id < requisitions.division_id [delete: restrict]
+
+Ref: units.id < users.unit_id [delete: set null]
+Ref: units.id < requisitions.unit_id [delete: set null]
+Ref: units.id < items.origin_unit_id [delete: set null]
+Ref: units.id < items.price_origin_unit_id [delete: set null]
+
+Ref: rba_shifts.id < rba_expense_items.rba_shift_id [delete: cascade]
+Ref: rba_shifts.id < rba_revenue_items.rba_shift_id [delete: cascade]
+Ref: rba_accounts.id < rba_expense_items.rba_account_id [delete: set null]
+Ref: rba_accounts.id < items.rba_account_id [delete: set null]
+Ref: rba_accounts.id < requisitions.rba_account_id [delete: set null]
+
+Ref: users.id < requisitions.user_id [delete: restrict]
+Ref: users.id < requisitions.verified_by_perencanaan_id [delete: set null]
+Ref: users.id < activity_logs.user_id [delete: set null]
+Ref: users.id < activity_logs.impersonator_id [delete: set null]
+Ref: users.id < system_settings.updated_by [delete: set null]
+
+Ref: requisitions.id < requisition_details.requisition_id [delete: cascade]
+Ref: items.id < requisition_details.item_id [delete: set null]
+
+Ref: fiscal_years.year < rba_shifts.year
+Ref: fiscal_years.year < rba_accounts.period_year
+Ref: fiscal_years.year < requisitions.budget_year
+Ref: fiscal_years.year < revenue_targets.fiscal_year
+Ref: fiscal_years.year < revenues.date
+Ref: revenue_targets.source_name < revenues.source

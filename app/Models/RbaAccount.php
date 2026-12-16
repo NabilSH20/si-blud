@@ -19,9 +19,7 @@ class RbaAccount extends Model
         'account_name',
         'kategori_belanja',
         'sumber_dana',
-        'funding_source',
         'period_year',
-        'year',
         'total_budget',
         'budget_after_revision',
         'remaining_budget',
@@ -32,7 +30,6 @@ class RbaAccount extends Model
     {
         return [
             'period_year' => 'integer',
-            'year' => 'integer',
             'total_budget' => 'decimal:2',
             'budget_after_revision' => 'decimal:2',
             'remaining_budget' => 'decimal:2',

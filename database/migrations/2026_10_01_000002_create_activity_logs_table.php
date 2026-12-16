@@ -15,7 +15,7 @@ return new class extends Migration
             $table->id();
             $table->foreignId('user_id')->nullable()->constrained('users')->nullOnDelete();
             $table->foreignId('impersonator_id')->nullable()->constrained('users')->nullOnDelete();
-            $table->string('action', 100)->comment('LOGIN, LOGOUT, CREATE_USER, UPDATE_ROLE, RBA_SHIFT, SP2D_DISBURSE, SETTING_UPDATE, EMERGENCY_OVERRIDE, IMPERSONATE_START, IMPERSONATE_STOP');
+            $table->string('action', 100)->comment('LOGIN, LOGOUT, LOGIN_FAILED, CREATE_USER, UPDATE_ROLE, FORCE_LOGOUT, RBA_SHIFT, SETTING_UPDATE, IMPERSONATE_START, IMPERSONATE_STOP');
             $table->string('module', 50)->comment('AUTH, USERS, RBA, REQUISITIONS, FINANCE, SETTINGS, FISCAL_YEAR');
             $table->text('description');
             $table->string('ip_address', 45)->nullable();
@@ -27,6 +27,8 @@ return new class extends Migration
             $table->index('module');
             $table->index('action');
             $table->index('created_at');
+            $table->index(['module', 'created_at'], 'activity_logs_module_created_idx');
+            $table->index(['user_id', 'created_at'], 'activity_logs_user_created_idx');
         });
     }
 

@@ -18,9 +18,14 @@ return new class extends Migration
             $table->string('item_name')->nullable();
             $table->string('unit_type')->nullable();
             $table->text('specification')->nullable();
+            $table->boolean('is_new_item')->default(false);
+            $table->string('item_validation_status', 30)->nullable();
             $table->integer('quantity_requested');
             $table->integer('quantity_approved')->nullable();
             $table->decimal('unit_price', 18, 2)->default(0);
+            $table->decimal('original_unit_price', 18, 2)->nullable();
+            $table->boolean('is_price_updated')->default(false);
+            $table->string('price_validation_status', 30)->default('NONE');
             $table->boolean('exceeds_ssh')->default(false);
             $table->decimal('subtotal', 18, 2)->default(0);
             $table->timestamps();

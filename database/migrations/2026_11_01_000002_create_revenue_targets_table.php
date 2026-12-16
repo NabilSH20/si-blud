@@ -38,8 +38,7 @@ return new class extends Migration
             $table->text('notes')->nullable();
             $table->timestamps();
 
-            $table->index(['fiscal_year', 'source_name'], 'revenue_targets_year_source_idx');
-            $table->index('fiscal_year', 'revenue_targets_year_idx');
+            $table->unique(['fiscal_year', 'source_name'], 'revenue_targets_year_source_unique');
         });
     }
 

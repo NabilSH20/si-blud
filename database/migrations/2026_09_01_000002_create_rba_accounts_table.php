@@ -18,9 +18,7 @@ return new class extends Migration
             $table->string('account_name');
             $table->string('kategori_belanja', 50)->default('Operasi');
             $table->string('sumber_dana')->default('BLUD');
-            $table->string('funding_source')->nullable();
-            $table->year('period_year')->default(2026);
-            $table->integer('year')->nullable();
+            $table->integer('period_year')->default(2027);
             $table->decimal('total_budget', 18, 2)->default(0);
             $table->decimal('budget_after_revision', 18, 2)->nullable();
             $table->decimal('remaining_budget', 18, 2)->default(0);
@@ -28,7 +26,6 @@ return new class extends Migration
             $table->timestamps();
 
             $table->unique(['account_code', 'period_year']);
-            $table->index('period_year', 'rba_accounts_period_year_idx');
             $table->index(['period_year', 'kategori_belanja'], 'rba_accounts_period_year_kategori_idx');
         });
     }

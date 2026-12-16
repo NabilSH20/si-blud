@@ -24,8 +24,8 @@ async function exportAssets() {
   await page.waitForSelector('#mermaid-container svg', { timeout: 30000 });
   await page.waitForTimeout(2000); // Allow fonts & layout to stabilize
 
-  const pngPath = path.join(__dirname, 'ERD_SIBLUD_RSJTampan_v1.0.png');
-  const pdfPath = path.join(__dirname, 'ERD_SIBLUD_RSJTampan_v1.0.pdf');
+  const pngPath = path.join(__dirname, 'ERD_SIBLUD_RSJTampan_v2.0.png');
+  const pdfPath = path.join(__dirname, 'ERD_SIBLUD_RSJTampan_v2.0.pdf');
 
   console.log('[3/4] Exporting PNG (High Resolution)...');
   await page.screenshot({
