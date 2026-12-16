@@ -41,9 +41,7 @@ class DashboardController extends Controller
         $ditolak = (clone $reqQuery)->where('status', 'Ditolak')->count();
         $totalEstimatedUsulan = (float) (clone $reqQuery)->sum('total_estimated');
 
-        $rbaAccounts = RbaAccount::where(function ($q) use ($activeYear) {
-            $q->where('period_year', $activeYear)->orWhere('year', $activeYear);
-        })->get();
+        $rbaAccounts = RbaAccount::where('period_year', $activeYear)->get();
         $rootRbaAccounts = RbaAccount::filterRootAccounts($rbaAccounts);
 
         $totalPaguMurni = (float) $rootRbaAccounts->sum('total_budget');

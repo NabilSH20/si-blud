@@ -519,4 +519,35 @@ class SuperAdminSuiteTest extends TestCase
             ->assertStatus(200)
             ->assertInertia(fn ($page) => $page->has('requisitions.data', 0));
     }
+
+    public function test_rba_accounts_queries_never_reference_removed_year_column()
+    {
+        $superAdmin = User::factory()->superAdmin()->create();
+
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+
+        $this->actingAs($superAdmin)->get('/super-admin/dashboard')->assertOk();
+        $this->actingAs($superAdmin)->get('/super-admin/monitoring/rba')->assertOk();
+        $this->actingAs($superAdmin)->get('/super-admin/monitoring/finance')->assertOk();
+        app(\App\Http\Controllers\Perencanaan\RbaController::class)->getAccountsWithProposed(2099);
+
+        $queries = DB::getQueryLog();
+        DB::disableQueryLog();
+
+        $rbaAccountQueries = array_filter(
+            $queries,
+            fn ($q) => str_contains($q['query'] ?? '', 'rba_accounts')
+        );
+
+        $this->assertNotEmpty($rbaAccountQueries);
+
+        foreach ($rbaAccountQueries as $q) {
+            $this->assertDoesNotMatchRegularExpression(
+                '/(?<![a-z_])(?:`|")?year(?:`|")?\s*=/i',
+                $q['query'],
+                "Query ke rba_accounts masih mereferensikan kolom usang 'year': {$q['query']}"
+            );
+        }
+    }
 }

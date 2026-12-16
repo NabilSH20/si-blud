@@ -24,9 +24,7 @@ class MonitoringController extends Controller
     {
         $activeYear = (int) (session('active_year') ?? FiscalYear::getDefaultYear() ?? date('Y'));
 
-        $accounts = RbaAccount::where(function ($q) use ($activeYear) {
-            $q->where('period_year', $activeYear)->orWhere('year', $activeYear);
-        })
+        $accounts = RbaAccount::where('period_year', $activeYear)
             ->orderBy('account_code')
             ->get();
 
@@ -110,9 +108,7 @@ class MonitoringController extends Controller
             ->withQueryString();
 
         $realization = app(BludFinancialService::class)->getRealizationSummary($activeYear);
-        $budgets = Budget::where(function ($q) use ($activeYear) {
-            $q->where('period_year', $activeYear)->orWhere('year', $activeYear);
-        })->get();
+        $budgets = Budget::where('period_year', $activeYear)->get();
         $totalDpa = (float) RbaAccount::filterRootAccounts($budgets)->sum('total_budget');
 
         $disbursedBaseQuery = Requisition::where(function ($q) use ($activeYear) {

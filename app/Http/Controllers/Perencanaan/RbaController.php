@@ -999,12 +999,6 @@ class RbaController extends Controller
             ->get();
 
         if ($rbaAccounts->isEmpty()) {
-            $rbaAccounts = RbaAccount::where('year', $selectedYear)
-                ->orderBy('account_code')
-                ->get();
-        }
-
-        if ($rbaAccounts->isEmpty()) {
             $rbaAccounts = RbaAccount::orderBy('account_code')
                 ->get()
                 ->unique('account_code')
