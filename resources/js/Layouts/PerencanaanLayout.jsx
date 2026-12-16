@@ -124,7 +124,7 @@ const menuGroups = [
 ];
 
 export default function PerencanaanLayout({ children }) {
-    const { auth, active_year, available_fiscal_years, active_tab, selected_year } = usePage().props;
+    const { auth, active_year, active_tab, selected_year } = usePage().props;
     const { url } = usePage();
     const user = auth?.user || {};
     const [sidebarOpen, setSidebarOpen] = useState(false);

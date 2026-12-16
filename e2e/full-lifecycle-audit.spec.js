@@ -1,9 +1,8 @@
 import { test, expect } from '@playwright/test';
+import fs from 'fs';
 import path from 'path';
 
-const SCREENSHOT_DIR = path.resolve(
-  'C:/Users/nabil/.gemini/antigravity-cli/brain/177f7479-fd14-448b-b88e-6cf204a90395/e2e_screenshots'
-);
+const SCREENSHOT_DIR = path.resolve(process.cwd(), 'test-results', 'e2e_screenshots');
 
 const USERS = {
   superAdmin: { nip: '198501012010011000', password: 'password', label: 'Super Admin' },
@@ -13,6 +12,7 @@ const USERS = {
 };
 
 async function snap(page, name) {
+  fs.mkdirSync(SCREENSHOT_DIR, { recursive: true });
   await page.screenshot({
     path: path.join(SCREENSHOT_DIR, `${name}.png`),
     fullPage: true,

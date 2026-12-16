@@ -153,7 +153,7 @@ const menuGroups = [
 ];
 
 export default function AdminLayout({ children }) {
-    const { auth, active_year, available_fiscal_years } = usePage().props;
+    const { auth, active_year } = usePage().props;
     const { url } = usePage();
     const user = auth?.user || {};
     const [sidebarOpen, setSidebarOpen] = useState(false);

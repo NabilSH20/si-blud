@@ -78,6 +78,23 @@ class A1ProductionReadinessTest extends TestCase
             ->assertExitCode(1);
     }
 
+    public function test_create_admin_command_supports_super_admin_flag()
+    {
+        $this->artisan('app:create-admin', ['--super-admin' => true])
+            ->expectsQuestion('Name', 'Super Admin Baru')
+            ->expectsQuestion('Email', 'superadminbaru@rsj.com')
+            ->expectsQuestion('NIP', '198501012010011999')
+            ->expectsQuestion('Password', 'Rahasia2026Aman')
+            ->expectsQuestion('Confirm Password', 'Rahasia2026Aman')
+            ->assertExitCode(0);
+
+        $this->assertDatabaseHas('users', [
+            'email' => 'superadminbaru@rsj.com',
+            'nip' => '198501012010011999',
+            'role' => 'super_admin',
+        ]);
+    }
+
     public function test_database_seeder_in_local_seeds_clean_2027_data_and_users()
     {
         $this->artisan('db:seed', [

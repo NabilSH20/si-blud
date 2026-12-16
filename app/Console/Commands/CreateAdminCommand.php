@@ -15,21 +15,25 @@ class CreateAdminCommand extends Command
      *
      * @var string
      */
-    protected $signature = 'app:create-admin';
+    protected $signature = 'app:create-admin {--super-admin : Create a Super Admin account instead of a standard Admin account}';
 
     /**
      * The console command description.
      *
      * @var string
      */
-    protected $description = 'Create an initial admin account for production';
+    protected $description = 'Create an initial Admin or Super Admin account for production';
 
     /**
      * Execute the console command.
      */
     public function handle()
     {
-        $this->info('Creating an initial admin account.');
+        $isSuperAdmin = (bool) $this->option('super-admin');
+        $role = $isSuperAdmin ? 'super_admin' : 'admin';
+        $roleLabel = $isSuperAdmin ? 'Super Admin' : 'Admin';
+
+        $this->info("Creating an initial {$roleLabel} account.");
 
         $name = $this->ask('Name');
         $email = $this->ask('Email');
@@ -51,7 +55,7 @@ class CreateAdminCommand extends Command
         ], [
             'name' => 'required|string|max:255',
             'email' => 'required|string|email|max:255|unique:users',
-            'nip' => 'required|string|max:255',
+            'nip' => 'required|string|max:255|unique:users',
             'password' => ['required', Password::min(10)->letters()->mixedCase()->numbers()],
         ]);
 
@@ -68,11 +72,11 @@ class CreateAdminCommand extends Command
             'email' => $email,
             'nip' => $nip,
             'password' => Hash::make($password),
-            'role' => 'admin',
+            'role' => $role,
             'is_active' => true,
         ]);
 
-        $this->info('Admin account created successfully.');
+        $this->info("{$roleLabel} account created successfully.");
 
         return 0;
     }

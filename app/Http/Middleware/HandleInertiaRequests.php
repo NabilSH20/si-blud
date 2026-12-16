@@ -56,9 +56,6 @@ class HandleInertiaRequests extends Middleware
             ],
             'active_year' => $activeYear,
             'is_active_year_locked' => $activeFiscalYear?->is_locked ?? false,
-            'available_fiscal_years' => fn () => class_exists(FiscalYear::class)
-                ? FiscalYear::getActiveYears()
-                : [],
             'system_settings' => fn () => class_exists(SystemSetting::class)
                 ? SystemSetting::getAllKeyValues()
                 : [],

@@ -77,7 +77,7 @@ const getUrlParam = (rawUrl, key) => {
 };
 
 export default function KeuanganLayout({ children }) {
-    const { auth, active_year, available_fiscal_years } = usePage().props;
+    const { auth, active_year } = usePage().props;
     const { url } = usePage();
     const user = auth?.user || {};
     const categoryFromUrl = getUrlParam(url, 'category');
