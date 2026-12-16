@@ -11,13 +11,13 @@ export default function ValidationSegmentedToggle({
     const isTidakSahSelected = value === 'TIDAK_SAH';
 
     return (
-        <div className="inline-flex items-center rounded-xl border border-slate-200 bg-slate-100/90 p-0.5 gap-0.5 shadow-2xs">
+        <div className="inline-flex items-center rounded-xl border border-slate-200 bg-slate-100/90 p-0.5 gap-0.5 shadow-sm">
             <button
                 type="button"
                 onClick={() => onChange('SAH')}
                 className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold transition cursor-pointer whitespace-nowrap ${
                     isSahSelected
-                        ? 'bg-teal-600 text-white shadow-2xs'
+                        ? 'bg-teal-600 text-white shadow-sm'
                         : 'text-slate-600 hover:bg-white hover:text-teal-700'
                 }`}
             >
@@ -31,7 +31,7 @@ export default function ValidationSegmentedToggle({
                 onClick={() => onChange('TIDAK_SAH')}
                 className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold transition cursor-pointer whitespace-nowrap ${
                     isTidakSahSelected
-                        ? 'bg-rose-600 text-white shadow-2xs'
+                        ? 'bg-rose-600 text-white shadow-sm'
                         : 'text-slate-600 hover:bg-white hover:text-rose-700'
                 }`}
             >

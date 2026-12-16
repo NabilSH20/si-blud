@@ -6,7 +6,6 @@ import {
     Bar,
     BarChart,
     CartesianGrid,
-    Cell,
     Legend,
     Pie,
     PieChart,
@@ -138,10 +137,11 @@ export default function Dashboard({
         const total = chart_users.length;
         if (total === 0) return [];
 
-        return Object.entries(counts).map(([name, count]) => ({
+        return Object.entries(counts).map(([name, count], index) => ({
             name,
             value: count,
             percentage: ((count / total) * 100).toFixed(1),
+            fill: PIE_COLORS[index % PIE_COLORS.length],
         }));
     }, [chart_users]);
 
@@ -216,7 +216,7 @@ export default function Dashboard({
             <Head title="Dashboard Pemantauan Pengguna & Usulan - E-BLUD RSJ Tampan" />
 
             {/* Main Clean Canvas (Pure white, spacious, matching Kemenkes reference) */}
-            <div className="min-h-screen bg-white rounded-2xl p-6 sm:p-8 border border-slate-200/80 shadow-xs">
+            <div className="min-h-screen bg-white rounded-2xl p-6 sm:p-8 border border-slate-200/80 shadow-sm">
                 {/* 1. Header Row */}
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-baseline sm:justify-between pb-6 border-b border-slate-100">
                     <div>
@@ -250,7 +250,7 @@ export default function Dashboard({
                             <select
                                 value={selectedDivision}
                                 onChange={handleDivisionChange}
-                                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 shadow-2xs focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 transition"
+                                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 shadow-sm focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 transition"
                             >
                                 <option value="">Semua Divisi</option>
                                 {divisions.map((div) => (
@@ -269,7 +269,7 @@ export default function Dashboard({
                             <select
                                 value={selectedUnit}
                                 onChange={handleUnitChange}
-                                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 shadow-2xs focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 transition"
+                                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 shadow-sm focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 transition"
                             >
                                 <option value="">Semua Unit Kerja</option>
                                 {availableUnits.map((u) => (
@@ -288,7 +288,7 @@ export default function Dashboard({
                             <select
                                 value={selectedRole}
                                 onChange={handleRoleChange}
-                                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 shadow-2xs focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 transition"
+                                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 shadow-sm focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 transition"
                             >
                                 <option value="">Semua Peran</option>
                                 <option value="divisi">Unit / Divisi</option>
@@ -307,7 +307,7 @@ export default function Dashboard({
                             <select
                                 value={selectedStatus}
                                 onChange={handleStatusChange}
-                                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 shadow-2xs focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 transition"
+                                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 shadow-sm focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 transition"
                             >
                                 <option value="">Semua Status</option>
                                 <option value="1">Aktif</option>
@@ -322,7 +322,7 @@ export default function Dashboard({
                             <button
                                 type="button"
                                 onClick={handleResetFilter}
-                                className="inline-flex items-center gap-1.5 rounded-lg bg-teal-600 px-4 py-2 text-xs font-semibold text-white shadow-2xs hover:bg-teal-700 active:scale-98 transition focus:outline-none focus:ring-2 focus:ring-teal-500/50"
+                                className="inline-flex items-center gap-1.5 rounded-lg bg-teal-600 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-teal-700 active:scale-98 transition focus:outline-none focus:ring-2 focus:ring-teal-500/50"
                             >
                                 <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
                                     <path strokeLinecap="round" strokeLinejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
@@ -400,14 +400,7 @@ export default function Dashboard({
                                                     );
                                                 }}
                                                 labelLine={false}
-                                            >
-                                                {pieData.map((entry, index) => (
-                                                    <Cell
-                                                        key={`cell-${index}`}
-                                                        fill={PIE_COLORS[index % PIE_COLORS.length]}
-                                                    />
-                                                ))}
-                                            </Pie>
+                                            />
                                             <Legend
                                                 verticalAlign="bottom"
                                                 iconType="circle"
@@ -491,7 +484,7 @@ export default function Dashboard({
                     </div>
 
                     {/* Clean Table Layout */}
-                    <div className="overflow-hidden rounded-xl border border-slate-200 shadow-2xs">
+                    <div className="overflow-hidden rounded-xl border border-slate-200 shadow-sm">
                         <div className="overflow-x-auto">
                             <table className="w-full text-left text-xs text-slate-700">
                                 <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-600 border-b border-slate-200">

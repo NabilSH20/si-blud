@@ -67,7 +67,7 @@ export default function MonitoringRba({
                             <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
                             Mode Pengawas (Read-Only)
                         </span>
-                        <span className="inline-flex items-center gap-1.5 rounded-xl border border-teal-200 bg-teal-50 px-3 py-1.5 text-xs font-bold text-teal-800 shadow-2xs">
+                        <span className="inline-flex items-center gap-1.5 rounded-xl border border-teal-200 bg-teal-50 px-3 py-1.5 text-xs font-bold text-teal-800 shadow-sm">
                             <Calendar className="h-3.5 w-3.5 text-teal-600" />
                             TA: <span className="font-mono text-teal-900 font-bold">{active_year}</span>
                         </span>
@@ -75,7 +75,7 @@ export default function MonitoringRba({
                 </div>
 
                 {/* 2. Segregation of Duties Alert Banner */}
-                <div className="p-4 rounded-2xl bg-teal-50/70 border border-teal-200/80 flex items-start gap-3 shadow-2xs">
+                <div className="p-4 rounded-2xl bg-teal-50/70 border border-teal-200/80 flex items-start gap-3 shadow-sm">
                     <Shield className="w-5 h-5 text-teal-600 shrink-0 mt-0.5" />
                     <div className="text-xs text-teal-950 leading-relaxed">
                         <strong className="font-bold text-teal-900">Segregation of Duties (Prinsip BLUD): </strong>
@@ -85,7 +85,7 @@ export default function MonitoringRba({
 
                 {/* 3. Kartu Metrik Ringkasan */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                    <div className="rounded-2xl border border-slate-200/80 bg-white p-4.5 shadow-xs">
+                    <div className="rounded-2xl border border-slate-200/80 bg-white p-4.5 shadow-sm">
                         <div className="flex items-center justify-between text-slate-500">
                             <span className="text-xs font-bold text-slate-500">Anggaran Semula (Murni)</span>
                             <div className="rounded-xl bg-blue-50 p-2 text-blue-600 border border-blue-200">
@@ -100,7 +100,7 @@ export default function MonitoringRba({
                         </div>
                     </div>
 
-                    <div className="rounded-2xl border border-slate-200/80 bg-white p-4.5 shadow-xs">
+                    <div className="rounded-2xl border border-slate-200/80 bg-white p-4.5 shadow-sm">
                         <div className="flex items-center justify-between text-slate-500">
                             <span className="text-xs font-bold text-slate-500">Anggaran Setelah Pergeseran</span>
                             <div className="rounded-xl bg-emerald-50 p-2 text-emerald-600 border border-emerald-200">
@@ -115,7 +115,7 @@ export default function MonitoringRba({
                         </div>
                     </div>
 
-                    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+                    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
                         <div className="flex items-center justify-between text-slate-500">
                             <span className="text-xs font-bold text-slate-500">Variasi / Net Pergeseran</span>
                             <div className="rounded-xl bg-teal-50 p-2 text-teal-600 border border-teal-200">
@@ -140,7 +140,7 @@ export default function MonitoringRba({
                         </div>
                     </div>
 
-                    <div className="rounded-2xl border border-slate-200/80 bg-white p-4.5 shadow-xs">
+                    <div className="rounded-2xl border border-slate-200/80 bg-white p-4.5 shadow-sm">
                         <div className="flex items-center justify-between text-slate-500">
                             <span className="text-xs font-bold text-slate-500">Jejak Pergeseran Resmi</span>
                             <div className="rounded-xl bg-purple-50 p-2 text-purple-600 border border-purple-200">
@@ -160,7 +160,7 @@ export default function MonitoringRba({
                 </div>
 
                 {/* 4. Kontainer Utama Tabel */}
-                <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+                <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
                     {/* Navigation Tabs & Search */}
                     <div className="border-b border-slate-100 px-5 pt-3 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div className="flex items-center gap-1">
@@ -309,7 +309,7 @@ export default function MonitoringRba({
                                     <div key={shift.id} className="p-5 hover:bg-slate-50/70 transition">
                                         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
                                             <div className="flex items-center gap-3">
-                                                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-purple-50 text-purple-700 border border-purple-200 font-mono font-bold text-sm shadow-2xs">
+                                                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-purple-50 text-purple-700 border border-purple-200 font-mono font-bold text-sm shadow-sm">
                                                     #{shift.shift_number}
                                                 </div>
                                                 <div>

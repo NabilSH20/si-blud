@@ -55,7 +55,7 @@ export default function DivisiLayout({ children }) {
             {/* Mobile backdrop */}
             {sidebarOpen && (
                 <div
-                    className="fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-xs transition-opacity lg:hidden"
+                    className="fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-sm transition-opacity lg:hidden"
                     onClick={() => setSidebarOpen(false)}
                 />
             )}
@@ -83,7 +83,7 @@ export default function DivisiLayout({ children }) {
                     <div className="flex justify-end lg:hidden mb-2">
                         <button
                             type="button"
-                            className="rounded-xl border-2 border-emerald-200 bg-white p-1.5 text-slate-500 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-300 active:scale-95 transition shadow-2xs"
+                            className="rounded-xl border-2 border-emerald-200 bg-white p-1.5 text-slate-500 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-300 active:scale-95 transition shadow-sm"
                             onClick={() => setSidebarOpen(false)}
                             title="Tutup Menu"
                         >
@@ -105,7 +105,7 @@ export default function DivisiLayout({ children }) {
                         <div className="mt-3 flex flex-col items-center justify-center">
                             <div className="flex items-center gap-2">
                                 <span className="text-base font-black tracking-tight text-slate-900">E-BLUD</span>
-                                <span className="inline-flex items-center rounded-md bg-teal-600 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-white shadow-2xs">
+                                <span className="inline-flex items-center rounded-md bg-teal-600 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-white shadow-sm">
                                     UNIT PEMOHON
                                 </span>
                             </div>
@@ -127,7 +127,7 @@ export default function DivisiLayout({ children }) {
                                 onClick={() => setSidebarOpen(false)}
                                 className={`group flex items-center gap-3 rounded-xl py-2.5 pr-3 text-sm transition-all duration-150 ${
                                     route().current('divisi.dashboard')
-                                        ? 'bg-teal-50 text-teal-900 font-bold border-l-4 border-teal-600 pl-3 shadow-2xs'
+                                        ? 'bg-teal-50 text-teal-900 font-bold border-l-4 border-teal-600 pl-3 shadow-sm'
                                         : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900 font-semibold pl-4'
                                 }`}
                             >
@@ -157,7 +157,7 @@ export default function DivisiLayout({ children }) {
                                     onClick={() => setIsRequisitionsOpen(!isRequisitionsOpen)}
                                     className={`group flex w-full items-center justify-between rounded-xl py-2.5 pr-3 text-sm transition-all duration-150 cursor-pointer ${
                                         isRequisitionsActive
-                                            ? 'bg-teal-50/70 text-teal-900 font-bold border-l-4 border-teal-600 pl-3 shadow-2xs'
+                                            ? 'bg-teal-50/70 text-teal-900 font-bold border-l-4 border-teal-600 pl-3 shadow-sm'
                                             : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900 font-semibold pl-4'
                                     }`}
                                 >
@@ -269,7 +269,7 @@ export default function DivisiLayout({ children }) {
             {/* Content Area */}
             <div className="flex min-h-screen flex-col lg:pl-72">
                 {/* 3-Column Topbar */}
-                <header className="sticky top-0 z-30 flex h-20 items-center justify-between border-b-2 border-slate-200/90 bg-white/95 px-4 backdrop-blur-md shadow-2xs sm:px-8">
+                <header className="sticky top-0 z-30 flex h-20 items-center justify-between border-b-2 border-slate-200/90 bg-white/95 px-4 backdrop-blur-md shadow-sm sm:px-8">
                     {/* Left Column: Context & Greeting */}
                     <div className="flex items-center gap-3 min-w-0">
                         <button
@@ -300,7 +300,7 @@ export default function DivisiLayout({ children }) {
                             <button
                                 type="button"
                                 onClick={() => setShowNotification(!showNotification)}
-                                className="relative rounded-xl border border-slate-200 bg-white p-2 text-slate-600 hover:bg-slate-50 hover:text-slate-900 active:scale-95 shadow-2xs transition-all duration-200 cursor-pointer"
+                                className="relative rounded-xl border border-slate-200 bg-white p-2 text-slate-600 hover:bg-slate-50 hover:text-slate-900 active:scale-95 shadow-sm transition-all duration-200 cursor-pointer"
                                 title="Notifikasi"
                             >
                                 <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
@@ -337,16 +337,16 @@ export default function DivisiLayout({ children }) {
                             <button
                                 type="button"
                                 onClick={() => setProfileDropdownOpen(!profileDropdownOpen)}
-                                className="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-white p-1.5 pr-3 hover:bg-slate-50 active:scale-95 transition-all duration-200 shadow-2xs cursor-pointer"
+                                className="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-white p-1.5 pr-3 hover:bg-slate-50 active:scale-95 transition-all duration-200 shadow-sm cursor-pointer"
                             >
                                 {user?.avatar ? (
                                     <img
                                         src={user.avatar_url || `/storage/${user.avatar}`}
                                         alt={user.name}
-                                        className="h-8 w-8 shrink-0 rounded-lg object-cover ring-1 ring-slate-200 shadow-xs"
+                                        className="h-8 w-8 shrink-0 rounded-lg object-cover ring-1 ring-slate-200 shadow-sm"
                                     />
                                 ) : (
-                                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-teal-600 font-bold text-xs text-white shadow-xs">
+                                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-teal-600 font-bold text-xs text-white shadow-sm">
                                         {user?.name?.charAt(0).toUpperCase() || 'U'}
                                     </div>
                                 )}
@@ -383,7 +383,7 @@ export default function DivisiLayout({ children }) {
                                                 className="h-9 w-9 shrink-0 rounded-xl object-cover ring-1 ring-slate-200"
                                             />
                                         ) : (
-                                            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-teal-600 font-bold text-sm text-white shadow-xs">
+                                            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-teal-600 font-bold text-sm text-white shadow-sm">
                                                 {user?.name?.charAt(0).toUpperCase() || 'U'}
                                             </div>
                                         )}

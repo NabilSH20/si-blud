@@ -66,7 +66,7 @@ export default function Pagination({
                         type="button"
                         onClick={() => onPageChange(currentPage - 1)}
                         disabled={currentPage <= 1}
-                        className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 shadow-2xs hover:bg-slate-50 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-white disabled:active:scale-100 transition"
+                        className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 shadow-sm hover:bg-slate-50 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-white disabled:active:scale-100 transition"
                     >
                         <svg
                             className="h-3.5 w-3.5"
@@ -106,7 +106,7 @@ export default function Pagination({
                                     onClick={() => onPageChange(page)}
                                     className={`min-w-[32px] h-8 rounded-xl text-xs font-bold transition active:scale-95 ${
                                         isActive
-                                            ? 'bg-emerald-600 text-white shadow-xs'
+                                            ? 'bg-emerald-600 text-white shadow-sm'
                                             : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
                                     }`}
                                 >
@@ -121,7 +121,7 @@ export default function Pagination({
                         type="button"
                         onClick={() => onPageChange(currentPage + 1)}
                         disabled={currentPage >= totalPages}
-                        className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 shadow-2xs hover:bg-slate-50 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-white disabled:active:scale-100 transition"
+                        className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 shadow-sm hover:bg-slate-50 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-white disabled:active:scale-100 transition"
                     >
                         Selanjutnya
                         <svg

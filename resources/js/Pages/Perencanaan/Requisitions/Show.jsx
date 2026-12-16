@@ -420,7 +420,7 @@ export default function Show({ requisition, rbaList = [], bludCashSummary = null
                                 href={route('perencanaan.requisitions.print', requisition.id)}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 px-4 py-2 text-xs font-semibold text-slate-700 shadow-2xs transition cursor-pointer"
+                                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 px-4 py-2 text-xs font-semibold text-slate-700 shadow-sm transition cursor-pointer"
                             >
                                 <svg className="h-4 w-4 text-slate-500" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
                                     <path strokeLinecap="round" strokeLinejoin="round" d="M6.72 13.829c-.24-1.077-.32-2.14-.32-3.193 0-5.18 4.02-9.386 8.974-9.386 4.954 0 8.973 4.207 8.973 9.386 0 1.053-.08 2.116-.32 3.193M12 18v-4.5m0 0l-2.25 2.25M12 13.5l2.25 2.25M3.75 19.5h16.5" />
@@ -432,7 +432,7 @@ export default function Show({ requisition, rbaList = [], bludCashSummary = null
                 </div>
 
                 {/* Status Notice Card */}
-                <div className={`rounded-xl border p-4 shadow-2xs ${statusInfo.bg}`}>
+                <div className={`rounded-xl border p-4 shadow-sm ${statusInfo.bg}`}>
                     <div className="flex items-start gap-3">
                         <span className={`mt-0.5 h-2.5 w-2.5 rounded-full shrink-0 ${statusInfo.dot}`} />
                         <div>
@@ -446,7 +446,7 @@ export default function Show({ requisition, rbaList = [], bludCashSummary = null
 
                 {/* Banner Berkas Hasil Revisi & Pengajuan Ulang Unit */}
                 {requisition.status === 'Pending_Perencanaan' && requisition.notes_perencanaan && (
-                    <div className="rounded-2xl border border-amber-300 bg-amber-50/90 p-4 shadow-xs">
+                    <div className="rounded-2xl border border-amber-300 bg-amber-50/90 p-4 shadow-sm">
                         <div className="flex items-start gap-3">
                             <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-amber-500 text-white text-xs font-black">
                                 !
@@ -463,7 +463,7 @@ export default function Show({ requisition, rbaList = [], bludCashSummary = null
                                 <p className="text-xs text-amber-900 leading-relaxed">
                                     Dokumen usulan ini sebelumnya sempat ditolak/dikembalikan untuk perbaikan. Unit pengusul telah memperbarui rincian usulan belanja dan mengajukannya kembali untuk ditelaah ulang.
                                 </p>
-                                <div className="mt-2 rounded-xl bg-white/95 border border-amber-200 p-3 text-xs shadow-2xs">
+                                <div className="mt-2 rounded-xl bg-white/95 border border-amber-200 p-3 text-xs shadow-sm">
                                     <span className="font-bold text-slate-800">Catatan Evaluasi / Arahan Penolakan Sebelumnya:</span>
                                     <p className="mt-1 italic text-slate-700 bg-slate-50 p-2 rounded-lg border border-slate-100">
                                         "{requisition.notes_perencanaan}"
@@ -475,7 +475,7 @@ export default function Show({ requisition, rbaList = [], bludCashSummary = null
                 )}
 
                 {/* 2. Informasi Berkas Usulan (Divisi Style) */}
-                <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs space-y-4">
+                <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm space-y-4">
                     <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                         <h3 className="text-xs sm:text-sm font-bold text-slate-900">
                             Identitas Dokumen Usulan Belanja
@@ -552,7 +552,7 @@ export default function Show({ requisition, rbaList = [], bludCashSummary = null
                 {/* 3. Form Telaah Perencanaan */}
                 <form onSubmit={handleApprove} className="space-y-6">
                     {/* Pemetaan Rekening Anggaran RBA (Sederhana & Tanpa Dropdown Bertingkat Rumit) */}
-                    <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs space-y-3">
+                    <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-3">
                         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-3 border-b border-slate-100">
                             <div>
                                 <h2 className="text-xs sm:text-sm font-bold text-slate-900">
@@ -635,7 +635,7 @@ export default function Show({ requisition, rbaList = [], bludCashSummary = null
                     </div>
 
                     {/* Tabel Rincian Barang & Kuantitas Disetujui */}
-                    <div className="rounded-2xl border border-slate-200/80 bg-white shadow-xs overflow-hidden">
+                    <div className="rounded-2xl border border-slate-200/80 bg-white shadow-sm overflow-hidden">
                         <div className="border-b border-slate-100 bg-slate-50/60 px-6 py-4 flex items-center justify-between">
                             <div>
                                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800">
@@ -651,7 +651,7 @@ export default function Show({ requisition, rbaList = [], bludCashSummary = null
                                     <button
                                         type="button"
                                         onClick={handleApproveAll}
-                                        className="inline-flex items-center gap-1 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-300 px-3.5 py-1.5 text-xs font-bold transition cursor-pointer active:scale-95 shadow-2xs"
+                                        className="inline-flex items-center gap-1 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-300 px-3.5 py-1.5 text-xs font-bold transition cursor-pointer active:scale-95 shadow-sm"
                                         title="Sahkan seluruh kuantitas dan validasi barang/harga sesuai permintaan unit"
                                     >
                                         <Check size={15} /> <span>Sah Semua</span>
@@ -659,7 +659,7 @@ export default function Show({ requisition, rbaList = [], bludCashSummary = null
                                     <button
                                         type="button"
                                         onClick={handleResetAll}
-                                        className="rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 px-3.5 py-1.5 text-xs font-bold transition cursor-pointer active:scale-95 shadow-2xs"
+                                        className="rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 px-3.5 py-1.5 text-xs font-bold transition cursor-pointer active:scale-95 shadow-sm"
                                         title="Reset seluruh volume disahkan menjadi 0 dan status validasi"
                                     >
                                         Reset (0)
@@ -1006,7 +1006,7 @@ export default function Show({ requisition, rbaList = [], bludCashSummary = null
                                     <button
                                         type="submit"
                                         disabled={processing}
-                                        className="w-full sm:w-auto inline-flex justify-center items-center gap-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 active:scale-95 px-4 py-2 text-xs font-bold text-white shadow-2xs transition cursor-pointer disabled:opacity-50 whitespace-nowrap"
+                                        className="w-full sm:w-auto inline-flex justify-center items-center gap-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 active:scale-95 px-4 py-2 text-xs font-bold text-white shadow-sm transition cursor-pointer disabled:opacity-50 whitespace-nowrap"
                                     >
                                         {processing ? (
                                             <>

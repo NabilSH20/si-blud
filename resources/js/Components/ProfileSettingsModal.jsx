@@ -216,7 +216,7 @@ export default function ProfileSettingsModal({ show = false, onClose = () => {} 
                     {activeTab === 'profile' ? (
                         <form id="profile-modal-form" onSubmit={handleProfileSubmit} className="space-y-4">
                             {/* Avatar Upload */}
-                            <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs">
+                            <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
                                 <label className="block text-xs font-semibold text-slate-700 mb-2.5">
                                     Foto Profil Akun
                                 </label>
@@ -226,10 +226,10 @@ export default function ProfileSettingsModal({ show = false, onClose = () => {} 
                                             <img
                                                 src={avatarPreview}
                                                 alt={authUser.name}
-                                                className="h-16 w-16 rounded-full object-cover ring-2 ring-teal-500/30 shadow-2xs"
+                                                className="h-16 w-16 rounded-full object-cover ring-2 ring-teal-500/30 shadow-sm"
                                             />
                                         ) : (
-                                            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-teal-600 font-bold text-xl text-white shadow-2xs">
+                                            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-teal-600 font-bold text-xl text-white shadow-sm">
                                                 {authUser.name?.charAt(0).toUpperCase() || 'U'}
                                             </div>
                                         )}
@@ -246,7 +246,7 @@ export default function ProfileSettingsModal({ show = false, onClose = () => {} 
                                             <button
                                                 type="button"
                                                 onClick={() => fileInputRef.current?.click()}
-                                                className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition cursor-pointer shadow-2xs"
+                                                className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition cursor-pointer shadow-sm"
                                             >
                                                 Pilih Foto Baru
                                             </button>
@@ -269,7 +269,7 @@ export default function ProfileSettingsModal({ show = false, onClose = () => {} 
                             </div>
 
                             {/* Data Isian Pegawai */}
-                            <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs space-y-3.5">
+                            <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm space-y-3.5">
                                 {/* Nama Lengkap & Gelar */}
                                 <div>
                                     <label className="block text-xs font-semibold text-slate-700 mb-1">
@@ -281,7 +281,7 @@ export default function ProfileSettingsModal({ show = false, onClose = () => {} 
                                         onChange={(e) => setProfileData('name', e.target.value)}
                                         required
                                         placeholder="Contoh: dr. Hendra, Sp.KJ"
-                                        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm text-slate-900 placeholder-slate-400 focus:border-teal-600 focus:ring-1 focus:ring-teal-600 transition shadow-2xs"
+                                        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm text-slate-900 placeholder-slate-400 focus:border-teal-600 focus:ring-1 focus:ring-teal-600 transition shadow-sm"
                                     />
                                     <InputError message={profileErrors.name} className="mt-1" />
                                 </div>
@@ -297,7 +297,7 @@ export default function ProfileSettingsModal({ show = false, onClose = () => {} 
                                         onChange={(e) => setProfileData('email', e.target.value)}
                                         required
                                         placeholder="nama@rsjtampan.riau.go.id"
-                                        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm text-slate-900 placeholder-slate-400 focus:border-teal-600 focus:ring-1 focus:ring-teal-600 transition shadow-2xs"
+                                        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm text-slate-900 placeholder-slate-400 focus:border-teal-600 focus:ring-1 focus:ring-teal-600 transition shadow-sm"
                                     />
                                     <InputError message={profileErrors.email} className="mt-1" />
                                 </div>
@@ -326,7 +326,7 @@ export default function ProfileSettingsModal({ show = false, onClose = () => {} 
                     ) : (
                         <form id="password-modal-form" onSubmit={handlePasswordSubmit} className="space-y-4">
                             {/* Tips Ramah untuk Pengguna Non-Teknis */}
-                            <div className="rounded-xl bg-teal-50 border border-teal-200 p-3.5 text-xs text-teal-900 flex items-start gap-2.5 shadow-2xs">
+                            <div className="rounded-xl bg-teal-50 border border-teal-200 p-3.5 text-xs text-teal-900 flex items-start gap-2.5 shadow-sm">
                                 <span className="text-base leading-none">💡</span>
                                 <div className="space-y-0.5">
                                     <p className="font-bold">Tips Mengganti Kata Sandi:</p>
@@ -336,7 +336,7 @@ export default function ProfileSettingsModal({ show = false, onClose = () => {} 
                                 </div>
                             </div>
 
-                            <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs space-y-3.5">
+                            <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm space-y-3.5">
                                 {/* Kata Sandi Saat Ini */}
                                 <div>
                                     <label className="block text-xs font-semibold text-slate-700 mb-1">
@@ -350,7 +350,7 @@ export default function ProfileSettingsModal({ show = false, onClose = () => {} 
                                             autoComplete="current-password"
                                             required
                                             placeholder="Masukkan kata sandi lama Anda"
-                                            className="w-full rounded-lg border border-slate-300 bg-white pl-3 pr-10 py-2 text-xs sm:text-sm text-slate-900 placeholder-slate-400 focus:border-teal-600 focus:ring-1 focus:ring-teal-600 transition shadow-2xs"
+                                            className="w-full rounded-lg border border-slate-300 bg-white pl-3 pr-10 py-2 text-xs sm:text-sm text-slate-900 placeholder-slate-400 focus:border-teal-600 focus:ring-1 focus:ring-teal-600 transition shadow-sm"
                                         />
                                         <button
                                             type="button"
@@ -387,7 +387,7 @@ export default function ProfileSettingsModal({ show = false, onClose = () => {} 
                                             autoComplete="new-password"
                                             required
                                             placeholder="Minimal 8 karakter baru"
-                                            className="w-full rounded-lg border border-slate-300 bg-white pl-3 pr-10 py-2 text-xs sm:text-sm text-slate-900 placeholder-slate-400 focus:border-teal-600 focus:ring-1 focus:ring-teal-600 transition shadow-2xs"
+                                            className="w-full rounded-lg border border-slate-300 bg-white pl-3 pr-10 py-2 text-xs sm:text-sm text-slate-900 placeholder-slate-400 focus:border-teal-600 focus:ring-1 focus:ring-teal-600 transition shadow-sm"
                                         />
                                         <button
                                             type="button"
@@ -436,7 +436,7 @@ export default function ProfileSettingsModal({ show = false, onClose = () => {} 
                                             autoComplete="new-password"
                                             required
                                             placeholder="Ketik ulang kata sandi baru Anda"
-                                            className={`w-full rounded-lg border bg-white pl-3 pr-10 py-2 text-xs sm:text-sm text-slate-900 placeholder-slate-400 transition shadow-2xs ${
+                                            className={`w-full rounded-lg border bg-white pl-3 pr-10 py-2 text-xs sm:text-sm text-slate-900 placeholder-slate-400 transition shadow-sm ${
                                                 passwordsMismatch
                                                     ? 'border-amber-400 focus:border-amber-500 focus:ring-1 focus:ring-amber-500'
                                                     : 'border-slate-300 focus:border-teal-600 focus:ring-1 focus:ring-teal-600'
@@ -483,7 +483,7 @@ export default function ProfileSettingsModal({ show = false, onClose = () => {} 
                             type="submit"
                             form="profile-modal-form"
                             disabled={profileProcessing}
-                            className="inline-flex items-center gap-2 rounded-xl bg-teal-600 hover:bg-teal-700 active:scale-95 px-5 py-2 text-xs font-bold text-white shadow-xs transition cursor-pointer disabled:opacity-60"
+                            className="inline-flex items-center gap-2 rounded-xl bg-teal-600 hover:bg-teal-700 active:scale-95 px-5 py-2 text-xs font-bold text-white shadow-sm transition cursor-pointer disabled:opacity-60"
                         >
                             {profileProcessing ? (
                                 <>
@@ -502,7 +502,7 @@ export default function ProfileSettingsModal({ show = false, onClose = () => {} 
                             type="submit"
                             form="password-modal-form"
                             disabled={passwordProcessing}
-                            className="inline-flex items-center gap-2 rounded-xl bg-teal-600 hover:bg-teal-700 active:scale-95 px-5 py-2 text-xs font-bold text-white shadow-xs transition cursor-pointer disabled:opacity-60"
+                            className="inline-flex items-center gap-2 rounded-xl bg-teal-600 hover:bg-teal-700 active:scale-95 px-5 py-2 text-xs font-bold text-white shadow-sm transition cursor-pointer disabled:opacity-60"
                         >
                             {passwordProcessing ? (
                                 <>

@@ -96,7 +96,7 @@ export default function Dashboard({
             <Head title="Dashboard Global - Super Admin SIM-RS" />
 
             {/* Main Clean Canvas (Seragam dengan Dashboard Admin & Unit) */}
-            <div className="min-h-screen bg-white rounded-2xl p-6 sm:p-8 border border-slate-200/80 shadow-xs space-y-6">
+            <div className="min-h-screen bg-white rounded-2xl p-6 sm:p-8 border border-slate-200/80 shadow-sm space-y-6">
                 {/* 1. Header Row */}
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between pb-6 border-b border-slate-100">
                     <div>
@@ -120,7 +120,7 @@ export default function Dashboard({
                         <div className="flex items-center gap-2">
                             <Link
                                 href={route('superadmin.fiscal-years.index')}
-                                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 active:scale-95 px-3 py-1.5 text-xs font-bold text-slate-700 shadow-2xs transition cursor-pointer"
+                                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 active:scale-95 px-3 py-1.5 text-xs font-bold text-slate-700 shadow-sm transition cursor-pointer"
                                 title="Buka Manajemen Tahun Anggaran"
                             >
                                 <Calendar className="h-3.5 w-3.5 text-teal-600" />
@@ -147,7 +147,7 @@ export default function Dashboard({
                 {/* 2. Kartu KPI Utama 4 Kolom */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                     {/* Card 1: Pagu RBA */}
-                    <div className="rounded-2xl border border-slate-200/80 bg-white p-4.5 shadow-xs">
+                    <div className="rounded-2xl border border-slate-200/80 bg-white p-4.5 shadow-sm">
                         <div className="flex items-center justify-between">
                             <span className="text-xs font-bold text-slate-500">Pagu RBA Pergeseran</span>
                             <div className="rounded-xl bg-amber-50 p-2 text-amber-600 border border-amber-200">
@@ -165,7 +165,7 @@ export default function Dashboard({
                     </div>
 
                     {/* Card 2: Realisasi Belanja */}
-                    <div className="rounded-2xl border border-slate-200/80 bg-white p-4.5 shadow-xs">
+                    <div className="rounded-2xl border border-slate-200/80 bg-white p-4.5 shadow-sm">
                         <div className="flex items-center justify-between">
                             <span className="text-xs font-bold text-slate-500">Realisasi Belanja Disetujui</span>
                             <div className="rounded-xl bg-emerald-50 p-2 text-emerald-600 border border-emerald-200">
@@ -183,7 +183,7 @@ export default function Dashboard({
                     </div>
 
                     {/* Card 3: Penerimaan Pendapatan */}
-                    <div className="rounded-2xl border border-slate-200/80 bg-white p-4.5 shadow-xs">
+                    <div className="rounded-2xl border border-slate-200/80 bg-white p-4.5 shadow-sm">
                         <div className="flex items-center justify-between">
                             <span className="text-xs font-bold text-slate-500">Penerimaan Pendapatan</span>
                             <div className="rounded-xl bg-teal-50 p-2 text-teal-600 border border-teal-200">
@@ -201,7 +201,7 @@ export default function Dashboard({
                     </div>
 
                     {/* Card 4: Pengguna & Struktur */}
-                    <div className="rounded-2xl border border-slate-200/80 bg-white p-4.5 shadow-xs">
+                    <div className="rounded-2xl border border-slate-200/80 bg-white p-4.5 shadow-sm">
                         <div className="flex items-center justify-between">
                             <span className="text-xs font-bold text-slate-500">Pengguna Terdaftar</span>
                             <div className="rounded-xl bg-slate-50 p-2 text-slate-700 border border-slate-200">
@@ -227,7 +227,7 @@ export default function Dashboard({
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
                     <Link
                         href={route('superadmin.users.index')}
-                        className="flex items-center gap-3 p-3.5 rounded-2xl border border-slate-200/80 bg-white hover:border-teal-300 hover:bg-teal-50/30 transition group shadow-2xs"
+                        className="flex items-center gap-3 p-3.5 rounded-2xl border border-slate-200/80 bg-white hover:border-teal-300 hover:bg-teal-50/30 transition group shadow-sm"
                     >
                         <div className="p-2.5 rounded-xl bg-teal-50 text-teal-600 group-hover:bg-teal-600 group-hover:text-white transition border border-teal-100">
                             <Users className="h-4 w-4" />
@@ -240,7 +240,7 @@ export default function Dashboard({
 
                     <Link
                         href={route('superadmin.monitoring.rba')}
-                        className="flex items-center gap-3 p-3.5 rounded-2xl border border-slate-200/80 bg-white hover:border-amber-300 hover:bg-amber-50/30 transition group shadow-2xs"
+                        className="flex items-center gap-3 p-3.5 rounded-2xl border border-slate-200/80 bg-white hover:border-amber-300 hover:bg-amber-50/30 transition group shadow-sm"
                     >
                         <div className="p-2.5 rounded-xl bg-amber-50 text-amber-600 group-hover:bg-amber-600 group-hover:text-white transition border border-amber-100">
                             <FileSpreadsheet className="h-4 w-4" />
@@ -253,7 +253,7 @@ export default function Dashboard({
 
                     <Link
                         href={route('superadmin.fiscal-years.index')}
-                        className="flex items-center gap-3 p-3.5 rounded-2xl border border-slate-200/80 bg-white hover:border-emerald-300 hover:bg-emerald-50/30 transition group shadow-2xs"
+                        className="flex items-center gap-3 p-3.5 rounded-2xl border border-slate-200/80 bg-white hover:border-emerald-300 hover:bg-emerald-50/30 transition group shadow-sm"
                     >
                         <div className="p-2.5 rounded-xl bg-emerald-50 text-emerald-600 group-hover:bg-emerald-600 group-hover:text-white transition border border-emerald-100">
                             <Calendar className="h-4 w-4" />
@@ -266,7 +266,7 @@ export default function Dashboard({
 
                     <Link
                         href={route('superadmin.settings.index')}
-                        className="flex items-center gap-3 p-3.5 rounded-2xl border border-slate-200/80 bg-white hover:border-purple-300 hover:bg-purple-50/30 transition group shadow-2xs"
+                        className="flex items-center gap-3 p-3.5 rounded-2xl border border-slate-200/80 bg-white hover:border-purple-300 hover:bg-purple-50/30 transition group shadow-sm"
                     >
                         <div className="p-2.5 rounded-xl bg-purple-50 text-purple-600 group-hover:bg-purple-600 group-hover:text-white transition border border-purple-100">
                             <Settings className="h-4 w-4" />
@@ -281,7 +281,7 @@ export default function Dashboard({
                 {/* 4. Grid Utama: Live Audit Feed + Status Usulan & Server */}
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                     {/* Left (2 Columns): Live Audit Log Feed */}
-                    <div className="lg:col-span-2 rounded-2xl border border-slate-200/80 bg-white shadow-xs overflow-hidden">
+                    <div className="lg:col-span-2 rounded-2xl border border-slate-200/80 bg-white shadow-sm overflow-hidden">
                         <div className="p-4 sm:p-5 border-b border-slate-200/80 bg-slate-50/50 flex items-center justify-between">
                             <div className="flex items-center gap-2">
                                 <Activity className="h-4 w-4 text-teal-600" />
@@ -355,7 +355,7 @@ export default function Dashboard({
                     {/* Right (1 Column): Sebaran Usulan & Status Server */}
                     <div className="space-y-6">
                         {/* Status Usulan Belanja */}
-                        <div className="rounded-2xl border border-slate-200/80 bg-white p-4 sm:p-5 shadow-xs">
+                        <div className="rounded-2xl border border-slate-200/80 bg-white p-4 sm:p-5 shadow-sm">
                             <h2 className="text-xs sm:text-sm font-bold text-slate-900 mb-3.5 flex items-center gap-2">
                                 <PieChart className="h-4 w-4 text-teal-600" />
                                 Status Usulan Belanja
@@ -383,7 +383,7 @@ export default function Dashboard({
                         </div>
 
                         {/* Server & Environment Info */}
-                        <div className="rounded-2xl border border-slate-200/80 bg-white p-4 sm:p-5 shadow-xs text-xs">
+                        <div className="rounded-2xl border border-slate-200/80 bg-white p-4 sm:p-5 shadow-sm text-xs">
                             <h2 className="text-xs sm:text-sm font-bold text-slate-900 mb-3.5 flex items-center gap-2">
                                 <Server className="h-4 w-4 text-teal-600" />
                                 Parameter Lingkungan SIM-RS

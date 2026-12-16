@@ -89,7 +89,7 @@ export default function Dashboard({
             <Head title="Dashboard Pengajuan Belanja - E-BLUD RSJ Tampan" />
 
             {/* Main Clean Canvas (Pure white, spacious, matching Admin dashboard) */}
-            <div className="min-h-screen bg-white rounded-2xl p-6 sm:p-8 border border-slate-200/80 shadow-xs space-y-6">
+            <div className="min-h-screen bg-white rounded-2xl p-6 sm:p-8 border border-slate-200/80 shadow-sm space-y-6">
                 {/* 1. Header Row */}
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between pb-6 border-b border-slate-100">
                     <div>
@@ -111,7 +111,7 @@ export default function Dashboard({
 
                         <Link
                             href={route('requisitions.index', { create: true })}
-                            className="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 active:scale-95 px-4 py-2 text-xs font-bold text-white shadow-2xs transition cursor-pointer"
+                            className="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 active:scale-95 px-4 py-2 text-xs font-bold text-white shadow-sm transition cursor-pointer"
                         >
                             <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" strokeWidth={2.2} stroke="currentColor">
                                 <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
@@ -219,7 +219,7 @@ export default function Dashboard({
                     </div>
 
                     {/* Table */}
-                    <div className="overflow-hidden rounded-xl border border-slate-200 shadow-2xs">
+                    <div className="overflow-hidden rounded-xl border border-slate-200 shadow-sm">
                         <div className="overflow-x-auto">
                             <table className="w-full text-left text-xs text-slate-700">
                                 <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-600 border-b border-slate-200">

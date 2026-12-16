@@ -2,7 +2,7 @@ import KeuanganLayout from '@/Layouts/KeuanganLayout';
 import { Head, Link, usePage } from '@inertiajs/react';
 import { useState, useEffect } from 'react';
 import {
-    PieChart, Pie, Cell, ResponsiveContainer, Tooltip as RechartsTooltip, Legend,
+    PieChart, Pie, ResponsiveContainer, Tooltip as RechartsTooltip, Legend,
     BarChart, Bar, XAxis, YAxis, CartesianGrid, AreaChart, Area
 } from 'recharts';
 
@@ -61,6 +61,11 @@ export default function Dashboard({
 
     const PIE_COLORS = ['#f59e0b', '#10b981', '#3b82f6', '#8b5cf6'];
 
+    const pieChartData = budget_chart_data.map((entry, index) => ({
+        ...entry,
+        fill: entry.fill || PIE_COLORS[index % PIE_COLORS.length],
+    }));
+
     // Custom Tooltip for BarChart
     const CustomBarTooltip = ({ active, payload, label }) => {
         if (active && payload && payload.length) {
@@ -86,7 +91,7 @@ export default function Dashboard({
             <div className="min-h-screen space-y-6">
                 
                 {/* 1. Header Row (Glassy/Clean) */}
-                <div className="bg-white rounded-2xl p-6 sm:p-8 border border-slate-200/80 shadow-xs flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="bg-white rounded-2xl p-6 sm:p-8 border border-slate-200/80 shadow-sm flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <div>
                         <h1 className="text-2xl font-black tracking-tight text-slate-900 sm:text-3xl">
                             Dashboard Bagian Keuangan
@@ -107,13 +112,13 @@ export default function Dashboard({
                         <div className="flex flex-wrap items-center gap-2">
                             <Link
                                 href={route('revenues.index')}
-                                className="inline-flex items-center gap-1.5 rounded-xl border border-teal-600 bg-white hover:bg-teal-50 active:scale-95 px-3.5 py-2 text-xs font-bold text-teal-700 shadow-2xs transition cursor-pointer whitespace-nowrap"
+                                className="inline-flex items-center gap-1.5 rounded-xl border border-teal-600 bg-white hover:bg-teal-50 active:scale-95 px-3.5 py-2 text-xs font-bold text-teal-700 shadow-sm transition cursor-pointer whitespace-nowrap"
                             >
                                 <span>Kelola Pendapatan</span>
                             </Link>
                             <Link
                                 href={route('reports.revenue-monthly-matrix')}
-                                className="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 active:scale-95 px-4 py-2 text-xs font-bold text-white shadow-2xs transition cursor-pointer whitespace-nowrap"
+                                className="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 active:scale-95 px-4 py-2 text-xs font-bold text-white shadow-sm transition cursor-pointer whitespace-nowrap"
                             >
                                 <span>Matriks Realisasi 12 Bulan</span>
                             </Link>
@@ -184,7 +189,7 @@ export default function Dashboard({
                                             itemStyle={{ fontSize: '12px', fontWeight: 'bold' }}
                                         />
                                         <Pie
-                                            data={budget_chart_data}
+                                            data={pieChartData}
                                             dataKey="value"
                                             nameKey="name"
                                             cx="50%"
@@ -214,11 +219,7 @@ export default function Dashboard({
                                                 );
                                             }}
                                             labelLine={false}
-                                        >
-                                            {budget_chart_data.map((entry, index) => (
-                                                <Cell key={`cell-${index}`} fill={entry.fill || PIE_COLORS[index % PIE_COLORS.length]} />
-                                            ))}
-                                        </Pie>
+                                        />
                                         <Legend
                                             verticalAlign="bottom"
                                             iconType="circle"

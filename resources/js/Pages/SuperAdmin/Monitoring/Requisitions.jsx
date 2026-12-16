@@ -106,7 +106,7 @@ export default function MonitoringRequisitions({
                             <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
                             Mode Pengawas (Read-Only)
                         </span>
-                        <span className="inline-flex items-center gap-1.5 rounded-xl border border-teal-200 bg-teal-50 px-3 py-1.5 text-xs font-bold text-teal-800 shadow-2xs">
+                        <span className="inline-flex items-center gap-1.5 rounded-xl border border-teal-200 bg-teal-50 px-3 py-1.5 text-xs font-bold text-teal-800 shadow-sm">
                             <Calendar className="h-3.5 w-3.5 text-teal-600" />
                             TA: <span className="font-mono text-teal-900 font-bold">{active_year}</span>
                         </span>
@@ -114,7 +114,7 @@ export default function MonitoringRequisitions({
                 </div>
 
                 {/* 2. Main Card Container & Toolbar */}
-                <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+                <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
                     {/* Filter Bar */}
                     <div className="border-b border-slate-100 p-4 bg-white">
                         <form
@@ -163,7 +163,7 @@ export default function MonitoringRequisitions({
                             <div className="lg:col-span-2 flex items-center gap-2">
                                 <button
                                     type="submit"
-                                    className="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-teal-600 hover:bg-teal-700 active:scale-95 text-white rounded-xl text-xs font-bold shadow-2xs transition cursor-pointer"
+                                    className="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-teal-600 hover:bg-teal-700 active:scale-95 text-white rounded-xl text-xs font-bold shadow-sm transition cursor-pointer"
                                 >
                                     <Filter className="w-3.5 h-3.5" />
                                     Filter
@@ -171,7 +171,7 @@ export default function MonitoringRequisitions({
                                 <button
                                     type="button"
                                     onClick={handleReset}
-                                    className="inline-flex items-center justify-center gap-1 px-4 py-2 bg-white hover:bg-slate-50 active:scale-95 border border-slate-300 text-slate-700 rounded-xl text-xs font-bold shadow-2xs transition cursor-pointer"
+                                    className="inline-flex items-center justify-center gap-1 px-4 py-2 bg-white hover:bg-slate-50 active:scale-95 border border-slate-300 text-slate-700 rounded-xl text-xs font-bold shadow-sm transition cursor-pointer"
                                     title="Reset Filter"
                                 >
                                     <RotateCcw className="w-3.5 h-3.5" />
@@ -259,7 +259,7 @@ export default function MonitoringRequisitions({
                                                     <button
                                                         type="button"
                                                         onClick={() => setSelectedReq(req)}
-                                                        className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 hover:text-slate-900 active:scale-95 px-2.5 py-1.5 text-xs font-bold text-slate-700 shadow-2xs transition cursor-pointer"
+                                                        className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 hover:text-slate-900 active:scale-95 px-2.5 py-1.5 text-xs font-bold text-slate-700 shadow-sm transition cursor-pointer"
                                                     >
                                                         <Eye className="w-3.5 h-3.5" />
                                                         Detail
@@ -287,7 +287,7 @@ export default function MonitoringRequisitions({
                                         key={idx}
                                         href={link.url || '#'}
                                         preserveState
-                                        className={`px-3 py-1.5 rounded-xl font-bold transition shadow-2xs ${
+                                        className={`px-3 py-1.5 rounded-xl font-bold transition shadow-sm ${
                                             link.active
                                                 ? 'bg-emerald-600 text-white'
                                                 : link.url
@@ -355,7 +355,7 @@ export default function MonitoringRequisitions({
 
                         <div>
                             <span className="text-slate-500 font-bold block mb-1.5">Keperluan Belanja</span>
-                            <div className="p-3.5 bg-white border border-slate-200/80 rounded-xl text-slate-800 leading-relaxed shadow-2xs">
+                            <div className="p-3.5 bg-white border border-slate-200/80 rounded-xl text-slate-800 leading-relaxed shadow-sm">
                                 {selectedReq?.purpose || selectedReq?.urgency_reason || 'Tidak ada catatan keperluan.'}
                             </div>
                         </div>
@@ -384,7 +384,7 @@ export default function MonitoringRequisitions({
                         <button
                             type="button"
                             onClick={() => setSelectedReq(null)}
-                            className="rounded-xl border border-slate-300 bg-white hover:bg-slate-50 active:scale-95 px-4 py-2 text-xs font-bold text-slate-700 transition cursor-pointer shadow-2xs"
+                            className="rounded-xl border border-slate-300 bg-white hover:bg-slate-50 active:scale-95 px-4 py-2 text-xs font-bold text-slate-700 transition cursor-pointer shadow-sm"
                         >
                             Tutup
                         </button>

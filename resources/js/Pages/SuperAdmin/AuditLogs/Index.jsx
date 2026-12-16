@@ -240,7 +240,7 @@ export default function Index({
                 </div>
 
                 {/* 2. Panel Pemantauan Sesi Aktif & Force Logout */}
-                <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+                <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 px-5 py-4 bg-slate-50/60">
                         <div className="flex items-center gap-3">
                             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-50 text-teal-700 border border-teal-200">
@@ -264,7 +264,7 @@ export default function Index({
                         <button
                             type="button"
                             onClick={() => router.reload({ only: ['active_sessions', 'logs'] })}
-                            className="inline-flex items-center gap-1.5 self-start sm:self-auto rounded-xl border border-slate-300 bg-white hover:bg-slate-50 active:scale-95 px-3.5 py-2 text-xs font-bold text-slate-700 shadow-2xs transition cursor-pointer"
+                            className="inline-flex items-center gap-1.5 self-start sm:self-auto rounded-xl border border-slate-300 bg-white hover:bg-slate-50 active:scale-95 px-3.5 py-2 text-xs font-bold text-slate-700 shadow-sm transition cursor-pointer"
                         >
                             <RefreshCw className="h-3.5 w-3.5" />
                             <span>Segarkan Sesi</span>
@@ -357,7 +357,7 @@ export default function Index({
                                                     <button
                                                         type="button"
                                                         onClick={() => setForceLogoutTarget(sessionItem)}
-                                                        className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-600 hover:text-white hover:border-rose-600 text-rose-700 px-3 py-1.5 text-xs font-bold shadow-2xs transition cursor-pointer active:scale-95"
+                                                        className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-600 hover:text-white hover:border-rose-600 text-rose-700 px-3 py-1.5 text-xs font-bold shadow-sm transition cursor-pointer active:scale-95"
                                                     >
                                                         <LogOut className="h-3.5 w-3.5" />
                                                         <span>Keluarkan Paksa</span>
@@ -373,7 +373,7 @@ export default function Index({
                 </div>
 
                 {/* 3. Kontainer Utama & Filter */}
-                <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+                <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
                     {/* Toolbar Filter */}
                     <div className="border-b border-slate-100 p-4 bg-white space-y-4">
                         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-3 text-xs">
@@ -389,7 +389,7 @@ export default function Index({
                                         value={searchFilter}
                                         onChange={(e) => setSearchFilter(e.target.value)}
                                         placeholder="Cari nama, NIP, deskripsi, IP..."
-                                        className="w-full rounded-xl border border-slate-300 bg-white pl-9 pr-3 py-2 text-xs font-medium text-slate-800 placeholder-slate-400 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 shadow-2xs"
+                                        className="w-full rounded-xl border border-slate-300 bg-white pl-9 pr-3 py-2 text-xs font-medium text-slate-800 placeholder-slate-400 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 shadow-sm"
                                     />
                                 </div>
                             </div>
@@ -402,7 +402,7 @@ export default function Index({
                                 <select
                                     value={roleFilter}
                                     onChange={(e) => setRoleFilter(e.target.value)}
-                                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 shadow-2xs cursor-pointer"
+                                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 shadow-sm cursor-pointer"
                                 >
                                     <option value="ALL">Semua Role</option>
                                     {available_roles.map((r) => (
@@ -421,7 +421,7 @@ export default function Index({
                                 <select
                                     value={userFilter}
                                     onChange={(e) => setUserFilter(e.target.value)}
-                                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 shadow-2xs cursor-pointer"
+                                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 shadow-sm cursor-pointer"
                                 >
                                     <option value="ALL">Semua Pengguna</option>
                                     {users.map((u) => (
@@ -440,7 +440,7 @@ export default function Index({
                                 <select
                                     value={moduleFilter}
                                     onChange={(e) => setModuleFilter(e.target.value)}
-                                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 shadow-2xs cursor-pointer"
+                                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 shadow-sm cursor-pointer"
                                 >
                                     <option value="ALL">Semua Modul</option>
                                     {available_modules.map((m) => (
@@ -459,7 +459,7 @@ export default function Index({
                                 <select
                                     value={actionFilter}
                                     onChange={(e) => setActionFilter(e.target.value)}
-                                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 shadow-2xs cursor-pointer"
+                                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 shadow-sm cursor-pointer"
                                 >
                                     <option value="ALL">Semua Aksi</option>
                                     {available_actions.map((a) => (
@@ -479,7 +479,7 @@ export default function Index({
                                     type="date"
                                     value={dateFrom}
                                     onChange={(e) => setDateFrom(e.target.value)}
-                                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-mono font-medium text-slate-800 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 shadow-2xs"
+                                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-mono font-medium text-slate-800 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 shadow-sm"
                                 />
                             </div>
 
@@ -492,7 +492,7 @@ export default function Index({
                                     type="date"
                                     value={dateTo}
                                     onChange={(e) => setDateTo(e.target.value)}
-                                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-mono font-medium text-slate-800 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 shadow-2xs"
+                                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-mono font-medium text-slate-800 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 shadow-sm"
                                 />
                             </div>
                         </div>
@@ -506,7 +506,7 @@ export default function Index({
                                 <button
                                     type="button"
                                     onClick={resetFilters}
-                                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 active:scale-95 px-4 py-2 text-xs font-bold text-slate-700 shadow-2xs transition cursor-pointer"
+                                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 active:scale-95 px-4 py-2 text-xs font-bold text-slate-700 shadow-sm transition cursor-pointer"
                                 >
                                     <RotateCcw className="h-3.5 w-3.5" />
                                     <span>Reset</span>
@@ -514,7 +514,7 @@ export default function Index({
                                 <button
                                     type="button"
                                     onClick={applyFilters}
-                                    className="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 active:scale-95 px-4 py-2 text-xs font-bold text-white shadow-2xs transition cursor-pointer"
+                                    className="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 active:scale-95 px-4 py-2 text-xs font-bold text-white shadow-sm transition cursor-pointer"
                                 >
                                     <Filter className="h-3.5 w-3.5" />
                                     <span>Terapkan Filter</span>
@@ -616,7 +616,7 @@ export default function Index({
                                                         <button
                                                             type="button"
                                                             onClick={() => setInspectingLog(log)}
-                                                            className="inline-flex items-center gap-1 rounded-xl border border-teal-200 bg-teal-50 hover:bg-teal-100 hover:text-teal-900 text-teal-800 px-2.5 py-1.5 text-xs font-bold shadow-2xs transition cursor-pointer active:scale-95"
+                                                            className="inline-flex items-center gap-1 rounded-xl border border-teal-200 bg-teal-50 hover:bg-teal-100 hover:text-teal-900 text-teal-800 px-2.5 py-1.5 text-xs font-bold shadow-sm transition cursor-pointer active:scale-95"
                                                         >
                                                             <Code className="h-3.5 w-3.5" />
                                                             JSON
@@ -683,7 +683,7 @@ export default function Index({
                             type="button"
                             disabled={isForcingLogout}
                             onClick={handleConfirmForceLogout}
-                            className="inline-flex items-center gap-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 active:scale-95 px-4 py-2 text-xs font-bold text-white shadow-xs transition cursor-pointer disabled:opacity-60"
+                            className="inline-flex items-center gap-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 active:scale-95 px-4 py-2 text-xs font-bold text-white shadow-sm transition cursor-pointer disabled:opacity-60"
                         >
                             <LogOut className="h-3.5 w-3.5" />
                             <span>{isForcingLogout ? 'Menghentikan...' : 'Ya, Keluarkan Paksa'}</span>
@@ -750,7 +750,7 @@ export default function Index({
                         <button
                             type="button"
                             onClick={() => setInspectingLog(null)}
-                            className="rounded-xl border border-slate-300 bg-white hover:bg-slate-50 active:scale-95 px-4 py-2 text-xs font-bold text-slate-700 transition cursor-pointer shadow-2xs"
+                            className="rounded-xl border border-slate-300 bg-white hover:bg-slate-50 active:scale-95 px-4 py-2 text-xs font-bold text-slate-700 transition cursor-pointer shadow-sm"
                         >
                             Tutup
                         </button>

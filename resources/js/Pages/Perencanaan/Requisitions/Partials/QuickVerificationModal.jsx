@@ -479,7 +479,7 @@ export default function QuickVerificationModal({
                                 <button
                                     type="button"
                                     onClick={handleApproveAll}
-                                    className="inline-flex items-center gap-1 rounded-xl border border-teal-300 bg-teal-50 hover:bg-teal-100 active:scale-95 text-teal-800 px-3.5 py-1.5 text-xs font-bold shadow-2xs transition cursor-pointer"
+                                    className="inline-flex items-center gap-1 rounded-xl border border-teal-300 bg-teal-50 hover:bg-teal-100 active:scale-95 text-teal-800 px-3.5 py-1.5 text-xs font-bold shadow-sm transition cursor-pointer"
                                     title="Sahkan seluruh kuantitas dan validasi barang/harga sesuai permintaan unit"
                                 >
                                     <Check size={15} /> <span>Sah Semua</span>
@@ -487,7 +487,7 @@ export default function QuickVerificationModal({
                                 <button
                                     type="button"
                                     onClick={handleResetAll}
-                                    className="inline-flex items-center rounded-xl border border-slate-300 bg-white hover:bg-slate-50 active:scale-95 text-slate-700 px-3.5 py-1.5 text-xs font-bold shadow-2xs transition cursor-pointer"
+                                    className="inline-flex items-center rounded-xl border border-slate-300 bg-white hover:bg-slate-50 active:scale-95 text-slate-700 px-3.5 py-1.5 text-xs font-bold shadow-sm transition cursor-pointer"
                                     title="Reset seluruh volume disahkan menjadi 0 dan status validasi"
                                 >
                                     Reset (0)
@@ -702,7 +702,7 @@ export default function QuickVerificationModal({
                     )}
 
                     {/* Catatan / Rekomendasi Perencanaan */}
-                    <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs space-y-1.5">
+                    <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm space-y-1.5">
                         {isAnyItemExceedingSSH && (
                             <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 mb-2 flex items-start gap-2">
                                 <div className="text-amber-500 shrink-0"><AlertTriangle size={18} className="inline mr-1 text-amber-500" /></div>
@@ -724,7 +724,7 @@ export default function QuickVerificationModal({
                             value={notesPerencanaan}
                             onChange={(e) => setNotesPerencanaan(e.target.value)}
                             placeholder="Tuliskan catatan telaah atau arahan teknis untuk unit kerja pengusul..."
-                            className="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-teal-600 focus:ring-1 focus:ring-teal-600 transition shadow-2xs"
+                            className="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-teal-600 focus:ring-1 focus:ring-teal-600 transition shadow-sm"
                         />
                     </div>
 
@@ -784,7 +784,7 @@ export default function QuickVerificationModal({
                             type="button"
                             onClick={handleSubmitApprove}
                             disabled={isSubmitting}
-                            className="inline-flex items-center gap-2 rounded-xl bg-teal-600 hover:bg-teal-700 active:scale-95 px-5 py-2 text-xs font-bold text-white shadow-2xs transition cursor-pointer disabled:opacity-50 whitespace-nowrap"
+                            className="inline-flex items-center gap-2 rounded-xl bg-teal-600 hover:bg-teal-700 active:scale-95 px-5 py-2 text-xs font-bold text-white shadow-sm transition cursor-pointer disabled:opacity-50 whitespace-nowrap"
                         >
                             {isSubmitting ? (
                                 <>

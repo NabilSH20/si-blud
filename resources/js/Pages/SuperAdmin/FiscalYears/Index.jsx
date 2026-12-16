@@ -166,7 +166,7 @@ export default function Index({ fiscalYears = [], stats = {}, success, error }) 
 
             {/* Alerts */}
             {success && (
-                <div className="mb-5 flex items-center gap-3 rounded-2xl border-2 border-emerald-300 bg-emerald-50 p-4 text-sm font-bold text-emerald-900 shadow-xs">
+                <div className="mb-5 flex items-center gap-3 rounded-2xl border-2 border-emerald-300 bg-emerald-50 p-4 text-sm font-bold text-emerald-900 shadow-sm">
                     <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-200 text-emerald-900">
                         <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor">
                             <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" />
@@ -176,7 +176,7 @@ export default function Index({ fiscalYears = [], stats = {}, success, error }) 
                 </div>
             )}
             {error && (
-                <div className="mb-5 flex items-center gap-3 rounded-2xl border-2 border-rose-300 bg-rose-50 p-4 text-sm font-bold text-rose-900 shadow-xs">
+                <div className="mb-5 flex items-center gap-3 rounded-2xl border-2 border-rose-300 bg-rose-50 p-4 text-sm font-bold text-rose-900 shadow-sm">
                     <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-rose-200 text-rose-900">
                         <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor">
                             <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
@@ -188,7 +188,7 @@ export default function Index({ fiscalYears = [], stats = {}, success, error }) 
 
             {/* 2. Kartu Metrik Ringkasan Eksekutif */}
             <div className="mb-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+                <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
                     <div className="flex items-center justify-between">
                         <span className="text-xs font-bold text-slate-500">Tahun Default Sistem</span>
                         <div className="rounded-xl bg-amber-50 p-2 text-amber-600 border border-amber-200">
@@ -209,7 +209,7 @@ export default function Index({ fiscalYears = [], stats = {}, success, error }) 
                     </p>
                 </div>
 
-                <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+                <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
                     <div className="flex items-center justify-between">
                         <span className="text-xs font-bold text-slate-500">Tahun Anggaran Aktif</span>
                         <div className="rounded-xl bg-emerald-50 p-2 text-emerald-600 border border-emerald-200">
@@ -230,7 +230,7 @@ export default function Index({ fiscalYears = [], stats = {}, success, error }) 
                     </p>
                 </div>
 
-                <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+                <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
                     <div className="flex items-center justify-between">
                         <span className="text-xs font-bold text-slate-500">Tutup Buku (Terkunci)</span>
                         <div className="rounded-xl bg-rose-50 p-2 text-rose-600 border border-rose-200">
@@ -251,7 +251,7 @@ export default function Index({ fiscalYears = [], stats = {}, success, error }) 
                     </p>
                 </div>
 
-                <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+                <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
                     <div className="flex items-center justify-between">
                         <span className="text-xs font-bold text-slate-500">Total Periode Terdata</span>
                         <div className="rounded-xl bg-teal-50 p-2 text-teal-600 border border-teal-200">
@@ -271,7 +271,7 @@ export default function Index({ fiscalYears = [], stats = {}, success, error }) 
             </div>
 
             {/* 3. Kontainer Utama Tabel & Toolbar (Minimalis Putih Bersih Persis Admin) */}
-            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
                 {/* Single Row Toolbar */}
                 <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between border-b border-slate-100 bg-white">
                     <div className="flex flex-wrap items-center gap-2.5">
@@ -318,7 +318,7 @@ export default function Index({ fiscalYears = [], stats = {}, success, error }) 
                                     setSearch('');
                                     setStatusFilter('ALL');
                                 }}
-                                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 active:scale-95 px-4 py-2 text-xs font-bold text-slate-700 shadow-2xs transition cursor-pointer"
+                                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 active:scale-95 px-4 py-2 text-xs font-bold text-slate-700 shadow-sm transition cursor-pointer"
                             >
                                 Reset
                             </button>
@@ -335,7 +335,7 @@ export default function Index({ fiscalYears = [], stats = {}, success, error }) 
                         <button
                             type="button"
                             onClick={handleOpenCreate}
-                            className="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 active:scale-95 px-4 py-2 text-xs font-bold text-white shadow-2xs transition cursor-pointer whitespace-nowrap"
+                            className="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 active:scale-95 px-4 py-2 text-xs font-bold text-white shadow-sm transition cursor-pointer whitespace-nowrap"
                         >
                             <Plus className="h-4 w-4" />
                             Tambah Tahun Anggaran
@@ -387,7 +387,7 @@ export default function Index({ fiscalYears = [], stats = {}, success, error }) 
                                         {/* 1. Tahun & Keterangan */}
                                         <td className="px-5 py-4">
                                             <div className="flex items-center gap-3">
-                                                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-teal-50 border border-teal-200 text-teal-800 font-mono font-black text-sm shadow-2xs">
+                                                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-teal-50 border border-teal-200 text-teal-800 font-mono font-black text-sm shadow-sm">
                                                     {fy.year}
                                                 </div>
                                                 <div>
@@ -461,7 +461,7 @@ export default function Index({ fiscalYears = [], stats = {}, success, error }) 
                                                 <button
                                                     type="button"
                                                     onClick={() => setLockingYear(fy)}
-                                                    className={`inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-bold border transition cursor-pointer active:scale-95 shadow-2xs ${
+                                                    className={`inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-bold border transition cursor-pointer active:scale-95 shadow-sm ${
                                                         fy.is_locked
                                                             ? 'bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100'
                                                             : 'bg-rose-50 text-rose-800 border-rose-300 hover:bg-rose-100'
@@ -503,7 +503,7 @@ export default function Index({ fiscalYears = [], stats = {}, success, error }) 
                                                     <button
                                                         type="button"
                                                         onClick={() => handleSetDefault(fy)}
-                                                        className="inline-flex items-center gap-1 rounded-xl border border-teal-200 bg-teal-50 hover:bg-teal-100 hover:text-teal-900 active:scale-95 px-2.5 py-1.5 text-xs font-bold text-teal-800 shadow-2xs transition cursor-pointer"
+                                                        className="inline-flex items-center gap-1 rounded-xl border border-teal-200 bg-teal-50 hover:bg-teal-100 hover:text-teal-900 active:scale-95 px-2.5 py-1.5 text-xs font-bold text-teal-800 shadow-sm transition cursor-pointer"
                                                         title="Jadikan tahun ini sebagai default saat login"
                                                     >
                                                         <Star className="h-3.5 w-3.5 text-amber-500 fill-amber-500" />
@@ -514,7 +514,7 @@ export default function Index({ fiscalYears = [], stats = {}, success, error }) 
                                                 <button
                                                     type="button"
                                                     onClick={() => handleOpenEdit(fy)}
-                                                    className="inline-flex items-center gap-1 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 hover:text-amber-900 active:scale-95 px-3 py-1.5 text-xs font-bold text-amber-800 shadow-2xs transition cursor-pointer"
+                                                    className="inline-flex items-center gap-1 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 hover:text-amber-900 active:scale-95 px-3 py-1.5 text-xs font-bold text-amber-800 shadow-sm transition cursor-pointer"
                                                     title="Edit Tahun Anggaran"
                                                 >
                                                     <Edit3 className="h-3.5 w-3.5" />
@@ -571,7 +571,7 @@ export default function Index({ fiscalYears = [], stats = {}, success, error }) 
                                 onChange={(e) => setData('year', e.target.value)}
                                 disabled={modalMode === 'edit'}
                                 placeholder="Contoh: 2027"
-                                className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs font-bold text-slate-900 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 disabled:bg-slate-100 disabled:text-slate-500 shadow-2xs"
+                                className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs font-bold text-slate-900 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 disabled:bg-slate-100 disabled:text-slate-500 shadow-sm"
                             />
                             {errors.year && <p className="mt-1 text-xs text-rose-600 font-semibold">{errors.year}</p>}
                         </div>
@@ -585,7 +585,7 @@ export default function Index({ fiscalYears = [], stats = {}, success, error }) 
                                 value={data.name}
                                 onChange={(e) => setData('name', e.target.value)}
                                 placeholder="Contoh: Tahun Anggaran 2027"
-                                className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs font-medium text-slate-900 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 shadow-2xs"
+                                className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs font-medium text-slate-900 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 shadow-sm"
                             />
                             {errors.name && <p className="mt-1 text-xs text-rose-600 font-semibold">{errors.name}</p>}
                         </div>
@@ -599,7 +599,7 @@ export default function Index({ fiscalYears = [], stats = {}, success, error }) 
                                 onChange={(e) => setData('description', e.target.value)}
                                 rows={2}
                                 placeholder="Keterangan peruntukan atau catatan fiskal..."
-                                className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs font-medium text-slate-900 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 shadow-2xs"
+                                className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs font-medium text-slate-900 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 shadow-sm"
                             />
                             {errors.description && (
                                 <p className="mt-1 text-xs text-rose-600 font-semibold">{errors.description}</p>
@@ -670,14 +670,14 @@ export default function Index({ fiscalYears = [], stats = {}, success, error }) 
                         <button
                             type="button"
                             onClick={handleCloseModal}
-                            className="rounded-xl border border-slate-300 bg-white hover:bg-slate-50 active:scale-95 px-4 py-2 text-xs font-bold text-slate-700 transition cursor-pointer shadow-2xs"
+                            className="rounded-xl border border-slate-300 bg-white hover:bg-slate-50 active:scale-95 px-4 py-2 text-xs font-bold text-slate-700 transition cursor-pointer shadow-sm"
                         >
                             Batal
                         </button>
                         <button
                             type="submit"
                             disabled={processing}
-                            className="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 active:scale-95 px-4 py-2 text-xs font-bold text-white transition cursor-pointer shadow-2xs disabled:opacity-50"
+                            className="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 active:scale-95 px-4 py-2 text-xs font-bold text-white transition cursor-pointer shadow-sm disabled:opacity-50"
                         >
                             {processing ? 'Menyimpan...' : 'Simpan Tahun Anggaran'}
                         </button>
@@ -722,14 +722,14 @@ export default function Index({ fiscalYears = [], stats = {}, success, error }) 
                         <button
                             type="button"
                             onClick={() => setLockingYear(null)}
-                            className="rounded-xl border border-slate-300 bg-white hover:bg-slate-50 active:scale-95 px-4 py-2 text-xs font-bold text-slate-700 transition cursor-pointer shadow-2xs"
+                            className="rounded-xl border border-slate-300 bg-white hover:bg-slate-50 active:scale-95 px-4 py-2 text-xs font-bold text-slate-700 transition cursor-pointer shadow-sm"
                         >
                             Batal
                         </button>
                         <button
                             type="button"
                             onClick={handleToggleLock}
-                            className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold text-white transition cursor-pointer shadow-2xs active:scale-95 ${
+                            className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold text-white transition cursor-pointer shadow-sm active:scale-95 ${
                                 lockingYear?.is_locked
                                     ? 'bg-teal-600 hover:bg-teal-700'
                                     : 'bg-rose-600 hover:bg-rose-700'

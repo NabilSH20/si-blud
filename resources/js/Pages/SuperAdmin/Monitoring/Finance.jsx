@@ -58,7 +58,7 @@ export default function MonitoringFinance({
                             <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
                             Mode Pengawas (Read-Only)
                         </span>
-                        <span className="inline-flex items-center gap-1.5 rounded-xl border border-teal-200 bg-teal-50 px-3 py-1.5 text-xs font-bold text-teal-800 shadow-2xs">
+                        <span className="inline-flex items-center gap-1.5 rounded-xl border border-teal-200 bg-teal-50 px-3 py-1.5 text-xs font-bold text-teal-800 shadow-sm">
                             <Calendar className="h-3.5 w-3.5 text-teal-600" />
                             TA: <span className="font-mono text-teal-900 font-bold">{active_year}</span>
                         </span>
@@ -66,7 +66,7 @@ export default function MonitoringFinance({
                 </div>
 
                 {/* 2. Segregation of Duties Banner */}
-                <div className="p-4 rounded-2xl bg-teal-50/70 border border-teal-200/80 flex items-start gap-3 shadow-2xs">
+                <div className="p-4 rounded-2xl bg-teal-50/70 border border-teal-200/80 flex items-start gap-3 shadow-sm">
                     <Shield className="w-5 h-5 text-teal-600 shrink-0 mt-0.5" />
                     <div className="text-xs text-teal-950 leading-relaxed">
                         <strong className="font-bold text-teal-900">Segregation of Duties (Prinsip BLUD): </strong>
@@ -76,7 +76,7 @@ export default function MonitoringFinance({
 
                 {/* 3. Kartu Metrik Keuangan */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                    <div className="rounded-2xl border border-slate-200/80 bg-white p-4.5 shadow-xs">
+                    <div className="rounded-2xl border border-slate-200/80 bg-white p-4.5 shadow-sm">
                         <div className="flex items-center justify-between text-slate-500">
                             <span className="text-xs font-bold text-slate-500">Realisasi Pendapatan BLUD</span>
                             <div className="rounded-xl bg-emerald-50 p-2 text-emerald-600 border border-emerald-200">
@@ -91,7 +91,7 @@ export default function MonitoringFinance({
                         </div>
                     </div>
 
-                    <div className="rounded-2xl border border-slate-200/80 bg-white p-4.5 shadow-xs">
+                    <div className="rounded-2xl border border-slate-200/80 bg-white p-4.5 shadow-sm">
                         <div className="flex items-center justify-between text-slate-500">
                             <span className="text-xs font-bold text-slate-500">Plafon Anggaran DPA Divisi</span>
                             <div className="rounded-xl bg-blue-50 p-2 text-blue-600 border border-blue-200">
@@ -106,7 +106,7 @@ export default function MonitoringFinance({
                         </div>
                     </div>
 
-                    <div className="rounded-2xl border border-slate-200/80 bg-white p-4.5 shadow-xs">
+                    <div className="rounded-2xl border border-slate-200/80 bg-white p-4.5 shadow-sm">
                         <div className="flex items-center justify-between text-slate-500">
                             <span className="text-xs font-bold text-slate-500">Realisasi Belanja Disetujui</span>
                             <div className="rounded-xl bg-rose-50 p-2 text-rose-600 border border-rose-200">
@@ -121,7 +121,7 @@ export default function MonitoringFinance({
                         </div>
                     </div>
 
-                    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+                    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
                         <div className="flex items-center justify-between text-slate-500">
                             <span className="text-xs font-bold text-slate-500">Surplus / Defisit Kas</span>
                             <div className="rounded-xl bg-teal-50 p-2 text-teal-600 border border-teal-200">
@@ -144,7 +144,7 @@ export default function MonitoringFinance({
                 {/* 4. Grid Tabel Pendapatan & 10 Belanja Disetujui Terbaru */}
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
                     {/* Left: Revenues Table (7 cols) */}
-                    <div className="lg:col-span-7 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs flex flex-col">
+                    <div className="lg:col-span-7 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm flex flex-col">
                         <div className="p-4 sm:p-5 border-b border-slate-100 bg-white flex items-center justify-between">
                             <div>
                                 <h2 className="font-bold text-slate-900 text-xs sm:text-sm">
@@ -219,7 +219,7 @@ export default function MonitoringFinance({
                                             key={idx}
                                             href={link.url || '#'}
                                             preserveState
-                                            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition shadow-2xs ${
+                                            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition shadow-sm ${
                                                 link.active
                                                     ? 'bg-emerald-600 text-white'
                                                     : link.url
@@ -235,7 +235,7 @@ export default function MonitoringFinance({
                     </div>
 
                     {/* Right: Recent Disbursed (5 cols) */}
-                    <div className="lg:col-span-5 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs flex flex-col">
+                    <div className="lg:col-span-5 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm flex flex-col">
                         <div className="p-4 sm:p-5 border-b border-slate-100 bg-white">
                             <h2 className="font-bold text-slate-900 text-xs sm:text-sm">
                                 10 Usulan Belanja Disetujui Terkini

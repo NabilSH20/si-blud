@@ -602,7 +602,7 @@ export default function RequisitionFormModal({
                 {/* 1. Header Dialog */}
                 <div className="flex items-center justify-between border-b border-slate-200/80 bg-white px-6 py-4">
                     <div className="flex items-center gap-3">
-                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-600 text-white shadow-xs font-bold text-lg">
+                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-600 text-white shadow-sm font-bold text-lg">
                             <ClipboardList size={18} className="text-white" />
                         </div>
                         <div>
@@ -640,7 +640,7 @@ export default function RequisitionFormModal({
 
                     {/* Notice for Rejected Requisition */}
                     {isEdit && requisition?.status === 'Ditolak' && requisition?.notes_perencanaan && (
-                        <div className="rounded-xl border border-amber-300 bg-amber-50/90 p-4 text-xs text-amber-950 shadow-2xs space-y-1.5 animate-fade-in">
+                        <div className="rounded-xl border border-amber-300 bg-amber-50/90 p-4 text-xs text-amber-950 shadow-sm space-y-1.5 animate-fade-in">
                             <div className="flex items-center gap-2 font-bold text-amber-900">
                                 <AlertTriangle size={17} className="text-amber-600 shrink-0" />
                                 <span>Catatan Evaluasi Verifikator (Alasan Usulan Ditolak Sebelumnya):</span>
@@ -672,7 +672,7 @@ export default function RequisitionFormModal({
                     )}
 
                     {/* SECTION 1: Informasi Program & Kegiatan (Format Resmi RBA) */}
-                    <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs space-y-3">
+                    <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm space-y-3">
                         <div className="flex flex-wrap items-center justify-between border-b border-slate-100 pb-2 gap-2">
                             <h3 className="text-sm font-bold text-slate-900 border-b-2 border-emerald-500 pb-0.5 inline-block">
                                 1. Informasi Program & Kegiatan (RBA)
@@ -697,7 +697,7 @@ export default function RequisitionFormModal({
                                     onChange={(e) => setData('program', e.target.value)}
                                     title={data.program}
                                     placeholder="Program Peningkatan Pelayanan Kesehatan Pada BLUD"
-                                    className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs font-medium text-slate-800 focus:bg-white focus:border-teal-500 focus:ring-1 focus:ring-teal-500 transition shadow-2xs"
+                                    className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs font-medium text-slate-800 focus:bg-white focus:border-teal-500 focus:ring-1 focus:ring-teal-500 transition shadow-sm"
                                 />
                             </div>
 
@@ -711,7 +711,7 @@ export default function RequisitionFormModal({
                                     onChange={(e) => setData('kegiatan', e.target.value)}
                                     title={data.kegiatan}
                                     placeholder="Contoh: 1. Pelayanan Kesehatan"
-                                    className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs font-medium text-slate-800 focus:bg-white focus:border-teal-500 focus:ring-1 focus:ring-teal-500 transition shadow-2xs"
+                                    className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs font-medium text-slate-800 focus:bg-white focus:border-teal-500 focus:ring-1 focus:ring-teal-500 transition shadow-sm"
                                 />
                             </div>
 
@@ -728,7 +728,7 @@ export default function RequisitionFormModal({
                                     value={data.sub_kegiatan}
                                     onChange={(e) => setData('sub_kegiatan', e.target.value)}
                                     placeholder={`Contoh: PELAYANAN ${unitDisplayName.toUpperCase()} ${resolvedYear}`}
-                                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-900 focus:border-teal-500 focus:ring-1 focus:ring-teal-500 transition shadow-2xs"
+                                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-900 focus:border-teal-500 focus:ring-1 focus:ring-teal-500 transition shadow-sm"
                                 />
                                 <datalist id="subKegiatanOptionsList">
                                     {smartDefaultSub && <option value={smartDefaultSub} />}
@@ -750,7 +750,7 @@ export default function RequisitionFormModal({
                                     value={data.nomor_surat_unit}
                                     onChange={(e) => setData('nomor_surat_unit', e.target.value)}
                                     placeholder={`Contoh: 020/${(unit?.name || 'UNIT').split(' ')[0].toUpperCase()}/${resolvedYear}`}
-                                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 placeholder-slate-400 focus:border-teal-500 focus:ring-1 focus:ring-teal-500 transition shadow-2xs"
+                                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 placeholder-slate-400 focus:border-teal-500 focus:ring-1 focus:ring-teal-500 transition shadow-sm"
                                 />
                             </div>
 
@@ -763,14 +763,14 @@ export default function RequisitionFormModal({
                                     value={data.urgency_reason}
                                     onChange={(e) => setData('urgency_reason', e.target.value)}
                                     placeholder="Contoh: Kebutuhan operasional dan kelancaran pelayanan pasien..."
-                                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 placeholder-slate-400 focus:border-teal-500 focus:ring-1 focus:ring-teal-500 transition shadow-2xs"
+                                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 placeholder-slate-400 focus:border-teal-500 focus:ring-1 focus:ring-teal-500 transition shadow-sm"
                                 />
                             </div>
                         </div>
                     </div>
 
                     {/* SECTION 2: Tolok Ukur Kinerja (Format Resmi RBA Langsung di Form) */}
-                    <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs space-y-3">
+                    <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm space-y-3">
                         <div className="flex flex-wrap items-center justify-between border-b border-slate-100 pb-2 gap-2">
                             <div>
                                 <h3 className="text-sm font-bold text-slate-900 border-b-2 border-emerald-500 pb-0.5 inline-block">
@@ -808,7 +808,7 @@ export default function RequisitionFormModal({
                                             <p className="text-[11px] text-slate-400 mt-0.5">Total estimasi biaya dihitung otomatis dari rincian belanja di bawah.</p>
                                         </td>
                                         <td className="py-3 px-4 text-center align-middle">
-                                            <span className="inline-block px-3 py-1 rounded-lg bg-teal-50 text-teal-800 font-mono font-bold text-xs border border-teal-200 shadow-2xs">
+                                            <span className="inline-block px-3 py-1 rounded-lg bg-teal-50 text-teal-800 font-mono font-bold text-xs border border-teal-200 shadow-sm">
                                                 {formatRupiah(grandTotal)}
                                             </span>
                                         </td>
@@ -828,7 +828,7 @@ export default function RequisitionFormModal({
                                                 value={data.tolok_ukur_output}
                                                 onChange={(e) => setData('tolok_ukur_output', e.target.value)}
                                                 placeholder="Contoh: Tersedianya kebutuhan bahan dan sarana operasional pelayanan..."
-                                                className="w-full rounded-xl border border-slate-200 bg-white p-2.5 text-xs text-slate-800 placeholder-slate-400 focus:border-teal-500 focus:ring-1 focus:ring-teal-500 transition leading-relaxed resize-none shadow-2xs"
+                                                className="w-full rounded-xl border border-slate-200 bg-white p-2.5 text-xs text-slate-800 placeholder-slate-400 focus:border-teal-500 focus:ring-1 focus:ring-teal-500 transition leading-relaxed resize-none shadow-sm"
                                             />
                                         </td>
                                         <td className="py-3 px-4 align-middle text-center">
@@ -838,7 +838,7 @@ export default function RequisitionFormModal({
                                                     value={data.target_output}
                                                     onChange={(e) => setData('target_output', e.target.value)}
                                                     placeholder="100%"
-                                                    className="w-24 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs text-center font-bold text-slate-800 focus:border-teal-500 focus:ring-1 focus:ring-teal-500 transition shadow-2xs"
+                                                    className="w-24 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs text-center font-bold text-slate-800 focus:border-teal-500 focus:ring-1 focus:ring-teal-500 transition shadow-sm"
                                                 />
                                                 <span className="text-[10px] text-slate-400 font-medium">Target Capaian</span>
                                             </div>
@@ -859,7 +859,7 @@ export default function RequisitionFormModal({
                                                 value={data.tolok_ukur_outcome}
                                                 onChange={(e) => setData('tolok_ukur_outcome', e.target.value)}
                                                 placeholder="Contoh: Meningkatnya mutu pelayanan dan kepuasan pasien sesuai standar SPM..."
-                                                className="w-full rounded-xl border border-slate-200 bg-white p-2.5 text-xs text-slate-800 placeholder-slate-400 focus:border-teal-500 focus:ring-1 focus:ring-teal-500 transition leading-relaxed resize-none shadow-2xs"
+                                                className="w-full rounded-xl border border-slate-200 bg-white p-2.5 text-xs text-slate-800 placeholder-slate-400 focus:border-teal-500 focus:ring-1 focus:ring-teal-500 transition leading-relaxed resize-none shadow-sm"
                                             />
                                         </td>
                                         <td className="py-3 px-4 align-middle text-center">
@@ -869,7 +869,7 @@ export default function RequisitionFormModal({
                                                     value={data.target_outcome}
                                                     onChange={(e) => setData('target_outcome', e.target.value)}
                                                     placeholder="100%"
-                                                    className="w-24 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs text-center font-bold text-slate-800 focus:border-teal-500 focus:ring-1 focus:ring-teal-500 transition shadow-2xs"
+                                                    className="w-24 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs text-center font-bold text-slate-800 focus:border-teal-500 focus:ring-1 focus:ring-teal-500 transition shadow-sm"
                                                 />
                                                 <span className="text-[10px] text-slate-400 font-medium">Target Capaian</span>
                                             </div>
@@ -881,7 +881,7 @@ export default function RequisitionFormModal({
                     </div>
 
                     {/* SECTION 3: Klasifikasi Kode Rekening BLUD (100% Dinamis dari Database) */}
-                    <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs space-y-3.5">
+                    <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm space-y-3.5">
                         <div className="flex flex-wrap items-center justify-between border-b border-slate-100 pb-2.5 gap-2">
                             <div>
                                 <h3 className="text-sm font-bold text-slate-900 border-b-2 border-emerald-500 pb-0.5 inline-block">
@@ -905,7 +905,7 @@ export default function RequisitionFormModal({
                                     setAccountSearchQuery('');
                                 }}
                                 className={`flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-bold transition-all cursor-pointer ${selectedKategori === 'Operasi'
-                                    ? 'bg-white text-emerald-700 shadow-xs border border-slate-200/60'
+                                    ? 'bg-white text-emerald-700 shadow-sm border border-slate-200/60'
                                     : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/50'
                                     }`}
                             >
@@ -919,7 +919,7 @@ export default function RequisitionFormModal({
                                     setAccountSearchQuery('');
                                 }}
                                 className={`flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-bold transition-all cursor-pointer ${selectedKategori === 'Modal'
-                                    ? 'bg-white text-teal-700 shadow-xs border border-slate-200/60'
+                                    ? 'bg-white text-teal-700 shadow-sm border border-slate-200/60'
                                     : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/50'
                                     }`}
                             >
@@ -939,7 +939,7 @@ export default function RequisitionFormModal({
                                     <select
                                         value={selectedRincianObjekId}
                                         onChange={(e) => setSelectedRincianObjekId(e.target.value)}
-                                        className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800 focus:border-teal-500 focus:ring-1 focus:ring-teal-500 cursor-pointer transition-colors shadow-2xs"
+                                        className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800 focus:border-teal-500 focus:ring-1 focus:ring-teal-500 cursor-pointer transition-colors shadow-sm"
                                     >
                                         {filteredLeafAccounts.length === 0 ? (
                                             <option value="">Tidak ada rekening yang cocok dengan pencarian</option>
@@ -972,7 +972,7 @@ export default function RequisitionFormModal({
                                         value={accountSearchQuery}
                                         onChange={(e) => setAccountSearchQuery(e.target.value)}
                                         placeholder="Ketik nama atau kode..."
-                                        className="w-full rounded-xl border border-slate-200 bg-slate-50/50 pl-8 pr-7 py-2 text-xs text-slate-800 placeholder-slate-400 focus:bg-white focus:border-teal-500 focus:ring-1 focus:ring-teal-500 transition shadow-2xs"
+                                        className="w-full rounded-xl border border-slate-200 bg-slate-50/50 pl-8 pr-7 py-2 text-xs text-slate-800 placeholder-slate-400 focus:bg-white focus:border-teal-500 focus:ring-1 focus:ring-teal-500 transition shadow-sm"
                                     />
                                     {accountSearchQuery && (
                                         <button
@@ -1011,7 +1011,7 @@ export default function RequisitionFormModal({
                     </div>
 
                     {/* SECTION 4: Input Rincian Barang */}
-                    <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs space-y-3">
+                    <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm space-y-3">
                         <div className="flex flex-wrap items-center justify-between border-b border-slate-100 pb-2 gap-2">
                             <div className="flex items-center gap-2">
                                 <h3 className="text-sm font-bold text-slate-900 border-b-2 border-emerald-500 pb-0.5 inline-block">
@@ -1063,7 +1063,7 @@ export default function RequisitionFormModal({
                                                         readOnly
                                                         value={selectedCatalogItem.name}
                                                         title="Uraian barang katalog terkunci. Klik tombol silang (X) untuk mencari barang lain."
-                                                        className="w-full rounded-xl border-2 border-teal-400 bg-teal-50/70 pl-8 pr-9 py-2 text-xs font-bold text-slate-900 cursor-default select-none focus:outline-none shadow-2xs"
+                                                        className="w-full rounded-xl border-2 border-teal-400 bg-teal-50/70 pl-8 pr-9 py-2 text-xs font-bold text-slate-900 cursor-default select-none focus:outline-none shadow-sm"
                                                     />
                                                     <button
                                                         type="button"
@@ -1071,7 +1071,7 @@ export default function RequisitionFormModal({
                                                         title="Batalkan pilihan barang & cari barang lain"
                                                         className="absolute inset-y-0 right-0 flex items-center pr-2.5 text-slate-500 hover:text-rose-600 transition cursor-pointer"
                                                     >
-                                                        <span className="flex h-5 w-5 items-center justify-center rounded-full bg-white border border-slate-200 hover:border-rose-300 hover:bg-rose-50 shadow-2xs">
+                                                        <span className="flex h-5 w-5 items-center justify-center rounded-full bg-white border border-slate-200 hover:border-rose-300 hover:bg-rose-50 shadow-sm">
                                                             <X size={12} />
                                                         </span>
                                                     </button>
@@ -1099,7 +1099,7 @@ export default function RequisitionFormModal({
                                                             }
                                                         }}
                                                         placeholder="Cari & pilih barang dari katalog rekening ini..."
-                                                        className="w-full rounded-xl border border-slate-300 bg-white pl-8 pr-8 py-2 text-xs text-slate-900 placeholder-slate-400 focus:border-teal-500 focus:ring-1 focus:ring-teal-500 transition shadow-2xs"
+                                                        className="w-full rounded-xl border border-slate-300 bg-white pl-8 pr-8 py-2 text-xs text-slate-900 placeholder-slate-400 focus:border-teal-500 focus:ring-1 focus:ring-teal-500 transition shadow-sm"
                                                     />
                                                     {inputName && (
                                                         <button
@@ -1190,7 +1190,7 @@ export default function RequisitionFormModal({
                                                         }
                                                     }}
                                                     placeholder="Ketik nama barang baru yang diusulkan..."
-                                                    className="w-full rounded-xl border-2 border-amber-300 bg-white pl-14 pr-3.5 py-2 text-xs font-semibold text-slate-900 focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition shadow-2xs"
+                                                    className="w-full rounded-xl border-2 border-amber-300 bg-white pl-14 pr-3.5 py-2 text-xs font-semibold text-slate-900 focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition shadow-sm"
                                                 />
                                             </div>
                                             <input
@@ -1198,7 +1198,7 @@ export default function RequisitionFormModal({
                                                 value={inputSpec}
                                                 onChange={(e) => setInputSpec(e.target.value)}
                                                 placeholder="Spesifikasi / merk / ukuran barang baru (opsional)..."
-                                                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-[11px] text-slate-700 placeholder-slate-400 focus:border-teal-500 focus:ring-1 focus:ring-teal-500 transition shadow-2xs"
+                                                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-[11px] text-slate-700 placeholder-slate-400 focus:border-teal-500 focus:ring-1 focus:ring-teal-500 transition shadow-sm"
                                             />
                                         </div>
                                     )}
@@ -1218,7 +1218,7 @@ export default function RequisitionFormModal({
                                             value={inputQty}
                                             onChange={(e) => setInputQty(e.target.value === '' ? '' : Math.max(1, parseInt(e.target.value, 10) || 1))}
                                             onBlur={(e) => setInputQty(Math.max(1, parseInt(e.target.value, 10) || 1))}
-                                            className="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs text-slate-900 focus:border-teal-500 focus:ring-1 focus:ring-teal-500 text-center font-bold shadow-2xs"
+                                            className="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs text-slate-900 focus:border-teal-500 focus:ring-1 focus:ring-teal-500 text-center font-bold shadow-sm"
                                         />
                                     </div>
 
@@ -1230,7 +1230,7 @@ export default function RequisitionFormModal({
                                         <select
                                             value={inputUnit}
                                             onChange={(e) => setInputUnit(e.target.value)}
-                                            className="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs text-slate-900 focus:border-teal-500 focus:ring-1 focus:ring-teal-500 cursor-pointer text-center font-medium shadow-2xs"
+                                            className="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs text-slate-900 focus:border-teal-500 focus:ring-1 focus:ring-teal-500 cursor-pointer text-center font-medium shadow-sm"
                                         >
                                             {COMMON_UNITS.map((u) => (
                                                 <option key={u} value={u}>
@@ -1260,7 +1260,7 @@ export default function RequisitionFormModal({
                                                 }
                                             }}
                                             placeholder="0"
-                                            className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 font-mono text-right font-medium focus:border-teal-500 focus:ring-1 focus:ring-teal-500 shadow-2xs"
+                                            className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 font-mono text-right font-medium focus:border-teal-500 focus:ring-1 focus:ring-teal-500 shadow-sm"
                                         />
                                         {!isManualMode &&
                                             selectedCatalogItem &&
@@ -1277,7 +1277,7 @@ export default function RequisitionFormModal({
                                         <label className="block text-xs font-bold text-slate-700 mb-1.5">
                                             Total Biaya (Rp)
                                         </label>
-                                        <div className="rounded-xl border border-teal-200 bg-teal-50/90 px-3 py-2 text-xs font-bold text-teal-900 font-mono text-right flex items-center justify-end h-[34px] shadow-2xs">
+                                        <div className="rounded-xl border border-teal-200 bg-teal-50/90 px-3 py-2 text-xs font-bold text-teal-900 font-mono text-right flex items-center justify-end h-[34px] shadow-sm">
                                             <span>{formatRupiah(Number(inputQty || 0) * Number(inputPrice || 0))}</span>
                                         </div>
                                     </div>
@@ -1307,7 +1307,7 @@ export default function RequisitionFormModal({
                                             type="button"
                                             onClick={() => handleSwitchToManualMode(selectedCatalogItem ? '' : inputName)}
                                             title="Barang tidak ada di katalog? Klik untuk input barang baru secara manual"
-                                            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 active:scale-95 px-4 py-2 text-xs font-bold text-amber-900 shadow-2xs transition cursor-pointer whitespace-nowrap"
+                                            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 active:scale-95 px-4 py-2 text-xs font-bold text-amber-900 shadow-sm transition cursor-pointer whitespace-nowrap"
                                         >
                                             <Plus className="h-4 w-4" />
                                             <span>Barang Baru</span>
@@ -1317,7 +1317,7 @@ export default function RequisitionFormModal({
                                             type="button"
                                             onClick={() => resetItemInputRow(false)}
                                             title="Batalkan mode barang baru & kembali ke pilih katalog"
-                                            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 active:scale-95 px-4 py-2 text-xs font-bold text-slate-700 shadow-2xs transition cursor-pointer whitespace-nowrap"
+                                            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 active:scale-95 px-4 py-2 text-xs font-bold text-slate-700 shadow-sm transition cursor-pointer whitespace-nowrap"
                                         >
                                             <X className="h-4 w-4" />
                                             <span>Pilih Katalog</span>
@@ -1327,7 +1327,7 @@ export default function RequisitionFormModal({
                                     <button
                                         type="button"
                                         onClick={handleAddItem}
-                                        className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-teal-600 bg-teal-600 hover:bg-teal-700 active:scale-95 px-4 py-2 text-xs font-bold text-white shadow-2xs transition cursor-pointer whitespace-nowrap"
+                                        className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-teal-600 bg-teal-600 hover:bg-teal-700 active:scale-95 px-4 py-2 text-xs font-bold text-white shadow-sm transition cursor-pointer whitespace-nowrap"
                                     >
                                         <Plus className="h-4 w-4" />
                                         <span>Tambah ke Daftar Usulan</span>
@@ -1338,7 +1338,7 @@ export default function RequisitionFormModal({
                     </div>
 
                     {/* SECTION 5: Tabel Daftar Usulan Belanja */}
-                    <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs space-y-3">
+                    <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm space-y-3">
                         <div className="flex flex-wrap items-center justify-between border-b border-slate-100 pb-2 gap-2">
                             <h3 className="text-sm font-bold text-slate-900 border-b-2 border-emerald-500 pb-0.5 inline-block">
                                 5. Daftar Barang yang Diusulkan
@@ -1408,7 +1408,7 @@ export default function RequisitionFormModal({
                                                         )}
                                                     </td>
                                                     <td className="px-3 py-3 text-center">
-                                                        <div className="inline-flex items-center rounded-xl border border-slate-300 bg-white p-0.5 shadow-2xs">
+                                                        <div className="inline-flex items-center rounded-xl border border-slate-300 bg-white p-0.5 shadow-sm">
                                                             <button
                                                                 type="button"
                                                                 disabled={(parseInt(it.quantity, 10) || 1) <= 1}
@@ -1504,7 +1504,7 @@ export default function RequisitionFormModal({
                                 <span className="text-xs font-bold uppercase tracking-wider text-slate-600">
                                     TOTAL ESTIMASI USULAN:
                                 </span>
-                                <span className="text-base sm:text-lg font-black text-teal-900 font-mono bg-teal-50 px-3.5 py-1 rounded-xl border border-teal-200 shadow-2xs">
+                                <span className="text-base sm:text-lg font-black text-teal-900 font-mono bg-teal-50 px-3.5 py-1 rounded-xl border border-teal-200 shadow-sm">
                                     {formatRupiah(grandTotal)}
                                 </span>
                             </div>
@@ -1526,7 +1526,7 @@ export default function RequisitionFormModal({
                         type="button"
                         onClick={handleSubmit}
                         disabled={processing || data.items.length === 0}
-                        className={`rounded-xl px-5 py-2 text-xs font-bold text-white shadow-xs transition cursor-pointer active:scale-95 ${processing || data.items.length === 0
+                        className={`rounded-xl px-5 py-2 text-xs font-bold text-white shadow-sm transition cursor-pointer active:scale-95 ${processing || data.items.length === 0
                             ? 'bg-slate-300 cursor-not-allowed'
                             : 'bg-teal-600 hover:bg-teal-700'
                             }`}

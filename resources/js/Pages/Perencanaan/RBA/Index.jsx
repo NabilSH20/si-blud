@@ -471,7 +471,7 @@ export default function Index({
                         <select
                             value={selected_year}
                             onChange={(e) => router.get(route('perencanaan.rba.index'), { year: e.target.value, tab: activeTab })}
-                            className="rounded-xl border border-slate-300 bg-white py-2 pl-3 pr-8 text-xs font-bold text-slate-800 shadow-2xs focus:border-teal-600 focus:ring-teal-500"
+                            className="rounded-xl border border-slate-300 bg-white py-2 pl-3 pr-8 text-xs font-bold text-slate-800 shadow-sm focus:border-teal-600 focus:ring-teal-500"
                         >
                             {available_years.map((y) => (
                                 <option key={y} value={y}>
@@ -487,7 +487,7 @@ export default function Index({
                         <select
                             value={current_shift?.id || ''}
                             onChange={(e) => router.get(route('perencanaan.rba.index'), { year: selected_year, shift_id: e.target.value, tab: activeTab })}
-                            className="rounded-xl border border-slate-300 bg-white py-2 pl-3 pr-8 text-xs font-bold text-slate-800 shadow-2xs focus:border-teal-600 focus:ring-teal-500"
+                            className="rounded-xl border border-slate-300 bg-white py-2 pl-3 pr-8 text-xs font-bold text-slate-800 shadow-sm focus:border-teal-600 focus:ring-teal-500"
                         >
                             {shifts.map((s) => (
                                 <option key={s.id} value={s.id}>
@@ -502,7 +502,7 @@ export default function Index({
                         <button
                             type="button"
                             onClick={() => setPrintDropdownOpen(!printDropdownOpen)}
-                            className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 px-3.5 py-2 text-xs font-bold text-slate-700 shadow-2xs transition active:scale-95 cursor-pointer"
+                            className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 px-3.5 py-2 text-xs font-bold text-slate-700 shadow-sm transition active:scale-95 cursor-pointer"
                             title="Pilih Format Cetak Dokumen RBA"
                         >
                             <svg className="h-4 w-4 text-teal-600" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
@@ -594,7 +594,7 @@ export default function Index({
                         <button
                             type="button"
                             onClick={() => setActivatingShift(current_shift)}
-                            className="inline-flex items-center gap-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 px-3.5 py-2 text-xs font-bold text-white shadow-2xs transition active:scale-95 cursor-pointer"
+                            className="inline-flex items-center gap-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 px-3.5 py-2 text-xs font-bold text-white shadow-sm transition active:scale-95 cursor-pointer"
                         >
                             Aktifkan Versi
                         </button>
@@ -732,7 +732,7 @@ export default function Index({
                         const actualSd = Number(rk.surplus_defisit_realisasi || 0);
                         const isActualSurplus = actualSd >= 0;
                         return (
-                            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
                                 <div className="flex items-start gap-3">
                                     <div className="rounded-xl bg-emerald-100 p-2 text-emerald-700 shrink-0">
                                         <CircleDollarSign className="h-5 w-5" />
@@ -797,7 +797,7 @@ export default function Index({
                     )}
 
                     {k.is_balanced === true && (
-                        <div className="rounded-2xl border border-teal-200 bg-teal-50/70 p-3.5 shadow-2xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-teal-950">
+                        <div className="rounded-2xl border border-teal-200 bg-teal-50/70 p-3.5 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-teal-950">
                             <div className="flex items-center gap-2.5">
                                 <div className="rounded-lg bg-teal-100 p-1.5 text-teal-700">
                                     <Sparkles className="h-4 w-4" />
@@ -824,7 +824,7 @@ export default function Index({
                             <button
                                 type="button"
                                 onClick={handleOpenPembiayaanModal}
-                                className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 px-4 py-2 text-xs font-bold text-slate-800 shadow-2xs transition active:scale-95 cursor-pointer shrink-0"
+                                className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 px-4 py-2 text-xs font-bold text-slate-800 shadow-sm transition active:scale-95 cursor-pointer shrink-0"
                             >
                                 <svg className="w-4 h-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg>
                                 Kelola Pembiayaan & SiLPA
@@ -1143,7 +1143,7 @@ export default function Index({
             {activeTab === 'PENDAPATAN' && (
                 <div className="space-y-6">
                     {/* Single Source of Truth Read-Only Banner */}
-                    <div className="rounded-2xl border border-teal-200 bg-teal-50/80 p-4 shadow-2xs flex items-start gap-3.5 text-teal-950">
+                    <div className="rounded-2xl border border-teal-200 bg-teal-50/80 p-4 shadow-sm flex items-start gap-3.5 text-teal-950">
                         <div className="rounded-xl bg-teal-100 p-2 text-teal-700 shrink-0 mt-0.5">
                             <Lock className="h-5 w-5" />
                         </div>
@@ -1164,7 +1164,7 @@ export default function Index({
 
                     {/* Baseline Reference Banner for Future Planning Years */}
                     {revenue_summary.is_future_planning && (
-                        <div className="rounded-2xl border border-blue-200 bg-blue-50/80 p-4 shadow-2xs flex items-start gap-3.5 text-blue-950">
+                        <div className="rounded-2xl border border-blue-200 bg-blue-50/80 p-4 shadow-sm flex items-start gap-3.5 text-blue-950">
                             <div className="rounded-xl bg-blue-100 p-2 text-blue-700 shrink-0 mt-0.5">
                                 <CircleDollarSign className="h-5 w-5" />
                             </div>
@@ -1193,7 +1193,7 @@ export default function Index({
                     )}
 
                     {/* Single-Row Toolbar & Category Filter */}
-                    <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200/90 shadow-2xs">
+                    <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200/90 shadow-sm">
                         <div className="flex flex-1 flex-wrap items-center gap-2.5">
                             {/* Search Box */}
                             <div className="relative w-full sm:w-72">
@@ -1225,7 +1225,7 @@ export default function Index({
                                     onClick={() => setRevenueCategoryFilter('ALL')}
                                     className={`px-3 py-1 font-bold rounded-lg transition cursor-pointer ${
                                         revenueCategoryFilter === 'ALL'
-                                            ? 'bg-white text-slate-900 shadow-2xs'
+                                            ? 'bg-white text-slate-900 shadow-sm'
                                             : 'text-slate-600 hover:text-slate-900'
                                     }`}
                                 >
@@ -1236,7 +1236,7 @@ export default function Index({
                                     onClick={() => setRevenueCategoryFilter('1')}
                                     className={`px-3 py-1 font-bold rounded-lg transition cursor-pointer ${
                                         revenueCategoryFilter === '1'
-                                            ? 'bg-white text-teal-800 shadow-2xs'
+                                            ? 'bg-white text-teal-800 shadow-sm'
                                             : 'text-slate-600 hover:text-slate-900'
                                     }`}
                                 >
@@ -1247,7 +1247,7 @@ export default function Index({
                                     onClick={() => setRevenueCategoryFilter('3')}
                                     className={`px-3 py-1 font-bold rounded-lg transition cursor-pointer ${
                                         revenueCategoryFilter === '3'
-                                            ? 'bg-white text-blue-800 shadow-2xs'
+                                            ? 'bg-white text-blue-800 shadow-sm'
                                             : 'text-slate-600 hover:text-slate-900'
                                     }`}
                                 >
@@ -1258,7 +1258,7 @@ export default function Index({
                                     onClick={() => setRevenueCategoryFilter('4')}
                                     className={`px-3 py-1 font-bold rounded-lg transition cursor-pointer ${
                                         revenueCategoryFilter === '4'
-                                            ? 'bg-white text-slate-900 shadow-2xs'
+                                            ? 'bg-white text-slate-900 shadow-sm'
                                             : 'text-slate-600 hover:text-slate-900'
                                     }`}
                                 >
@@ -1269,7 +1269,7 @@ export default function Index({
                                     onClick={() => setRevenueCategoryFilter('5')}
                                     className={`px-3 py-1 font-bold rounded-lg transition cursor-pointer ${
                                         revenueCategoryFilter === '5'
-                                            ? 'bg-white text-slate-900 shadow-2xs'
+                                            ? 'bg-white text-slate-900 shadow-sm'
                                             : 'text-slate-600 hover:text-slate-900'
                                     }`}
                                 >
@@ -1286,7 +1286,7 @@ export default function Index({
                                     onClick={() => setRevenueViewMode('RINGKAS')}
                                     className={`px-3 py-1 rounded-lg transition cursor-pointer ${
                                         revenueViewMode === 'RINGKAS'
-                                            ? 'bg-white text-teal-800 shadow-2xs font-black'
+                                            ? 'bg-white text-teal-800 shadow-sm font-black'
                                             : 'text-slate-600 hover:text-slate-900'
                                     }`}
                                 >
@@ -1297,7 +1297,7 @@ export default function Index({
                                     onClick={() => setRevenueViewMode('PERGESERAN')}
                                     className={`px-3 py-1 rounded-lg transition cursor-pointer ${
                                         revenueViewMode === 'PERGESERAN'
-                                            ? 'bg-white text-slate-900 shadow-2xs font-black'
+                                            ? 'bg-white text-slate-900 shadow-sm font-black'
                                             : 'text-slate-600 hover:text-slate-900'
                                     }`}
                                 >
@@ -1308,7 +1308,7 @@ export default function Index({
                     </div>
 
                     {/* Revenue Minimalist Table */}
-                    <div className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-2xs">
+                    <div className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-sm">
                         <div className="overflow-x-auto">
                             <table className="min-w-full divide-y divide-slate-200 text-xs">
                                 <thead>
@@ -1478,7 +1478,7 @@ export default function Index({
             {activeTab === 'BELANJA' && (
                 <div className="space-y-6">
                     {/* Single-Row Toolbar: Search, Filter, and Mode Toggle */}
-                    <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200/90 shadow-2xs">
+                    <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200/90 shadow-sm">
                         <div className="flex flex-1 flex-wrap items-center gap-2.5">
                             {/* Search Box */}
                             <div className="relative w-full sm:w-72">
@@ -1510,7 +1510,7 @@ export default function Index({
                                     onClick={() => setExpenseCategoryFilter('ALL')}
                                     className={`px-3 py-1 font-bold rounded-lg transition cursor-pointer ${
                                         expenseCategoryFilter === 'ALL'
-                                            ? 'bg-white text-slate-900 shadow-2xs'
+                                            ? 'bg-white text-slate-900 shadow-sm'
                                             : 'text-slate-600 hover:text-slate-900'
                                     }`}
                                 >
@@ -1521,7 +1521,7 @@ export default function Index({
                                     onClick={() => setExpenseCategoryFilter('OPERASI')}
                                     className={`px-3 py-1 font-bold rounded-lg transition cursor-pointer ${
                                         expenseCategoryFilter === 'OPERASI'
-                                            ? 'bg-white text-teal-800 shadow-2xs'
+                                            ? 'bg-white text-teal-800 shadow-sm'
                                             : 'text-slate-600 hover:text-slate-900'
                                     }`}
                                 >
@@ -1532,7 +1532,7 @@ export default function Index({
                                     onClick={() => setExpenseCategoryFilter('MODAL')}
                                     className={`px-3 py-1 font-bold rounded-lg transition cursor-pointer ${
                                         expenseCategoryFilter === 'MODAL'
-                                            ? 'bg-white text-purple-800 shadow-2xs'
+                                            ? 'bg-white text-purple-800 shadow-sm'
                                             : 'text-slate-600 hover:text-slate-900'
                                     }`}
                                 >
@@ -1548,7 +1548,7 @@ export default function Index({
                                 onClick={() => setExpenseMatrixMode('RINGKAS')}
                                 className={`px-3 py-1 rounded-lg transition cursor-pointer ${
                                     expenseMatrixMode === 'RINGKAS'
-                                        ? 'bg-white text-teal-800 shadow-2xs font-black'
+                                        ? 'bg-white text-teal-800 shadow-sm font-black'
                                         : 'text-slate-600 hover:text-slate-900'
                                 }`}
                                 title="Tampilan Ramping Bebas Scroll Horizontal"
@@ -1560,7 +1560,7 @@ export default function Index({
                                 onClick={() => setExpenseMatrixMode('LENGKAP')}
                                 className={`px-3 py-1 rounded-lg transition cursor-pointer ${
                                     expenseMatrixMode === 'LENGKAP'
-                                        ? 'bg-white text-slate-900 shadow-2xs font-black'
+                                        ? 'bg-white text-slate-900 shadow-sm font-black'
                                         : 'text-slate-600 hover:text-slate-900'
                                 }`}
                                 title="Matriks Lengkap 16 Kolom Akuntansi"
@@ -1572,7 +1572,7 @@ export default function Index({
 
                     {/* MODE 1: TAMPILAN RINGKAS (Minimalis, Bebas Scroll Horizontal) */}
                     {expenseMatrixMode === 'RINGKAS' && (
-                        <div className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-2xs">
+                        <div className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-sm">
                             <div className="overflow-auto max-h-[70vh]">
                                 <table className="min-w-full divide-y divide-slate-200 text-xs">
                                     <thead className="sticky top-0 z-20">
@@ -1737,7 +1737,7 @@ export default function Index({
 
                     {/* MODE 2: MATRIKS LENGKAP (16 Kolom Akuntansi Sesuai Dokumen 1 RSJ) */}
                     {expenseMatrixMode === 'LENGKAP' && (
-                        <div className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-2xs">
+                        <div className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-sm">
                             <div className="border-b border-slate-200 bg-slate-50 px-4 py-2.5 flex items-center justify-between text-xs">
                                 <span className="font-bold text-slate-700">
                                     Matriks 16 Kolom Dokumen 1 RBA RS Jiwa Tampan ({current_shift?.shift_name})
@@ -1862,7 +1862,7 @@ export default function Index({
             {activeTab === 'RINCIAN_BARANG' && (
                 <div className="space-y-6">
                     {/* Minimalist Single-Row Toolbar (Persis Admin/Unit) */}
-                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-200/90 shadow-2xs">
+                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-200/90 shadow-sm">
                         <div className="flex flex-1 flex-wrap items-center gap-3">
                             <div className="relative flex-1 min-w-[220px] max-w-sm">
                                 <input
@@ -1881,7 +1881,7 @@ export default function Index({
                                     onClick={() => setStatusFilter('DISETUJUI')}
                                     className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
                                         statusFilter === 'DISETUJUI'
-                                            ? 'bg-white text-teal-800 shadow-2xs font-black'
+                                            ? 'bg-white text-teal-800 shadow-sm font-black'
                                             : 'text-slate-600 hover:text-slate-900'
                                     }`}
                                 >
@@ -1892,7 +1892,7 @@ export default function Index({
                                     onClick={() => setStatusFilter('SEMUA')}
                                     className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
                                         statusFilter === 'SEMUA'
-                                            ? 'bg-white text-slate-900 shadow-2xs font-black'
+                                            ? 'bg-white text-slate-900 shadow-sm font-black'
                                             : 'text-slate-600 hover:text-slate-900'
                                     }`}
                                 >
@@ -1917,7 +1917,7 @@ export default function Index({
                                 href={route('perencanaan.rba.print-rincian-belanja', current_shift?.id ? { year: selected_year, shift_id: current_shift.id } : { year: selected_year })}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 px-4 py-2 text-xs font-bold text-slate-700 shadow-2xs transition active:scale-95 cursor-pointer"
+                                className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 px-4 py-2 text-xs font-bold text-slate-700 shadow-sm transition active:scale-95 cursor-pointer"
                             >
                                 <span><Printer size={18} className="inline mr-1 text-slate-600" /></span>
                                 Cetak Rincian Belanja
@@ -2253,7 +2253,7 @@ export default function Index({
             {activeTab === 'SHIFTS' && (
                 <div className="space-y-6">
                     {/* LIST OF SHIFTS TABLE */}
-                    <div className="rounded-2xl border border-slate-200/90 bg-white overflow-hidden shadow-2xs">
+                    <div className="rounded-2xl border border-slate-200/90 bg-white overflow-hidden shadow-sm">
                         <div className="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                             <div>
                                 <h3 className="text-sm font-black text-slate-900 uppercase tracking-wider flex items-center gap-2">
@@ -2363,7 +2363,7 @@ export default function Index({
                                                                         tab: 'RINGKASAN',
                                                                     })
                                                                 }
-                                                                className="rounded-lg bg-white hover:bg-slate-50 px-2.5 py-1.5 text-xs font-bold text-slate-700 shadow-2xs transition cursor-pointer"
+                                                                className="rounded-lg bg-white hover:bg-slate-50 px-2.5 py-1.5 text-xs font-bold text-slate-700 shadow-sm transition cursor-pointer"
                                                                 title="Buka Dokumen Ini"
                                                             >
                                                                 Buka
@@ -2374,7 +2374,7 @@ export default function Index({
                                                             <button
                                                                 type="button"
                                                                 onClick={() => setActivatingShift(s)}
-                                                                className="rounded-lg bg-amber-600 hover:bg-amber-700 px-2.5 py-1.5 text-xs font-bold text-white shadow-2xs transition cursor-pointer"
+                                                                className="rounded-lg bg-amber-600 hover:bg-amber-700 px-2.5 py-1.5 text-xs font-bold text-white shadow-sm transition cursor-pointer"
                                                                 title="Aktifkan sebagai Acuan Resmi Rumah Sakit"
                                                             >
                                                                 Aktifkan
@@ -2386,7 +2386,7 @@ export default function Index({
                                                             <button
                                                                 type="button"
                                                                 onClick={() => setDeletingShift(s)}
-                                                                className="rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 p-1.5 text-xs font-bold shadow-2xs transition cursor-pointer"
+                                                                className="rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 p-1.5 text-xs font-bold shadow-sm transition cursor-pointer"
                                                                 title="Hapus Dokumen Pergeseran Ini"
                                                             >
                                                                 <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
@@ -2478,7 +2478,7 @@ export default function Index({
                                             min="0"
                                             value={itemForm.data.after_jasa_layanan}
                                             onChange={(e) => itemForm.setData('after_jasa_layanan', e.target.value)}
-                                            className="w-full rounded-xl font-mono py-2 px-3 text-xs shadow-2xs focus:border-teal-600 focus:ring-teal-500 font-bold text-slate-900"
+                                            className="w-full rounded-xl font-mono py-2 px-3 text-xs shadow-sm focus:border-teal-600 focus:ring-teal-500 font-bold text-slate-900"
                                         />
                                         <span className="mt-1 block text-[10px] text-slate-500">
                                             {formatRupiah(itemForm.data.after_jasa_layanan)}
@@ -2494,7 +2494,7 @@ export default function Index({
                                             min="0"
                                             value={itemForm.data.after_hasil_kerjasama}
                                             onChange={(e) => itemForm.setData('after_hasil_kerjasama', e.target.value)}
-                                            className="w-full rounded-xl font-mono py-2 px-3 text-xs shadow-2xs focus:border-teal-600 focus:ring-teal-500 font-bold text-slate-900"
+                                            className="w-full rounded-xl font-mono py-2 px-3 text-xs shadow-sm focus:border-teal-600 focus:ring-teal-500 font-bold text-slate-900"
                                         />
                                         <span className="mt-1 block text-[10px] text-slate-500">
                                             {formatRupiah(itemForm.data.after_hasil_kerjasama)}
@@ -2510,7 +2510,7 @@ export default function Index({
                                             min="0"
                                             value={itemForm.data.after_lain_lain_sah}
                                             onChange={(e) => itemForm.setData('after_lain_lain_sah', e.target.value)}
-                                            className="w-full rounded-xl font-mono py-2 px-3 text-xs shadow-2xs focus:border-teal-600 focus:ring-teal-500 font-bold text-slate-900"
+                                            className="w-full rounded-xl font-mono py-2 px-3 text-xs shadow-sm focus:border-teal-600 focus:ring-teal-500 font-bold text-slate-900"
                                         />
                                         <span className="mt-1 block text-[10px] text-slate-500">
                                             {formatRupiah(itemForm.data.after_lain_lain_sah)}
@@ -2526,7 +2526,7 @@ export default function Index({
                                             min="0"
                                             value={itemForm.data.after_silpa}
                                             onChange={(e) => itemForm.setData('after_silpa', e.target.value)}
-                                            className="w-full rounded-xl font-mono py-2 px-3 text-xs shadow-2xs focus:border-teal-600 focus:ring-teal-500 font-bold text-slate-900"
+                                            className="w-full rounded-xl font-mono py-2 px-3 text-xs shadow-sm focus:border-teal-600 focus:ring-teal-500 font-bold text-slate-900"
                                         />
                                         <span className="mt-1 block text-[10px] text-slate-500">
                                             {formatRupiah(itemForm.data.after_silpa)}
@@ -2542,7 +2542,7 @@ export default function Index({
                                             min="0"
                                             value={itemForm.data.after_apbd}
                                             onChange={(e) => itemForm.setData('after_apbd', e.target.value)}
-                                            className="w-full rounded-xl font-mono py-2 px-3 text-xs shadow-2xs focus:border-teal-600 focus:ring-teal-500 font-bold text-slate-900"
+                                            className="w-full rounded-xl font-mono py-2 px-3 text-xs shadow-sm focus:border-teal-600 focus:ring-teal-500 font-bold text-slate-900"
                                         />
                                         <span className="mt-1 block text-[10px] text-slate-500">
                                             {formatRupiah(itemForm.data.after_apbd)}
@@ -2558,7 +2558,7 @@ export default function Index({
                                             value={itemForm.data.keterangan}
                                             onChange={(e) => itemForm.setData('keterangan', e.target.value)}
                                             placeholder="Contoh: Berdasarkan Telaahan Staf PPTK Kegiatan mengenai penyesuaian pagu rekening..."
-                                            className="w-full rounded-xl py-2 px-3 text-xs font-medium focus:border-teal-600 focus:ring-teal-500 shadow-2xs"
+                                            className="w-full rounded-xl py-2 px-3 text-xs font-medium focus:border-teal-600 focus:ring-teal-500 shadow-sm"
                                         />
                                     </div>
                                 </div>
@@ -2705,7 +2705,7 @@ export default function Index({
                 <Modal show={showShiftModal} onClose={() => setShowShiftModal(false)} maxWidth="lg">
                     <form onSubmit={submitCreateShift} className="p-6">
                         <div className="flex items-center gap-3 border-b border-slate-200 pb-4">
-                            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-100 text-teal-800 text-lg font-bold shadow-2xs">
+                            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-100 text-teal-800 text-lg font-bold shadow-sm">
                                 <Plus size={18} className="inline mr-1" />
                             </span>
                             <div>
@@ -2799,7 +2799,7 @@ export default function Index({
                                     value={shiftForm.data.notes}
                                     onChange={(e) => shiftForm.setData('notes', e.target.value)}
                                     placeholder="Contoh: Penyesuaian SILPA dan optimalisasi belanja barang jasa..."
-                                    className="w-full rounded-xl py-2 px-3 text-xs font-medium focus:border-teal-600 focus:ring-teal-500 shadow-2xs"
+                                    className="w-full rounded-xl py-2 px-3 text-xs font-medium focus:border-teal-600 focus:ring-teal-500 shadow-sm"
                                 />
                             </div>
                         </div>
@@ -2829,7 +2829,7 @@ export default function Index({
                 <Modal show={!!activatingShift} onClose={() => setActivatingShift(null)} maxWidth="md">
                     <div className="p-6">
                         <div className="flex items-start gap-4">
-                            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-amber-100 text-amber-800 text-2xl font-bold shadow-2xs">
+                            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-amber-100 text-amber-800 text-2xl font-bold shadow-sm">
                                 <AlertTriangle size={18} className="inline mr-1 text-amber-500" />
                             </div>
                             <div className="flex-1 min-w-0 text-left">
@@ -2875,7 +2875,7 @@ export default function Index({
                 <Modal show={!!deletingShift} onClose={() => setDeletingShift(null)} maxWidth="md">
                     <div className="p-6">
                         <div className="flex items-start gap-4">
-                            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-rose-100 text-rose-600 text-2xl font-bold shadow-2xs">
+                            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-rose-100 text-rose-600 text-2xl font-bold shadow-sm">
                                 <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
                                     <path strokeLinecap="round" strokeLinejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
                                 </svg>

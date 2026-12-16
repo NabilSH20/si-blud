@@ -3,7 +3,7 @@ import { Head, Link, usePage } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import { 
     BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, Legend, ResponsiveContainer,
-    PieChart, Pie, Cell 
+    PieChart, Pie 
 } from 'recharts';
 
 const formatRupiah = (number) => {
@@ -83,9 +83,9 @@ export default function Dashboard({
     ];
 
     const pieData = [
-        { name: 'Menunggu Telaah', value: status_data.pending_perencanaan || 0, color: PIE_COLORS[3] }, // Amber
-        { name: 'Disetujui (ACC Final)', value: status_data.disetujui || 0, color: PIE_COLORS[2] }, // Emerald
-        { name: 'Ditolak', value: status_data.ditolak || 0, color: PIE_COLORS[1] }, // Rose
+        { name: 'Menunggu Telaah', value: status_data.pending_perencanaan || 0, fill: PIE_COLORS[3] }, // Amber
+        { name: 'Disetujui (ACC Final)', value: status_data.disetujui || 0, fill: PIE_COLORS[2] }, // Emerald
+        { name: 'Ditolak', value: status_data.ditolak || 0, fill: PIE_COLORS[1] }, // Rose
     ].filter(item => item.value > 0);
 
     // Custom Tooltip for BarChart
@@ -113,7 +113,7 @@ export default function Dashboard({
             <div className="min-h-screen space-y-6">
                 
                 {/* 1. Header Row (Glassy/Clean) */}
-                <div className="bg-white rounded-2xl p-6 sm:p-8 border border-slate-200/80 shadow-xs flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="bg-white rounded-2xl p-6 sm:p-8 border border-slate-200/80 shadow-sm flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <div>
                         <h1 className="text-2xl font-black tracking-tight text-slate-900 sm:text-3xl">
                             Dashboard Telaah Perencanaan
@@ -133,7 +133,7 @@ export default function Dashboard({
 
                         <Link
                             href={route('perencanaan.requisitions.index')}
-                            className="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 active:scale-95 px-4 py-2 text-xs font-bold text-white shadow-2xs transition cursor-pointer whitespace-nowrap"
+                            className="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 active:scale-95 px-4 py-2 text-xs font-bold text-white shadow-sm transition cursor-pointer whitespace-nowrap"
                         >
                             <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" strokeWidth={2.2} stroke="currentColor">
                                 <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -236,14 +236,7 @@ export default function Dashboard({
                                                 );
                                             }}
                                             labelLine={false}
-                                        >
-                                            {pieData.map((entry, index) => (
-                                                <Cell
-                                                    key={`cell-${index}`}
-                                                    fill={entry.color}
-                                                />
-                                            ))}
-                                        </Pie>
+                                        />
                                         <Legend
                                             verticalAlign="bottom"
                                             iconType="circle"
@@ -336,7 +329,7 @@ export default function Dashboard({
 
                 {/* 4. Notification Box (Jika ada antrean) */}
                 {total_to_verify > 0 && (
-                    <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs">
+                    <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
                         <div className="flex items-center gap-4">
                             <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 text-white shadow-inner shadow-amber-300/50">
                                 <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor">
@@ -362,7 +355,7 @@ export default function Dashboard({
                 )}
 
                 {/* 5. Table: Antrean Usulan */}
-                <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden flex flex-col">
+                <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden flex flex-col">
                     <div className="p-5 sm:px-6 border-b border-slate-100 flex items-center justify-between flex-wrap gap-3">
                         <div>
                             <h3 className="text-base font-bold text-slate-900">

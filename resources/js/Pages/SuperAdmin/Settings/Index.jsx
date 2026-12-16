@@ -57,7 +57,7 @@ export default function Index({ settings = [], grouped_settings = {}, success })
                         type="button"
                         onClick={handleSubmit}
                         disabled={processing}
-                        className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 active:scale-95 px-4 py-2 text-xs font-bold text-white shadow-2xs transition cursor-pointer self-start sm:self-auto whitespace-nowrap disabled:opacity-50"
+                        className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 active:scale-95 px-4 py-2 text-xs font-bold text-white shadow-sm transition cursor-pointer self-start sm:self-auto whitespace-nowrap disabled:opacity-50"
                     >
                         <Save className="h-4 w-4" />
                         <span>{processing ? 'Menyimpan...' : 'Simpan Semua Pengaturan'}</span>
@@ -66,13 +66,13 @@ export default function Index({ settings = [], grouped_settings = {}, success })
 
                 {/* Alerts */}
                 {success && (
-                    <div className="flex items-center gap-3 rounded-2xl border-2 border-emerald-300 bg-emerald-50 p-4 text-sm font-bold text-emerald-900 shadow-xs">
+                    <div className="flex items-center gap-3 rounded-2xl border-2 border-emerald-300 bg-emerald-50 p-4 text-sm font-bold text-emerald-900 shadow-sm">
                         <CheckCircle2 className="h-5 w-5 text-emerald-600 shrink-0" />
                         <span>{success}</span>
                     </div>
                 )}
                 {firstErrorMessage && (
-                    <div className="flex items-center gap-3 rounded-2xl border-2 border-rose-300 bg-rose-50 p-4 text-sm font-bold text-rose-900 shadow-xs">
+                    <div className="flex items-center gap-3 rounded-2xl border-2 border-rose-300 bg-rose-50 p-4 text-sm font-bold text-rose-900 shadow-sm">
                         <AlertCircle className="h-5 w-5 text-rose-600 shrink-0" />
                         <span>{firstErrorMessage}</span>
                     </div>
@@ -80,7 +80,7 @@ export default function Index({ settings = [], grouped_settings = {}, success })
 
                 <form onSubmit={handleSubmit} className="space-y-6">
                     {/* Section 1: Kop Surat & Identitas RS */}
-                    <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-xs">
+                    <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-sm">
                         <div className="flex items-center gap-2.5 pb-4 border-b border-slate-100 mb-5">
                             <div className="rounded-xl bg-teal-50 p-2 text-teal-700 border border-teal-200">
                                 <Building2 className="h-4 w-4" />
@@ -104,7 +104,7 @@ export default function Index({ settings = [], grouped_settings = {}, success })
                                     type="text"
                                     value={data.settings.hospital_name || ''}
                                     onChange={(e) => handleFieldChange('hospital_name', e.target.value)}
-                                    className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-900 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 shadow-2xs"
+                                    className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-900 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 shadow-sm"
                                     placeholder="Contoh: Rumah Sakit Jiwa Tampan Provinsi Riau"
                                 />
                             </div>
@@ -117,7 +117,7 @@ export default function Index({ settings = [], grouped_settings = {}, success })
                                     rows={2}
                                     value={data.settings.hospital_address || ''}
                                     onChange={(e) => handleFieldChange('hospital_address', e.target.value)}
-                                    className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-slate-800 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 shadow-2xs"
+                                    className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-slate-800 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 shadow-sm"
                                     placeholder="Contoh: Jl. H.R. Soebrantas Km. 12.5, Panam, Pekanbaru, Riau"
                                 />
                             </div>
@@ -130,7 +130,7 @@ export default function Index({ settings = [], grouped_settings = {}, success })
                                     type="text"
                                     value={data.settings.hospital_phone || ''}
                                     onChange={(e) => handleFieldChange('hospital_phone', e.target.value)}
-                                    className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-slate-800 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 shadow-2xs"
+                                    className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-slate-800 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 shadow-sm"
                                 />
                             </div>
 
@@ -142,7 +142,7 @@ export default function Index({ settings = [], grouped_settings = {}, success })
                                     type="email"
                                     value={data.settings.hospital_email || ''}
                                     onChange={(e) => handleFieldChange('hospital_email', e.target.value)}
-                                    className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-slate-800 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 shadow-2xs"
+                                    className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-slate-800 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 shadow-sm"
                                 />
                             </div>
 
@@ -154,7 +154,7 @@ export default function Index({ settings = [], grouped_settings = {}, success })
                                     type="text"
                                     value={data.settings.hospital_website || ''}
                                     onChange={(e) => handleFieldChange('hospital_website', e.target.value)}
-                                    className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-slate-800 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 shadow-2xs"
+                                    className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-slate-800 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 shadow-sm"
                                 />
                             </div>
 
@@ -166,7 +166,7 @@ export default function Index({ settings = [], grouped_settings = {}, success })
                                     type="text"
                                     value={data.settings.city_name || ''}
                                     onChange={(e) => handleFieldChange('city_name', e.target.value)}
-                                    className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-slate-800 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 shadow-2xs"
+                                    className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-slate-800 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 shadow-sm"
                                     placeholder="Contoh: Pekanbaru"
                                 />
                             </div>
@@ -174,7 +174,7 @@ export default function Index({ settings = [], grouped_settings = {}, success })
                     </div>
 
                     {/* Section 2: Pejabat Penandatangan Resmi */}
-                    <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-xs">
+                    <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-sm">
                         <div className="flex items-center gap-2.5 pb-4 border-b border-slate-100 mb-5">
                             <div className="rounded-xl bg-emerald-50 p-2 text-emerald-700 border border-emerald-200">
                                 <UserCheck className="h-4 w-4" />
@@ -205,7 +205,7 @@ export default function Index({ settings = [], grouped_settings = {}, success })
                                             type="text"
                                             value={data.settings.director_name || ''}
                                             onChange={(e) => handleFieldChange('director_name', e.target.value)}
-                                            className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-900 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 shadow-2xs"
+                                            className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-900 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 shadow-sm"
                                         />
                                     </div>
                                     <div>
@@ -216,7 +216,7 @@ export default function Index({ settings = [], grouped_settings = {}, success })
                                             type="text"
                                             value={data.settings.director_nip || ''}
                                             onChange={(e) => handleFieldChange('director_nip', e.target.value)}
-                                            className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-mono text-slate-900 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 shadow-2xs"
+                                            className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-mono text-slate-900 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 shadow-sm"
                                         />
                                     </div>
                                     <div>
@@ -227,7 +227,7 @@ export default function Index({ settings = [], grouped_settings = {}, success })
                                             type="text"
                                             value={data.settings.director_title || ''}
                                             onChange={(e) => handleFieldChange('director_title', e.target.value)}
-                                            className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-700 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 shadow-2xs"
+                                            className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-700 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 shadow-sm"
                                         />
                                     </div>
                                 </div>
@@ -248,7 +248,7 @@ export default function Index({ settings = [], grouped_settings = {}, success })
                                             type="text"
                                             value={data.settings.planning_head_name || ''}
                                             onChange={(e) => handleFieldChange('planning_head_name', e.target.value)}
-                                            className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-900 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 shadow-2xs"
+                                            className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-900 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 shadow-sm"
                                         />
                                     </div>
                                     <div>
@@ -259,7 +259,7 @@ export default function Index({ settings = [], grouped_settings = {}, success })
                                             type="text"
                                             value={data.settings.planning_head_nip || ''}
                                             onChange={(e) => handleFieldChange('planning_head_nip', e.target.value)}
-                                            className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-mono text-slate-900 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 shadow-2xs"
+                                            className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-mono text-slate-900 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 shadow-sm"
                                         />
                                     </div>
                                     <div>
@@ -270,7 +270,7 @@ export default function Index({ settings = [], grouped_settings = {}, success })
                                             type="text"
                                             value={data.settings.planning_head_title || ''}
                                             onChange={(e) => handleFieldChange('planning_head_title', e.target.value)}
-                                            className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-700 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 shadow-2xs"
+                                            className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-700 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 shadow-sm"
                                         />
                                     </div>
                                 </div>
@@ -291,7 +291,7 @@ export default function Index({ settings = [], grouped_settings = {}, success })
                                             type="text"
                                             value={data.settings.treasurer_name || ''}
                                             onChange={(e) => handleFieldChange('treasurer_name', e.target.value)}
-                                            className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-900 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 shadow-2xs"
+                                            className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-900 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 shadow-sm"
                                         />
                                     </div>
                                     <div>
@@ -302,7 +302,7 @@ export default function Index({ settings = [], grouped_settings = {}, success })
                                             type="text"
                                             value={data.settings.treasurer_nip || ''}
                                             onChange={(e) => handleFieldChange('treasurer_nip', e.target.value)}
-                                            className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-mono text-slate-900 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 shadow-2xs"
+                                            className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-mono text-slate-900 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 shadow-sm"
                                         />
                                     </div>
                                     <div>
@@ -313,7 +313,7 @@ export default function Index({ settings = [], grouped_settings = {}, success })
                                             type="text"
                                             value={data.settings.treasurer_title || ''}
                                             onChange={(e) => handleFieldChange('treasurer_title', e.target.value)}
-                                            className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-700 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 shadow-2xs"
+                                            className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-700 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 shadow-sm"
                                         />
                                     </div>
                                 </div>
@@ -325,7 +325,7 @@ export default function Index({ settings = [], grouped_settings = {}, success })
                         <button
                             type="submit"
                             disabled={processing}
-                            className="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 active:scale-95 text-white px-4 py-2 text-xs font-bold shadow-2xs transition cursor-pointer disabled:opacity-50"
+                            className="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 active:scale-95 text-white px-4 py-2 text-xs font-bold shadow-sm transition cursor-pointer disabled:opacity-50"
                         >
                             <Save className="h-4 w-4" />
                             <span>{processing ? 'Menyimpan...' : 'Simpan Perubahan Pengaturan'}</span>

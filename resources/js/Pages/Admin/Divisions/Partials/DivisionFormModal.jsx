@@ -187,7 +187,7 @@ export default function DivisionFormModal({
                                 onClick={() => setData('group', 'Pelayanan_Keperawatan')}
                                 className={`flex items-start gap-3 rounded-xl border p-3.5 text-left transition cursor-pointer ${
                                     data.group === 'Pelayanan_Keperawatan'
-                                        ? 'border-teal-600 bg-teal-50/70 ring-1 ring-teal-600 text-teal-950 shadow-xs'
+                                        ? 'border-teal-600 bg-teal-50/70 ring-1 ring-teal-600 text-teal-950 shadow-sm'
                                         : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-700'
                                 }`}
                             >
@@ -214,7 +214,7 @@ export default function DivisionFormModal({
                                 onClick={() => setData('group', 'Umum_Kepegawaian')}
                                 className={`flex items-start gap-3 rounded-xl border p-3.5 text-left transition cursor-pointer ${
                                     data.group === 'Umum_Kepegawaian'
-                                        ? 'border-teal-600 bg-teal-50/70 ring-1 ring-teal-600 text-teal-950 shadow-xs'
+                                        ? 'border-teal-600 bg-teal-50/70 ring-1 ring-teal-600 text-teal-950 shadow-sm'
                                         : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-700'
                                 }`}
                             >
@@ -260,7 +260,7 @@ export default function DivisionFormModal({
                         <button
                             type="submit"
                             disabled={processing}
-                            className="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 active:scale-95 px-5 py-2 text-xs font-bold text-white shadow-2xs transition disabled:opacity-50 cursor-pointer"
+                            className="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 active:scale-95 px-5 py-2 text-xs font-bold text-white shadow-sm transition disabled:opacity-50 cursor-pointer"
                         >
                             {processing ? (
                                 <>

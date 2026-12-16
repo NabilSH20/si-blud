@@ -19,12 +19,15 @@ class FiscalYear extends Model
         'description',
     ];
 
-    protected $casts = [
-        'year' => 'integer',
-        'is_active' => 'boolean',
-        'is_default' => 'boolean',
-        'is_locked' => 'boolean',
-    ];
+    protected function casts(): array
+    {
+        return [
+            'year' => 'integer',
+            'is_active' => 'boolean',
+            'is_default' => 'boolean',
+            'is_locked' => 'boolean',
+        ];
+    }
 
     /**
      * Get active fiscal years ordered by year descending.

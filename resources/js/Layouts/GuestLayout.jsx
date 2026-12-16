@@ -25,7 +25,7 @@ export default function GuestLayout({ children, wide = false }) {
                 {/* Medical Cross Shapes (+) Translucent Watermarks */}
                 {/* Large Cross Left */}
                 <svg
-                    className="absolute -left-12 top-1/4 h-72 w-72 text-white/70 drop-shadow-xs"
+                    className="absolute -left-12 top-1/4 h-72 w-72 text-white/70 drop-shadow-sm"
                     viewBox="0 0 100 100"
                     fill="currentColor"
                 >
@@ -43,7 +43,7 @@ export default function GuestLayout({ children, wide = false }) {
 
                 {/* Large Cross Right Bottom */}
                 <svg
-                    className="absolute -right-14 bottom-16 h-80 w-80 text-white/75 drop-shadow-xs"
+                    className="absolute -right-14 bottom-16 h-80 w-80 text-white/75 drop-shadow-sm"
                     viewBox="0 0 100 100"
                     fill="currentColor"
                 >
@@ -75,7 +75,7 @@ export default function GuestLayout({ children, wide = false }) {
             {/* Top-Left Header Branding (Sehat IndonesiaKu Style) */}
             <header className="w-full px-6 pt-6 sm:px-10 sm:pt-8 relative z-20 flex items-center justify-between">
                 <Link href="/" className="inline-flex items-center gap-3 group">
-                    <div className="flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-xl bg-white/90 p-1.5 shadow-xs border border-emerald-100/80 backdrop-blur-xs transition-transform group-hover:scale-105">
+                    <div className="flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-xl bg-white/90 p-1.5 shadow-sm border border-emerald-100/80 backdrop-blur-sm transition-transform group-hover:scale-105">
                         <img
                             src="/images/logo-vertikal-rsj.png"
                             alt="Logo RS Jiwa Tampan"
@@ -89,7 +89,7 @@ export default function GuestLayout({ children, wide = false }) {
                             </span>
                             {/* National Flag Bar Accent */}
                             <span
-                                className="inline-flex h-2 w-7 overflow-hidden rounded-full border border-slate-300 shadow-2xs"
+                                className="inline-flex h-2 w-7 overflow-hidden rounded-full border border-slate-300 shadow-sm"
                                 title="Republik Indonesia"
                             >
                                 <span className="h-full w-1/2 bg-red-600" />
@@ -103,7 +103,7 @@ export default function GuestLayout({ children, wide = false }) {
                 </Link>
 
                 {/* Pemerintah Provinsi Riau Sub-Badge (Desktop) */}
-                <div className="hidden sm:inline-flex items-center gap-2 rounded-full bg-white/80 backdrop-blur-xs px-3 py-1 text-xs font-semibold text-emerald-800 border border-emerald-100/80 shadow-2xs">
+                <div className="hidden sm:inline-flex items-center gap-2 rounded-full bg-white/80 backdrop-blur-sm px-3 py-1 text-xs font-semibold text-emerald-800 border border-emerald-100/80 shadow-sm">
                     <span className="h-2 w-2 rounded-full bg-emerald-600" />
                     <span>Pemerintah Provinsi Riau</span>
                 </div>

@@ -139,14 +139,14 @@ export default function Index({
                     <button
                         type="button"
                         onClick={() => setIsTargetModalOpen(true)}
-                        className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-teal-600 bg-white hover:bg-teal-50 active:scale-95 px-3.5 py-2 text-xs font-bold text-teal-700 shadow-2xs transition-all duration-200 cursor-pointer whitespace-nowrap"
+                        className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-teal-600 bg-white hover:bg-teal-50 active:scale-95 px-3.5 py-2 text-xs font-bold text-teal-700 shadow-sm transition-all duration-200 cursor-pointer whitespace-nowrap"
                     >
                         <Target className="h-4 w-4" strokeWidth={2.2} />
                         Atur Target Pendapatan
                     </button>
                     <Link
                         href={route('reports.revenue-monthly-matrix')}
-                        className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 active:scale-95 px-3.5 py-2 text-xs font-bold text-slate-700 shadow-2xs transition-all duration-200 cursor-pointer whitespace-nowrap"
+                        className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 active:scale-95 px-3.5 py-2 text-xs font-bold text-slate-700 shadow-sm transition-all duration-200 cursor-pointer whitespace-nowrap"
                     >
                         <Table className="h-4 w-4" strokeWidth={2.2} />
                         Matriks 12 Bulan
@@ -154,7 +154,7 @@ export default function Index({
                     <button
                         type="button"
                         onClick={() => setIsCreateModalOpen(true)}
-                        className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 active:scale-95 px-4 py-2 text-xs font-bold text-white shadow-2xs transition-all duration-200 cursor-pointer whitespace-nowrap"
+                        className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 active:scale-95 px-4 py-2 text-xs font-bold text-white shadow-sm transition-all duration-200 cursor-pointer whitespace-nowrap"
                     >
                         <Plus className="h-4 w-4" strokeWidth={2.5} />
                         Catat Pendapatan Baru
@@ -172,7 +172,7 @@ export default function Index({
 
             {/* Baseline Alert for Future Planning Years */}
             {stats.is_future_planning && (
-                <div className="mb-6 rounded-2xl border border-blue-200 bg-blue-50/80 p-4 shadow-2xs flex items-start gap-3.5 text-blue-950">
+                <div className="mb-6 rounded-2xl border border-blue-200 bg-blue-50/80 p-4 shadow-sm flex items-start gap-3.5 text-blue-950">
                     <div className="rounded-xl bg-blue-100 p-2 text-blue-700 shrink-0 mt-0.5">
                         <Wallet className="h-5 w-5" />
                     </div>
@@ -202,7 +202,7 @@ export default function Index({
 
             {/* Target RBA & Capaian Banner */}
             {stats.target_rba > 0 && (
-                <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-teal-50 border border-teal-200 p-3.5 mb-6 text-xs text-teal-950 shadow-2xs">
+                <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-teal-50 border border-teal-200 p-3.5 mb-6 text-xs text-teal-950 shadow-sm">
                     <div className="flex items-center gap-2">
                         <span className="font-bold text-teal-800">Target RBA Definitif ({selected_year || active_year}):</span>
                         <span className="font-black text-slate-900">{formatRupiah(stats.target_rba)}</span>

@@ -195,7 +195,7 @@ export default function Index({ requisitions = [], units = [], bludCashSummary =
 
             {/* Alerts */}
             {success && (
-                <div className="mb-5 flex items-center gap-3 rounded-2xl border-2 border-emerald-300 bg-emerald-50 p-4 text-sm font-bold text-emerald-900 shadow-xs">
+                <div className="mb-5 flex items-center gap-3 rounded-2xl border-2 border-emerald-300 bg-emerald-50 p-4 text-sm font-bold text-emerald-900 shadow-sm">
                     <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-200 text-emerald-900">
                         <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor">
                             <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" />
@@ -205,7 +205,7 @@ export default function Index({ requisitions = [], units = [], bludCashSummary =
                 </div>
             )}
             {error && (
-                <div className="mb-5 flex items-center gap-3 rounded-2xl border-2 border-rose-300 bg-rose-50 p-4 text-sm font-bold text-rose-900 shadow-xs">
+                <div className="mb-5 flex items-center gap-3 rounded-2xl border-2 border-rose-300 bg-rose-50 p-4 text-sm font-bold text-rose-900 shadow-sm">
                     <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-rose-200 text-rose-900">
                         <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor">
                             <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
@@ -218,7 +218,7 @@ export default function Index({ requisitions = [], units = [], bludCashSummary =
             {/* Posisi Dana Kas BLUD Riil (Pendapatan Didapat vs Belanja Disetujui) */}
             {bludCashSummary && (
                 <div className="mb-5 grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div className="rounded-2xl border border-emerald-200 bg-white p-4 shadow-2xs">
+                    <div className="rounded-2xl border border-emerald-200 bg-white p-4 shadow-sm">
                         <span className="block text-[10px] font-black uppercase tracking-wider text-emerald-700">
                             Dana BLUD Didapatkan + SiLPA (T.A. {bludCashSummary.fiscal_year})
                         </span>
@@ -229,7 +229,7 @@ export default function Index({ requisitions = [], units = [], bludCashSummary =
                             Kas masuk: {formatRupiah(bludCashSummary.collected_revenue)} • SiLPA: {formatRupiah(bludCashSummary.silpa_awal)}
                         </p>
                     </div>
-                    <div className="rounded-2xl border border-amber-200 bg-white p-4 shadow-2xs">
+                    <div className="rounded-2xl border border-amber-200 bg-white p-4 shadow-sm">
                         <span className="block text-[10px] font-black uppercase tracking-wider text-amber-700">
                             Belanja Dikonfirmasi (ACC Final)
                         </span>
@@ -240,7 +240,7 @@ export default function Index({ requisitions = [], units = [], bludCashSummary =
                             Akumulasi pengajuan disetujui menggunakan dana BLUD
                         </p>
                     </div>
-                    <div className={`rounded-2xl border bg-white p-4 shadow-2xs ${Number(bludCashSummary.available_blud_cash || 0) >= 0 ? 'border-teal-200' : 'border-rose-300 bg-rose-50/40'}`}>
+                    <div className={`rounded-2xl border bg-white p-4 shadow-sm ${Number(bludCashSummary.available_blud_cash || 0) >= 0 ? 'border-teal-200' : 'border-rose-300 bg-rose-50/40'}`}>
                         <span className={`block text-[10px] font-black uppercase tracking-wider ${Number(bludCashSummary.available_blud_cash || 0) >= 0 ? 'text-teal-700' : 'text-rose-700'}`}>
                             Sisa Dana Kas BLUD Tersedia
                         </span>
@@ -257,7 +257,7 @@ export default function Index({ requisitions = [], units = [], bludCashSummary =
             )}
 
             {/* 2. Main Card Container (Minimalis Putih Bersih Persis Modul Admin & Unit) */}
-            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
                 {/* Single Row Toolbar (Ramping & Serasi) */}
                 <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between border-b border-slate-100 bg-white">
                     <div className="flex flex-wrap items-center gap-2.5">
@@ -343,7 +343,7 @@ export default function Index({ requisitions = [], units = [], bludCashSummary =
                             <button
                                 type="button"
                                 onClick={handleResetFilters}
-                                className="inline-flex items-center gap-1 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 active:scale-95 px-3 py-2 text-xs font-bold text-slate-700 shadow-2xs transition cursor-pointer"
+                                className="inline-flex items-center gap-1 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 active:scale-95 px-3 py-2 text-xs font-bold text-slate-700 shadow-sm transition cursor-pointer"
                             >
                                 Reset
                             </button>
@@ -502,7 +502,7 @@ export default function Index({ requisitions = [], units = [], bludCashSummary =
                                                             <button
                                                                 type="button"
                                                                 onClick={() => setQuickVerifyReq(req)}
-                                                                className="inline-flex items-center gap-1 rounded-lg bg-teal-600 hover:bg-teal-700 active:scale-95 text-white px-2.5 py-1 text-xs font-bold shadow-2xs transition cursor-pointer"
+                                                                className="inline-flex items-center gap-1 rounded-lg bg-teal-600 hover:bg-teal-700 active:scale-95 text-white px-2.5 py-1 text-xs font-bold shadow-sm transition cursor-pointer"
                                                                 title="Verifikasi kuantitas & teruskan berkas"
                                                             >
                                                                 <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" strokeWidth={2.2} stroke="currentColor">
@@ -514,7 +514,7 @@ export default function Index({ requisitions = [], units = [], bludCashSummary =
                                                             <button
                                                                 type="button"
                                                                 onClick={() => setDetailReq(req)}
-                                                                className="inline-flex items-center rounded-lg border border-slate-300 bg-white hover:bg-slate-50 active:scale-95 text-slate-700 px-2.5 py-1 text-xs font-bold shadow-2xs transition cursor-pointer"
+                                                                className="inline-flex items-center rounded-lg border border-slate-300 bg-white hover:bg-slate-50 active:scale-95 text-slate-700 px-2.5 py-1 text-xs font-bold shadow-sm transition cursor-pointer"
                                                                 title="Lihat rincian usulan"
                                                             >
                                                                 Detail
@@ -525,7 +525,7 @@ export default function Index({ requisitions = [], units = [], bludCashSummary =
                                                             <button
                                                                 type="button"
                                                                 onClick={() => setDetailReq(req)}
-                                                                className="inline-flex items-center rounded-lg border border-slate-300 bg-white hover:bg-slate-50 active:scale-95 text-slate-700 px-2.5 py-1 text-xs font-bold shadow-2xs transition cursor-pointer"
+                                                                className="inline-flex items-center rounded-lg border border-slate-300 bg-white hover:bg-slate-50 active:scale-95 text-slate-700 px-2.5 py-1 text-xs font-bold shadow-sm transition cursor-pointer"
                                                                 title="Lihat rincian usulan"
                                                             >
                                                                 Detail
@@ -535,7 +535,7 @@ export default function Index({ requisitions = [], units = [], bludCashSummary =
                                                                 href={route('perencanaan.requisitions.print', req.id)}
                                                                 target="_blank"
                                                                 rel="noreferrer"
-                                                                className="inline-flex items-center gap-1 rounded-lg border border-teal-200 bg-teal-50 hover:bg-teal-100 text-teal-800 px-2.5 py-1 text-xs font-bold shadow-2xs transition cursor-pointer"
+                                                                className="inline-flex items-center gap-1 rounded-lg border border-teal-200 bg-teal-50 hover:bg-teal-100 text-teal-800 px-2.5 py-1 text-xs font-bold shadow-sm transition cursor-pointer"
                                                                 title="Cetak Dokumen Resmi RBA / Nota Dinas"
                                                             >
                                                                 <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">

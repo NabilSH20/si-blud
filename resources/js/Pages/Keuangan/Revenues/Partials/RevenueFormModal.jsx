@@ -281,7 +281,7 @@ export default function RevenueFormModal({
                         <button
                             type="submit"
                             disabled={processing}
-                            className="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 active:scale-95 px-4 py-2 text-xs font-bold text-white shadow-2xs transition cursor-pointer"
+                            className="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 active:scale-95 px-4 py-2 text-xs font-bold text-white shadow-sm transition cursor-pointer"
                         >
                             <Check className="h-4 w-4" strokeWidth={2.5} />
                             {processing ? 'Menyimpan...' : 'Catat Kas Masuk'}

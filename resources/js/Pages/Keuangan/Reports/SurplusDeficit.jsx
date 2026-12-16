@@ -5,7 +5,6 @@ import {
     Bar,
     BarChart,
     CartesianGrid,
-    Cell,
     Legend,
     Pie,
     PieChart,
@@ -74,9 +73,10 @@ export default function SurplusDeficit({
 
     const PIE_COLORS = ['#059669', '#0d9488', '#0284c7', '#6366f1', '#8b5cf6', '#d97706', '#e11d48'];
 
-    const pieRevenueData = revenue_sources.map((item) => ({
+    const pieRevenueData = revenue_sources.map((item, index) => ({
         name: item.source,
         value: item.total_amount,
+        fill: PIE_COLORS[index % PIE_COLORS.length],
     }));
 
     return (
@@ -112,7 +112,7 @@ export default function SurplusDeficit({
 
             {/* Discrepancy Warning Notice */}
             {summary.has_discrepancy && (
-                <div className="mb-6 rounded-2xl border-2 border-rose-300 bg-rose-50 p-5 shadow-xs">
+                <div className="mb-6 rounded-2xl border-2 border-rose-300 bg-rose-50 p-5 shadow-sm">
                     <div className="flex items-start gap-4">
                         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-rose-200 text-rose-800">
                             <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
@@ -274,11 +274,8 @@ export default function SurplusDeficit({
                                         outerRadius={80}
                                         paddingAngle={3}
                                         dataKey="value"
-                                    >
-                                        {pieRevenueData.map((entry, index) => (
-                                            <Cell key={`cell-${index}`} fill={PIE_COLORS[index % PIE_COLORS.length]} />
-                                        ))}
-                                    </Pie>
+                                        isAnimationActive={false}
+                                    />
                                     <Tooltip
                                         formatter={(value) => [formatRupiah(value), 'Penerimaan']}
                                         contentStyle={{ borderRadius: '0.75rem', border: '1px solid #e2e8f0' }}

@@ -234,7 +234,7 @@ export default function Index({
 
             {/* Alerts */}
             {success && (
-                <div className="mb-5 flex items-center gap-3 rounded-2xl border-2 border-emerald-300 bg-emerald-50 p-4 text-sm font-bold text-emerald-900 shadow-xs">
+                <div className="mb-5 flex items-center gap-3 rounded-2xl border-2 border-emerald-300 bg-emerald-50 p-4 text-sm font-bold text-emerald-900 shadow-sm">
                     <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-200 text-emerald-900">
                         <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor">
                             <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" />
@@ -244,7 +244,7 @@ export default function Index({
                 </div>
             )}
             {error && (
-                <div className="mb-5 flex items-center gap-3 rounded-2xl border-2 border-rose-300 bg-rose-50 p-4 text-sm font-bold text-rose-900 shadow-xs">
+                <div className="mb-5 flex items-center gap-3 rounded-2xl border-2 border-rose-300 bg-rose-50 p-4 text-sm font-bold text-rose-900 shadow-sm">
                     <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-rose-200 text-rose-900">
                         <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor">
                             <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
@@ -255,7 +255,7 @@ export default function Index({
             )}
 
             {/* 2. Main Card Container (Minimalis Putih Bersih Persis Kelola Pengguna) */}
-            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
                 {/* Single Row Toolbar (Persis Referensi Kelola Pengguna) */}
                 <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between border-b border-slate-100 bg-white">
                     <div className="flex flex-wrap items-center gap-2.5">
@@ -315,7 +315,7 @@ export default function Index({
                         <button
                             type="button"
                             onClick={() => handleOpenCreateModal(jenisFilter === 'Modal' ? 'Modal' : 'Operasi')}
-                            className="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 active:scale-95 px-4 py-2 text-xs font-bold text-white shadow-2xs transition cursor-pointer whitespace-nowrap"
+                            className="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 active:scale-95 px-4 py-2 text-xs font-bold text-white shadow-sm transition cursor-pointer whitespace-nowrap"
                         >
                             <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" strokeWidth={2.2} stroke="currentColor">
                                 <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
@@ -478,7 +478,7 @@ export default function Index({
                                                     <button
                                                         type="button"
                                                         onClick={() => handleOpenDetailModal(req)}
-                                                        className="inline-flex items-center rounded-xl border border-slate-200 bg-white hover:bg-slate-50 hover:text-slate-900 active:scale-95 px-2.5 py-1.5 text-xs font-bold text-slate-700 shadow-2xs transition cursor-pointer"
+                                                        className="inline-flex items-center rounded-xl border border-slate-200 bg-white hover:bg-slate-50 hover:text-slate-900 active:scale-95 px-2.5 py-1.5 text-xs font-bold text-slate-700 shadow-sm transition cursor-pointer"
                                                         title="Lihat Rincian Pengajuan"
                                                     >
                                                         Detail
@@ -489,7 +489,7 @@ export default function Index({
                                                         <button
                                                             type="button"
                                                             onClick={() => handleOpenEditModal(req)}
-                                                            className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-bold shadow-2xs transition cursor-pointer active:scale-95 ${
+                                                            className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-bold shadow-sm transition cursor-pointer active:scale-95 ${
                                                                 req.status === 'Ditolak'
                                                                     ? 'border-amber-400 bg-amber-100/90 text-amber-950 hover:bg-amber-200'
                                                                     : 'border-amber-300 bg-amber-50 hover:bg-amber-100 hover:text-amber-900 text-amber-800'
@@ -508,7 +508,7 @@ export default function Index({
                                                         href={route('requisitions.print', req.id)}
                                                         target="_blank"
                                                         rel="noopener noreferrer"
-                                                        className="inline-flex items-center gap-1 rounded-xl border border-teal-200 bg-teal-50 hover:bg-teal-100 hover:text-teal-900 active:scale-95 px-2 py-1.5 text-xs font-bold text-teal-800 shadow-2xs transition cursor-pointer"
+                                                        className="inline-flex items-center gap-1 rounded-xl border border-teal-200 bg-teal-50 hover:bg-teal-100 hover:text-teal-900 active:scale-95 px-2 py-1.5 text-xs font-bold text-teal-800 shadow-sm transition cursor-pointer"
                                                         title="Cetak Berkas Usulan Resmi"
                                                     >
                                                         <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" strokeWidth={2.2} stroke="currentColor">

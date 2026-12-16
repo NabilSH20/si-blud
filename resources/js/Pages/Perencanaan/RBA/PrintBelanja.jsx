@@ -22,11 +22,11 @@ export default function PrintBelanja({ shift, items = [] }) {
 
             <div className="min-h-screen bg-white text-slate-900 font-sans p-6 print:p-0">
                 {/* Print Controls (Hidden on paper print) */}
-                <div className="print:hidden mb-6 flex items-center justify-between bg-slate-100 p-4 rounded-2xl border border-slate-200 max-w-7xl mx-auto shadow-xs">
+                <div className="print:hidden mb-6 flex items-center justify-between bg-slate-100 p-4 rounded-2xl border border-slate-200 max-w-7xl mx-auto shadow-sm">
                     <div className="flex items-center gap-3">
                         <a
                             href={route('perencanaan.rba.index', { shift_id: shift?.id })}
-                            className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 transition shadow-2xs"
+                            className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 transition shadow-sm"
                         >
                             <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
                                 <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />

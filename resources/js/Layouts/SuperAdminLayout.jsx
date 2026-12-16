@@ -118,7 +118,7 @@ export default function SuperAdminLayout({ children }) {
             {/* Mobile backdrop */}
             {sidebarOpen && (
                 <div
-                    className="fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-xs transition-opacity lg:hidden"
+                    className="fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-sm transition-opacity lg:hidden"
                     onClick={() => setSidebarOpen(false)}
                 />
             )}
@@ -145,7 +145,7 @@ export default function SuperAdminLayout({ children }) {
                     <div className="flex justify-end lg:hidden mb-2">
                         <button
                             type="button"
-                            className="rounded-xl border-2 border-emerald-200 bg-white p-1.5 text-slate-500 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-300 active:scale-95 transition shadow-2xs cursor-pointer"
+                            className="rounded-xl border-2 border-emerald-200 bg-white p-1.5 text-slate-500 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-300 active:scale-95 transition shadow-sm cursor-pointer"
                             onClick={() => setSidebarOpen(false)}
                             title="Tutup Menu"
                         >
@@ -162,7 +162,7 @@ export default function SuperAdminLayout({ children }) {
                         <div className="mt-3 flex flex-col items-center justify-center">
                             <div className="flex items-center gap-2">
                                 <span className="text-base font-black tracking-tight text-slate-900">E-BLUD</span>
-                                <span className="inline-flex items-center gap-1 rounded-md bg-slate-800 px-1.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-white shadow-2xs">
+                                <span className="inline-flex items-center gap-1 rounded-md bg-slate-800 px-1.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-white shadow-sm">
                                     <Shield className="h-3 w-3" />
                                     SUPER ADMIN
                                 </span>
@@ -191,7 +191,7 @@ export default function SuperAdminLayout({ children }) {
                                             onClick={() => setSidebarOpen(false)}
                                             className={`group flex items-center gap-3 rounded-xl py-2.5 pr-3 text-sm transition-all duration-150 ${
                                                 active
-                                                    ? 'bg-emerald-50 text-emerald-900 font-bold border-l-4 border-emerald-600 pl-3 shadow-2xs'
+                                                    ? 'bg-emerald-50 text-emerald-900 font-bold border-l-4 border-emerald-600 pl-3 shadow-sm'
                                                     : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900 font-semibold pl-4'
                                             }`}
                                         >
@@ -229,7 +229,7 @@ export default function SuperAdminLayout({ children }) {
             {/* 2. Main Content Area & Topbar */}
             <div className="flex min-h-screen flex-col lg:pl-72">
                 {/* Topbar */}
-                <header className="sticky top-0 z-30 flex h-20 items-center justify-between border-b-2 border-slate-200/90 bg-white/95 px-4 backdrop-blur-md shadow-2xs sm:px-8">
+                <header className="sticky top-0 z-30 flex h-20 items-center justify-between border-b-2 border-slate-200/90 bg-white/95 px-4 backdrop-blur-md shadow-sm sm:px-8">
                     {/* Left: Mobile Toggle & Greeting */}
                     <div className="flex items-center gap-3 min-w-0">
                         <button
@@ -263,7 +263,7 @@ export default function SuperAdminLayout({ children }) {
                             <button
                                 type="button"
                                 onClick={() => setShowNotification(!showNotification)}
-                                className="relative rounded-xl border-2 border-slate-200 bg-white p-2.5 text-slate-600 hover:bg-slate-50 hover:text-slate-900 active:scale-95 shadow-2xs transition-all duration-200 cursor-pointer"
+                                className="relative rounded-xl border-2 border-slate-200 bg-white p-2.5 text-slate-600 hover:bg-slate-50 hover:text-slate-900 active:scale-95 shadow-sm transition-all duration-200 cursor-pointer"
                                 title="Notifikasi Sistem"
                             >
                                 <Bell className="h-5 w-5" />
@@ -300,16 +300,16 @@ export default function SuperAdminLayout({ children }) {
                             <button
                                 type="button"
                                 onClick={() => setProfileDropdownOpen(!profileDropdownOpen)}
-                                className="flex items-center gap-2.5 rounded-2xl border-2 border-slate-200 bg-white p-1.5 pr-3 hover:bg-slate-50 active:scale-95 transition-all duration-200 shadow-2xs cursor-pointer"
+                                className="flex items-center gap-2.5 rounded-2xl border-2 border-slate-200 bg-white p-1.5 pr-3 hover:bg-slate-50 active:scale-95 transition-all duration-200 shadow-sm cursor-pointer"
                             >
                                 {user.avatar ? (
                                     <img
                                         src={user.avatar_url || `/storage/${user.avatar}`}
                                         alt={user.name}
-                                        className="h-9 w-9 shrink-0 rounded-xl object-cover ring-1 ring-slate-200 shadow-xs"
+                                        className="h-9 w-9 shrink-0 rounded-xl object-cover ring-1 ring-slate-200 shadow-sm"
                                     />
                                 ) : (
-                                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-600 font-black text-sm text-white shadow-xs">
+                                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-600 font-black text-sm text-white shadow-sm">
                                         {user.name ? user.name.charAt(0).toUpperCase() : <Shield className="h-5 w-5" />}
                                     </div>
                                 )}
@@ -338,7 +338,7 @@ export default function SuperAdminLayout({ children }) {
                                                 className="h-10 w-10 shrink-0 rounded-xl object-cover ring-1 ring-slate-200"
                                             />
                                         ) : (
-                                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-600 font-black text-base text-white shadow-xs">
+                                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-600 font-black text-base text-white shadow-sm">
                                                 {user.name ? user.name.charAt(0).toUpperCase() : 'S'}
                                             </div>
                                         )}

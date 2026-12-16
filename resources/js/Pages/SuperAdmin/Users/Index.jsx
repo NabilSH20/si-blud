@@ -275,7 +275,7 @@ export default function Index({ users = [], divisions = [], success, error }) {
 
             {/* Alerts */}
             {success && (
-                <div className="mb-5 flex items-center gap-3 rounded-2xl border-2 border-emerald-300 bg-emerald-50 p-4 text-sm font-bold text-emerald-900 shadow-xs">
+                <div className="mb-5 flex items-center gap-3 rounded-2xl border-2 border-emerald-300 bg-emerald-50 p-4 text-sm font-bold text-emerald-900 shadow-sm">
                     <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-200 text-emerald-900">
                         <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor">
                             <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" />
@@ -285,7 +285,7 @@ export default function Index({ users = [], divisions = [], success, error }) {
                 </div>
             )}
             {error && (
-                <div className="mb-5 flex items-center gap-3 rounded-2xl border-2 border-rose-300 bg-rose-50 p-4 text-sm font-bold text-rose-900 shadow-xs">
+                <div className="mb-5 flex items-center gap-3 rounded-2xl border-2 border-rose-300 bg-rose-50 p-4 text-sm font-bold text-rose-900 shadow-sm">
                     <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-rose-200 text-rose-900">
                         <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor">
                             <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
@@ -296,7 +296,7 @@ export default function Index({ users = [], divisions = [], success, error }) {
             )}
 
             {/* 2. Main Card Container (Minimalis Putih Bersih) */}
-            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
                 {/* Single Row Toolbar (Persis Referensi Admin Manajemen Pengguna) */}
                 <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between border-b border-slate-100 bg-white">
                     <div className="flex flex-wrap items-center gap-2.5">
@@ -387,7 +387,7 @@ export default function Index({ users = [], divisions = [], success, error }) {
                                     setStatusFilter('ALL');
                                     setCurrentPage(1);
                                 }}
-                                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 active:scale-95 px-4 py-2 text-xs font-bold text-slate-700 shadow-2xs transition cursor-pointer"
+                                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 active:scale-95 px-4 py-2 text-xs font-bold text-slate-700 shadow-sm transition cursor-pointer"
                             >
                                 Reset
                             </button>
@@ -404,7 +404,7 @@ export default function Index({ users = [], divisions = [], success, error }) {
                         <button
                             type="button"
                             onClick={openCreateModal}
-                            className="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 active:scale-95 px-4 py-2 text-xs font-bold text-white shadow-2xs transition cursor-pointer whitespace-nowrap"
+                            className="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 active:scale-95 px-4 py-2 text-xs font-bold text-white shadow-sm transition cursor-pointer whitespace-nowrap"
                         >
                             <Plus className="h-4 w-4" />
                             Tambah Pengguna
@@ -527,7 +527,7 @@ export default function Index({ users = [], divisions = [], success, error }) {
                                                         <button
                                                             type="button"
                                                             onClick={() => handleImpersonate(u)}
-                                                            className="inline-flex items-center gap-1 rounded-xl border border-teal-200 bg-teal-50 hover:bg-teal-100 hover:text-teal-900 active:scale-95 px-2.5 py-1.5 text-xs font-bold text-teal-800 shadow-2xs transition cursor-pointer"
+                                                            className="inline-flex items-center gap-1 rounded-xl border border-teal-200 bg-teal-50 hover:bg-teal-100 hover:text-teal-900 active:scale-95 px-2.5 py-1.5 text-xs font-bold text-teal-800 shadow-sm transition cursor-pointer"
                                                             title="Investigasi akun staf (Mode Troubleshooting)"
                                                         >
                                                             <Eye className="h-3.5 w-3.5" />
@@ -539,7 +539,7 @@ export default function Index({ users = [], divisions = [], success, error }) {
                                                     <button
                                                         type="button"
                                                         onClick={() => openEditModal(u)}
-                                                        className="inline-flex items-center gap-1 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 hover:text-amber-900 active:scale-95 px-3 py-1.5 text-xs font-bold text-amber-800 shadow-2xs transition cursor-pointer"
+                                                        className="inline-flex items-center gap-1 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 hover:text-amber-900 active:scale-95 px-3 py-1.5 text-xs font-bold text-amber-800 shadow-sm transition cursor-pointer"
                                                         title="Edit Data Pengguna"
                                                     >
                                                         <Pencil className="h-3.5 w-3.5" />
@@ -554,7 +554,7 @@ export default function Index({ users = [], divisions = [], success, error }) {
                                                             setResettingUser(u);
                                                             setPasswordData('password', '');
                                                         }}
-                                                        className="inline-flex items-center gap-1 rounded-xl border border-amber-200 bg-amber-50 hover:bg-amber-100 hover:text-amber-900 active:scale-95 px-2.5 py-1.5 text-xs font-bold text-amber-800 shadow-2xs transition cursor-pointer"
+                                                        className="inline-flex items-center gap-1 rounded-xl border border-amber-200 bg-amber-50 hover:bg-amber-100 hover:text-amber-900 active:scale-95 px-2.5 py-1.5 text-xs font-bold text-amber-800 shadow-sm transition cursor-pointer"
                                                         title="Reset Kata Sandi Darurat"
                                                     >
                                                         <KeyRound className="h-3.5 w-3.5" />
@@ -626,7 +626,7 @@ export default function Index({ users = [], divisions = [], success, error }) {
                                     type="text"
                                     value={formData.name}
                                     onChange={(e) => setFormData('name', e.target.value)}
-                                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs font-medium text-slate-900 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 shadow-2xs"
+                                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs font-medium text-slate-900 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 shadow-sm"
                                     required
                                     placeholder="Contoh: drg. Ahmad Fauzi, Sp.BM"
                                 />
@@ -641,7 +641,7 @@ export default function Index({ users = [], divisions = [], success, error }) {
                                     type="email"
                                     value={formData.email}
                                     onChange={(e) => setFormData('email', e.target.value)}
-                                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs font-medium text-slate-900 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 shadow-2xs"
+                                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs font-medium text-slate-900 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 shadow-sm"
                                     required
                                     placeholder="nama@rsjtampan.riau.go.id"
                                 />
@@ -658,7 +658,7 @@ export default function Index({ users = [], divisions = [], success, error }) {
                                     type="text"
                                     value={formData.nip}
                                     onChange={(e) => setFormData('nip', e.target.value)}
-                                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs font-mono text-slate-900 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 shadow-2xs"
+                                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs font-mono text-slate-900 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 shadow-sm"
                                     placeholder="198501012010011000"
                                 />
                                 <InputError message={formErrors.nip} />
@@ -672,7 +672,7 @@ export default function Index({ users = [], divisions = [], success, error }) {
                                     type="text"
                                     value={formData.nik}
                                     onChange={(e) => setFormData('nik', e.target.value)}
-                                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs font-mono text-slate-900 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 shadow-2xs"
+                                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs font-mono text-slate-900 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 shadow-sm"
                                     placeholder="1471010101850000"
                                 />
                                 <InputError message={formErrors.nik} />
@@ -695,7 +695,7 @@ export default function Index({ users = [], divisions = [], success, error }) {
                                             unit_id: nextRole === 'divisi' ? formData.unit_id : '',
                                         });
                                     }}
-                                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs font-bold text-slate-900 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 shadow-2xs"
+                                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs font-bold text-slate-900 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 shadow-sm"
                                     required
                                 >
                                     <option value="divisi">Unit Pemohon (Ruangan / Instalasi)</option>
@@ -715,7 +715,7 @@ export default function Index({ users = [], divisions = [], success, error }) {
                                     type="password"
                                     value={formData.password}
                                     onChange={(e) => setFormData('password', e.target.value)}
-                                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs font-medium text-slate-900 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 shadow-2xs"
+                                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs font-medium text-slate-900 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 shadow-sm"
                                     placeholder={editingUser ? 'Kosongkan jika tidak diubah' : 'Minimal 8 karakter'}
                                     required={!editingUser}
                                 />
@@ -742,7 +742,7 @@ export default function Index({ users = [], divisions = [], success, error }) {
                                                     unit_id: '',
                                                 });
                                             }}
-                                            className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs font-medium text-slate-900 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 shadow-2xs"
+                                            className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs font-medium text-slate-900 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 shadow-sm"
                                             required
                                         >
                                             <option value="">-- Pilih Divisi --</option>
@@ -762,7 +762,7 @@ export default function Index({ users = [], divisions = [], success, error }) {
                                         <select
                                             value={formData.unit_id}
                                             onChange={(e) => setFormData('unit_id', e.target.value)}
-                                            className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs font-medium text-slate-900 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 shadow-2xs disabled:bg-slate-100"
+                                            className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs font-medium text-slate-900 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 shadow-sm disabled:bg-slate-100"
                                             disabled={!formData.division_id}
                                             required
                                         >
@@ -787,14 +787,14 @@ export default function Index({ users = [], divisions = [], success, error }) {
                                 setIsCreateOpen(false);
                                 setEditingUser(null);
                             }}
-                            className="rounded-xl border border-slate-300 bg-white hover:bg-slate-50 active:scale-95 px-4 py-2 text-xs font-bold text-slate-700 transition cursor-pointer shadow-2xs"
+                            className="rounded-xl border border-slate-300 bg-white hover:bg-slate-50 active:scale-95 px-4 py-2 text-xs font-bold text-slate-700 transition cursor-pointer shadow-sm"
                         >
                             Batal
                         </button>
                         <button
                             type="submit"
                             disabled={formProcessing}
-                            className="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 active:scale-95 px-4 py-2 text-xs font-bold text-white transition cursor-pointer shadow-2xs disabled:opacity-50"
+                            className="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 active:scale-95 px-4 py-2 text-xs font-bold text-white transition cursor-pointer shadow-sm disabled:opacity-50"
                         >
                             {formProcessing
                                 ? 'Menyimpan...'
@@ -841,7 +841,7 @@ export default function Index({ users = [], divisions = [], success, error }) {
                                 type="password"
                                 value={passwordData.password}
                                 onChange={(e) => setPasswordData('password', e.target.value)}
-                                className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs font-medium text-slate-900 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 shadow-2xs"
+                                className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs font-medium text-slate-900 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 shadow-sm"
                                 placeholder="Minimal 8 karakter"
                                 required
                             />
@@ -853,14 +853,14 @@ export default function Index({ users = [], divisions = [], success, error }) {
                         <button
                             type="button"
                             onClick={() => setResettingUser(null)}
-                            className="rounded-xl border border-slate-300 bg-white hover:bg-slate-50 active:scale-95 px-4 py-2 text-xs font-bold text-slate-700 transition cursor-pointer shadow-2xs"
+                            className="rounded-xl border border-slate-300 bg-white hover:bg-slate-50 active:scale-95 px-4 py-2 text-xs font-bold text-slate-700 transition cursor-pointer shadow-sm"
                         >
                             Batal
                         </button>
                         <button
                             type="submit"
                             disabled={passwordProcessing}
-                            className="inline-flex items-center gap-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 active:scale-95 px-4 py-2 text-xs font-bold text-white transition cursor-pointer shadow-2xs disabled:opacity-50"
+                            className="inline-flex items-center gap-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 active:scale-95 px-4 py-2 text-xs font-bold text-white transition cursor-pointer shadow-sm disabled:opacity-50"
                         >
                             {passwordProcessing ? 'Menyimpan...' : 'Perbarui Kata Sandi'}
                         </button>
@@ -903,7 +903,7 @@ export default function Index({ users = [], divisions = [], success, error }) {
                             type="button"
                             disabled={isStartingImpersonate}
                             onClick={() => setImpersonatingUser(null)}
-                            className="rounded-xl border border-slate-300 bg-white hover:bg-slate-50 active:scale-95 px-4 py-2 text-xs font-bold text-slate-700 transition cursor-pointer shadow-2xs disabled:opacity-50"
+                            className="rounded-xl border border-slate-300 bg-white hover:bg-slate-50 active:scale-95 px-4 py-2 text-xs font-bold text-slate-700 transition cursor-pointer shadow-sm disabled:opacity-50"
                         >
                             Batal
                         </button>
@@ -911,7 +911,7 @@ export default function Index({ users = [], divisions = [], success, error }) {
                             type="button"
                             disabled={isStartingImpersonate}
                             onClick={confirmImpersonate}
-                            className="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 active:scale-95 px-4 py-2 text-xs font-bold text-white transition cursor-pointer shadow-2xs disabled:opacity-50"
+                            className="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 active:scale-95 px-4 py-2 text-xs font-bold text-white transition cursor-pointer shadow-sm disabled:opacity-50"
                         >
                             <Eye className="h-3.5 w-3.5" />
                             {isStartingImpersonate ? 'Memproses...' : 'Mulai Troubleshoot'}

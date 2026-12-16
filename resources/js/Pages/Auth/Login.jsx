@@ -232,7 +232,7 @@ export default function Login({ status, canResetPassword, captchaSvg, fiscalYear
 
                             {/* Visual Captcha Display */}
                             <div
-                                className="h-10 w-28 shrink-0 rounded-xl overflow-hidden border border-slate-200 bg-[#f8fafc] flex items-center justify-center select-none shadow-2xs"
+                                className="h-10 w-28 shrink-0 rounded-xl overflow-hidden border border-slate-200 bg-[#f8fafc] flex items-center justify-center select-none shadow-sm"
                                 dangerouslySetInnerHTML={{ __html: currentCaptchaSvg || '' }}
                             />
 
@@ -284,7 +284,7 @@ export default function Login({ status, canResetPassword, captchaSvg, fiscalYear
                         <button
                             type="submit"
                             disabled={processing}
-                            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 py-2.5 text-sm font-bold text-white shadow-xs transition cursor-pointer disabled:opacity-60"
+                            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 py-2.5 text-sm font-bold text-white shadow-sm transition cursor-pointer disabled:opacity-60"
                         >
                             {processing ? (
                                 <>
@@ -384,7 +384,7 @@ export default function Login({ status, canResetPassword, captchaSvg, fiscalYear
                             href="https://wa.me/6285767858151?text=Halo%20Tim%20IT%20RSJ%20Tampan,%20saya%20membutuhkan%20bantuan%20terkait%20akun%20E-BLUD"
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 px-4 py-2 text-xs font-bold text-white transition shadow-xs"
+                            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 px-4 py-2 text-xs font-bold text-white transition shadow-sm"
                         >
                             <span>Hubungi via WhatsApp</span>
                             <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">

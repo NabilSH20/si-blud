@@ -25,11 +25,14 @@ class ActivityLog extends Model
         'created_at',
     ];
 
-    protected $casts = [
-        'payload_before' => 'array',
-        'payload_after' => 'array',
-        'created_at' => 'datetime',
-    ];
+    protected function casts(): array
+    {
+        return [
+            'payload_before' => 'array',
+            'payload_after' => 'array',
+            'created_at' => 'datetime',
+        ];
+    }
 
     public function user(): BelongsTo
     {

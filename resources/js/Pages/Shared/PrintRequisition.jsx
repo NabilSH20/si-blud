@@ -126,7 +126,7 @@ export default function PrintRequisition({ requisition }) {
             <Head title={`Cetak - ${requisition.requisition_number}`} />
 
             {/* Print Action Bar (Hidden during Print) */}
-            <div className="print:hidden bg-slate-100 p-4 rounded-2xl mb-6 border border-slate-200 shadow-xs space-y-3">
+            <div className="print:hidden bg-slate-100 p-4 rounded-2xl mb-6 border border-slate-200 shadow-sm space-y-3">
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                     <div className="flex items-center gap-2">
                         <span className="text-sm font-bold text-slate-800">
@@ -152,7 +152,7 @@ export default function PrintRequisition({ requisition }) {
                         <button
                             type="button"
                             onClick={() => window.print()}
-                            className="bg-teal-600 hover:bg-teal-700 text-white font-bold px-4 py-1.5 rounded-xl text-xs shadow-xs transition flex items-center gap-1.5 cursor-pointer"
+                            className="bg-teal-600 hover:bg-teal-700 text-white font-bold px-4 py-1.5 rounded-xl text-xs shadow-sm transition flex items-center gap-1.5 cursor-pointer"
                         >
                             <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
                                 <path strokeLinecap="round" strokeLinejoin="round" d="M6.72 13.829c-.24-1.077-.32-2.14-.32-3.193 0-5.18 4.02-9.386 8.974-9.386 4.954 0 8.973 4.207 8.973 9.386 0 1.053-.08 2.116-.32 3.193M12 18v-4.5m0 0l-2.25 2.25M12 13.5l2.25 2.25M3.75 19.5h16.5" />
@@ -170,7 +170,7 @@ export default function PrintRequisition({ requisition }) {
                         onClick={() => setActiveFormat('resmi')}
                         className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
                             activeFormat === 'resmi'
-                                ? 'bg-teal-600 text-white shadow-2xs'
+                                ? 'bg-teal-600 text-white shadow-sm'
                                 : 'bg-white text-slate-700 border border-slate-300 hover:bg-slate-50'
                         }`}
                     >
@@ -181,7 +181,7 @@ export default function PrintRequisition({ requisition }) {
                         onClick={() => setActiveFormat('notadinas')}
                         className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
                             activeFormat === 'notadinas'
-                                ? 'bg-teal-600 text-white shadow-2xs'
+                                ? 'bg-teal-600 text-white shadow-sm'
                                 : 'bg-white text-slate-700 border border-slate-300 hover:bg-slate-50'
                         }`}
                     >

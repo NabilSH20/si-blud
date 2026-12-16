@@ -114,7 +114,7 @@ export default function Show({ requisition }) {
                         {['Pending_Perencanaan', 'Ditolak'].includes(requisition.status) && (
                             <Link
                                 href={route('requisitions.index', { edit: requisition.id })}
-                                className={`inline-flex items-center gap-1.5 rounded-xl border px-4 py-2 text-xs font-bold shadow-2xs transition cursor-pointer active:scale-95 ${
+                                className={`inline-flex items-center gap-1.5 rounded-xl border px-4 py-2 text-xs font-bold shadow-sm transition cursor-pointer active:scale-95 ${
                                     requisition.status === 'Ditolak'
                                         ? 'border-amber-400 bg-amber-100/90 text-amber-950 hover:bg-amber-200'
                                         : 'border-amber-300 bg-amber-50 hover:bg-amber-100 hover:text-amber-900 text-amber-800'
@@ -131,7 +131,7 @@ export default function Show({ requisition }) {
                             href={route('requisitions.print', requisition.id)}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 px-4 py-2 text-xs font-semibold text-slate-700 shadow-2xs transition cursor-pointer"
+                            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 px-4 py-2 text-xs font-semibold text-slate-700 shadow-sm transition cursor-pointer"
                         >
                             <svg className="h-4 w-4 text-slate-500" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
                                 <path strokeLinecap="round" strokeLinejoin="round" d="M6.72 13.829c-.24-1.077-.32-2.14-.32-3.193 0-5.18 4.02-9.386 8.974-9.386 4.954 0 8.973 4.207 8.973 9.386 0 1.053-.08 2.116-.32 3.193M12 18v-4.5m0 0l-2.25 2.25M12 13.5l2.25 2.25M3.75 19.5h16.5" />
@@ -140,7 +140,7 @@ export default function Show({ requisition }) {
                         </a>
                         <Link
                             href={route('requisitions.index', { create: true, jenis: requisition.jenis_belanja || 'Operasi' })}
-                            className="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 px-4 py-2 text-xs font-bold text-white shadow-2xs transition cursor-pointer"
+                            className="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 px-4 py-2 text-xs font-bold text-white shadow-sm transition cursor-pointer"
                         >
                             <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" strokeWidth={2.2} stroke="currentColor">
                                 <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
@@ -151,7 +151,7 @@ export default function Show({ requisition }) {
                 </div>
 
                 {/* Status Notice Card */}
-                <div className={`rounded-xl border p-4 shadow-2xs ${statusInfo.bg}`}>
+                <div className={`rounded-xl border p-4 shadow-sm ${statusInfo.bg}`}>
                     <div className="flex items-start gap-3">
                         <span className={`mt-0.5 h-2.5 w-2.5 rounded-full shrink-0 ${statusInfo.dot}`} />
                         <div>
@@ -165,7 +165,7 @@ export default function Show({ requisition }) {
 
                 {/* Banner Berkas Hasil Revisi Unit */}
                 {requisition.status === 'Pending_Perencanaan' && requisition.notes_perencanaan && (
-                    <div className="rounded-2xl border border-teal-300 bg-teal-50/90 p-4 shadow-xs">
+                    <div className="rounded-2xl border border-teal-300 bg-teal-50/90 p-4 shadow-sm">
                         <div className="flex items-start gap-3">
                             <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-teal-600 text-white text-xs font-black">
                                 ✓
@@ -188,7 +188,7 @@ export default function Show({ requisition }) {
                 )}
 
                 {/* Requisition Header Info Card */}
-                <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs space-y-4">
+                <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm space-y-4">
                     <div className="border-b border-slate-100 pb-3 flex items-center justify-between">
                         <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800">
                             Identitas Dokumen Usulan Belanja
@@ -273,7 +273,7 @@ export default function Show({ requisition }) {
                 </div>
 
                 {/* Requested Items Table Card */}
-                <div className="rounded-2xl border border-slate-200/80 bg-white shadow-xs overflow-hidden">
+                <div className="rounded-2xl border border-slate-200/80 bg-white shadow-sm overflow-hidden">
                     <div className="border-b border-slate-100 bg-slate-50/60 px-6 py-4 flex items-center justify-between">
                         <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800">
                             Rincian Barang yang Diusulkan
@@ -403,7 +403,7 @@ export default function Show({ requisition }) {
                 </div>
 
                 {/* Jejak Audit Timeline */}
-                <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs">
+                <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm">
                     <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800 mb-4">
                         Riwayat & Jejak Audit Pengajuan
                     </h3>
@@ -414,7 +414,7 @@ export default function Show({ requisition }) {
                 <div className="flex items-center justify-between pb-6">
                     <Link
                         href={route('requisitions.index')}
-                        className="rounded-xl border border-slate-300 bg-white px-5 py-2 text-xs font-semibold text-slate-700 shadow-2xs transition hover:bg-slate-50"
+                        className="rounded-xl border border-slate-300 bg-white px-5 py-2 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50"
                     >
                         &larr; Kembali ke Daftar Pengajuan
                     </Link>
