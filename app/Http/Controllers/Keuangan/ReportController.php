@@ -227,7 +227,8 @@ class ReportController extends Controller
 
         if ($kategori) {
             if ($kategori === 'Operasi') {
-                $query->whereIn('kategori_belanja', ['Operasi', 'Operasional']);
+                $query->whereIn('kategori_belanja', ['Operasi', 'Operasional'])
+                    ->where('account_code', '!=', '1');
             } else {
                 $query->where('kategori_belanja', $kategori);
             }

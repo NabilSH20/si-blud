@@ -168,7 +168,7 @@ class RevenueController extends Controller
     {
         /** @var User $user */
         $user = $request->user();
-        abort_unless($user && in_array($user->role, ['keuangan', 'perencanaan', 'super_admin']), 403, 'Akses ditolak.');
+        abort_unless($user && in_array($user->role, ['keuangan', 'super_admin']), 403, 'Akses ditolak.');
 
         $validated = $request->validate([
             'fiscal_year' => ['required', 'integer', 'min:2020', 'max:2099'],
@@ -234,6 +234,20 @@ class RevenueController extends Controller
 
         app(BludFinancialService::class)->syncRevenueTargetsToRbaShifts((int) $validated['fiscal_year']);
 
+        $warningMessage = null;
+        $activeShift = RbaShift::where('year', (int) $validated['fiscal_year'])
+            ->where('status', 'Aktif')
+            ->first();
+        if ($activeShift) {
+            $ceiling = app(BludFinancialService::class)->getFundingCeilingSummary($activeShift);
+            if (! $ceiling['is_balanced']) {
+                $deficit = max(0.0, -$ceiling['total_remaining']);
+                $warningMessage = $deficit > 0.01
+                    ? 'Perhatian: Target pendapatan baru lebih kecil dari pagu RBA aktif (selisih Rp '.number_format($deficit, 0, ',', '.').'). Koordinasikan dengan Bagian Perencanaan untuk menyesuaikan pagu.'
+                    : 'Perhatian: Ada sumber dana pada target pendapatan baru yang lebih kecil dari alokasi pagu RBA aktif. Koordinasikan dengan Bagian Perencanaan untuk menyesuaikan pagu.';
+            }
+        }
+
         $totalTargetYearly = collect($validated['targets'])->sum(fn ($item) => (float) ($item['target_yearly'] ?? 0));
 
         AuditLogService::log(
@@ -248,7 +262,9 @@ class RevenueController extends Controller
             ]
         );
 
-        return redirect()->back()->with('success', 'Target pendapatan BLUD berhasil diperbarui.');
+        $redirect = redirect()->back()->with('success', 'Target pendapatan BLUD berhasil diperbarui.');
+
+        return $warningMessage !== null ? $redirect->with('warning', $warningMessage) : $redirect;
     }
 
     /**

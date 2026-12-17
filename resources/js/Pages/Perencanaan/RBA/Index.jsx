@@ -34,6 +34,7 @@ export default function Index({
     summary = {},
     revenue_summary = {},
     ringkasan_rba = {},
+    funding_ceilings = null,
     selected_year = new Date().getFullYear(),
     available_years = [],
     current_year = new Date().getFullYear(),
@@ -210,6 +211,7 @@ export default function Index({
         router.patch(route('perencanaan.rba.activate', activatingShift.id), {}, {
             preserveScroll: true,
             onSuccess: () => setActivatingShift(null),
+            onError: () => setActivatingShift(null),
         });
     };
 
@@ -2418,6 +2420,39 @@ export default function Index({
                             Number(itemForm.data.after_apbd || 0);
                         const curDiff = curTotal - Number(editingItem.before_total || 0);
 
+                        const getSourceQuota = (field, key) => {
+                            const src = funding_ceilings?.sources?.[key];
+                            if (!src) return null;
+                            const ceiling = Number(src.ceiling ?? 0);
+                            const oldVal = Number(editingItem[field] ?? 0);
+                            const newVal = Number(itemForm.data[field] ?? 0);
+                            const available = (ceiling - Number(src.allocated ?? 0)) + oldVal;
+                            const remainingAfter = available - newVal;
+                            const exceeds = newVal > oldVal + 0.01 && remainingAfter < -0.01;
+                            return { ceiling, oldVal, newVal, available, remainingAfter, exceeds };
+                        };
+
+                        const qJl = getSourceQuota('after_jasa_layanan', 'jasa_layanan');
+                        const qKs = getSourceQuota('after_hasil_kerjasama', 'hasil_kerjasama');
+                        const qLl = getSourceQuota('after_lain_lain_sah', 'lain_lain_sah');
+                        const qSilpa = getSourceQuota('after_silpa', 'silpa');
+                        const qApbd = getSourceQuota('after_apbd', 'apbd');
+
+                        const apbdDisabled = Boolean(
+                            qApbd && qApbd.ceiling <= 0.01 && Number(editingItem.after_apbd || 0) <= 0.01
+                        );
+                        const oldTotal = Number(editingItem.after_total || 0);
+                        const netTotalAvailable = funding_ceilings
+                            ? (Number(funding_ceilings.total_net_sources ?? 0) - Number(funding_ceilings.total_allocated ?? 0)) + oldTotal
+                            : null;
+                        const exceedsNetTotal = netTotalAvailable !== null
+                            && curTotal > oldTotal + 0.01
+                            && (netTotalAvailable - curTotal) < -0.01;
+
+                        const isOverAnyCeiling = Boolean(
+                            qJl?.exceeds || qKs?.exceeds || qLl?.exceeds || qSilpa?.exceeds || qApbd?.exceeds || exceedsNetTotal
+                        );
+
                         return (
                             <form onSubmit={submitItemEdit} className="p-6">
                                 <div className="flex items-center gap-3 border-b border-slate-200 pb-4">
@@ -2483,6 +2518,13 @@ export default function Index({
                                         <span className="mt-1 block text-[10px] text-slate-500">
                                             {formatRupiah(itemForm.data.after_jasa_layanan)}
                                         </span>
+                                        {qJl && (
+                                            <span className={`mt-0.5 block text-[10px] font-semibold ${qJl.remainingAfter < -0.01 ? 'text-rose-600' : 'text-teal-700'}`}>
+                                                {qJl.remainingAfter < -0.01
+                                                    ? `Melebihi plafon ${formatRupiah(Math.abs(qJl.remainingAfter), false)}`
+                                                    : `Sisa plafon: ${formatRupiah(qJl.remainingAfter, false)}`}
+                                            </span>
+                                        )}
                                     </div>
 
                                     <div>
@@ -2499,6 +2541,13 @@ export default function Index({
                                         <span className="mt-1 block text-[10px] text-slate-500">
                                             {formatRupiah(itemForm.data.after_hasil_kerjasama)}
                                         </span>
+                                        {qKs && (
+                                            <span className={`mt-0.5 block text-[10px] font-semibold ${qKs.remainingAfter < -0.01 ? 'text-rose-600' : 'text-teal-700'}`}>
+                                                {qKs.remainingAfter < -0.01
+                                                    ? `Melebihi plafon ${formatRupiah(Math.abs(qKs.remainingAfter), false)}`
+                                                    : `Sisa plafon: ${formatRupiah(qKs.remainingAfter, false)}`}
+                                            </span>
+                                        )}
                                     </div>
 
                                     <div>
@@ -2515,6 +2564,13 @@ export default function Index({
                                         <span className="mt-1 block text-[10px] text-slate-500">
                                             {formatRupiah(itemForm.data.after_lain_lain_sah)}
                                         </span>
+                                        {qLl && (
+                                            <span className={`mt-0.5 block text-[10px] font-semibold ${qLl.remainingAfter < -0.01 ? 'text-rose-600' : 'text-teal-700'}`}>
+                                                {qLl.remainingAfter < -0.01
+                                                    ? `Melebihi plafon ${formatRupiah(Math.abs(qLl.remainingAfter), false)}`
+                                                    : `Sisa plafon: ${formatRupiah(qLl.remainingAfter, false)}`}
+                                            </span>
+                                        )}
                                     </div>
 
                                     <div>
@@ -2531,6 +2587,13 @@ export default function Index({
                                         <span className="mt-1 block text-[10px] text-slate-500">
                                             {formatRupiah(itemForm.data.after_silpa)}
                                         </span>
+                                        {qSilpa && (
+                                            <span className={`mt-0.5 block text-[10px] font-semibold ${qSilpa.remainingAfter < -0.01 ? 'text-rose-600' : 'text-teal-700'}`}>
+                                                {qSilpa.remainingAfter < -0.01
+                                                    ? `Melebihi plafon ${formatRupiah(Math.abs(qSilpa.remainingAfter), false)}`
+                                                    : `Sisa plafon: ${formatRupiah(qSilpa.remainingAfter, false)}`}
+                                            </span>
+                                        )}
                                     </div>
 
                                     <div className="sm:col-span-2">
@@ -2540,13 +2603,31 @@ export default function Index({
                                         <input
                                             type="number"
                                             min="0"
+                                            disabled={apbdDisabled}
                                             value={itemForm.data.after_apbd}
                                             onChange={(e) => itemForm.setData('after_apbd', e.target.value)}
-                                            className="w-full rounded-xl font-mono py-2 px-3 text-xs shadow-sm focus:border-teal-600 focus:ring-teal-500 font-bold text-slate-900"
+                                            className={`w-full rounded-xl font-mono py-2 px-3 text-xs shadow-sm font-bold ${
+                                                apbdDisabled
+                                                    ? 'bg-slate-100 text-slate-400 cursor-not-allowed border-slate-200'
+                                                    : 'focus:border-teal-600 focus:ring-teal-500 text-slate-900'
+                                            }`}
                                         />
                                         <span className="mt-1 block text-[10px] text-slate-500">
                                             {formatRupiah(itemForm.data.after_apbd)}
                                         </span>
+                                        {apbdDisabled ? (
+                                            <span className="mt-0.5 block text-[10px] font-semibold text-slate-500">
+                                                Nonaktif — Murni BLUD (Target APBD Rp 0)
+                                            </span>
+                                        ) : (
+                                            qApbd && (
+                                                <span className={`mt-0.5 block text-[10px] font-semibold ${qApbd.remainingAfter < -0.01 ? 'text-rose-600' : 'text-teal-700'}`}>
+                                                    {qApbd.remainingAfter < -0.01
+                                                        ? `Melebihi plafon ${formatRupiah(Math.abs(qApbd.remainingAfter), false)}`
+                                                        : `Sisa plafon: ${formatRupiah(qApbd.remainingAfter, false)}`}
+                                                </span>
+                                            )
+                                        )}
                                     </div>
 
                                     <div className="sm:col-span-2">
@@ -2573,8 +2654,8 @@ export default function Index({
                                     </button>
                                     <button
                                         type="submit"
-                                        disabled={itemForm.processing}
-                                        className="rounded-xl bg-teal-600 hover:bg-teal-700 px-5 py-2 text-xs font-bold text-white shadow-md transition disabled:opacity-50 cursor-pointer"
+                                        disabled={itemForm.processing || isOverAnyCeiling}
+                                        className="rounded-xl bg-teal-600 hover:bg-teal-700 px-5 py-2 text-xs font-bold text-white shadow-md transition disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                                     >
                                         {itemForm.processing ? 'Menyimpan...' : 'Simpan Alokasi Belanja'}
                                     </button>
@@ -2825,50 +2906,56 @@ export default function Index({
             )}
 
             {/* MODAL 5: CONFIRM ACTIVATE SHIFT */}
-            {activatingShift && (
-                <Modal show={!!activatingShift} onClose={() => setActivatingShift(null)} maxWidth="md">
-                    <div className="p-6">
-                        <div className="flex items-start gap-4">
-                            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-amber-100 text-amber-800 text-2xl font-bold shadow-sm">
-                                <AlertTriangle size={18} className="inline mr-1 text-amber-500" />
-                            </div>
-                            <div className="flex-1 min-w-0 text-left">
-                                <h3 className="text-base font-black text-slate-900">
-                                    Aktifkan {activatingShift.shift_name} sebagai Acuan Resmi?
-                                </h3>
-                                <p className="mt-2 text-xs text-slate-600 leading-relaxed font-medium">
-                                    Mengaktifkan versi ini akan menyelaraskan seluruh pagu belanja dan target pendapatan resmi BLUD RS Jiwa Tampan ke sistem keuangan dan operasional.
-                                </p>
-                                <div className="mt-3 rounded-xl bg-amber-50 p-3 text-xs font-semibold text-amber-900 border border-amber-200">
-                                    <Pin size={18} className="inline mr-1 text-rose-500" /> Seluruh pagu rekening operasional unit (Daftar Akun RBA) akan otomatis diperbarui mengikuti angka pada dokumen <strong>{activatingShift.shift_name}</strong>, dan versi sebelumnya akan diarsipkan.
+            {activatingShift && (() => {
+                const targetBalanced = activatingShift.is_balanced ?? k.is_balanced;
+                const targetSelisih = activatingShift.selisih_keseimbangan ?? k.selisih;
+
+                return (
+                    <Modal show={!!activatingShift} onClose={() => setActivatingShift(null)} maxWidth="md">
+                        <div className="p-6">
+                            <div className="flex items-start gap-4">
+                                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-amber-100 text-amber-800 text-2xl font-bold shadow-sm">
+                                    <AlertTriangle size={18} className="inline mr-1 text-amber-500" />
                                 </div>
-                                {k.is_balanced === false && (
-                                    <div className="mt-3 rounded-xl bg-rose-50 p-3 text-xs font-semibold text-rose-900 border border-rose-300">
-                                        <AlertTriangle size={18} className="inline mr-1 text-rose-600" />
-                                        <strong>Peringatan Defisit Anggaran:</strong> Dokumen ini berstatus <u>Defisit Terbuka ({formatRupiah(Math.abs(k.selisih))})</u> tanpa kecukupan SiLPA/pembiayaan. Pastikan rencana pembiayaan telah ditinjau sebelum disahkan.
+                                <div className="flex-1 min-w-0 text-left">
+                                    <h3 className="text-base font-black text-slate-900">
+                                        Aktifkan {activatingShift.shift_name} sebagai Acuan Resmi?
+                                    </h3>
+                                    <p className="mt-2 text-xs text-slate-600 leading-relaxed font-medium">
+                                        Mengaktifkan versi ini akan menyelaraskan seluruh pagu belanja dan target pendapatan resmi BLUD RS Jiwa Tampan ke sistem keuangan dan operasional.
+                                    </p>
+                                    <div className="mt-3 rounded-xl bg-amber-50 p-3 text-xs font-semibold text-amber-900 border border-amber-200">
+                                        <Pin size={18} className="inline mr-1 text-rose-500" /> Seluruh pagu rekening operasional unit (Daftar Akun RBA) akan otomatis diperbarui mengikuti angka pada dokumen <strong>{activatingShift.shift_name}</strong>, dan versi sebelumnya akan diarsipkan.
                                     </div>
-                                )}
+                                    {targetBalanced === false && (
+                                        <div className="mt-3 rounded-xl bg-rose-50 p-3 text-xs font-semibold text-rose-900 border border-rose-300">
+                                            <AlertTriangle size={18} className="inline mr-1 text-rose-600" />
+                                            <strong>Aktivasi Diblokir (Pagu Melebihi Plafon):</strong> Dokumen ini belum berimbang ({formatRupiah(Math.abs(targetSelisih || 0))}). Pastikan total pagu belanja per sumber dana ≤ target pendapatan + SiLPA sebelum mengaktifkan.
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                            <div className="mt-6 flex justify-end gap-2.5 border-t border-slate-100 pt-4">
+                                <button
+                                    type="button"
+                                    onClick={() => setActivatingShift(null)}
+                                    className="rounded-xl bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 transition cursor-pointer"
+                                >
+                                    Batal
+                                </button>
+                                <button
+                                    type="button"
+                                    disabled={targetBalanced === false}
+                                    onClick={confirmActivate}
+                                    className="rounded-xl bg-amber-600 hover:bg-amber-700 px-5 py-2 text-xs font-bold text-white shadow-md transition disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                                >
+                                    Ya, Jadikan Acuan Resmi
+                                </button>
                             </div>
                         </div>
-                        <div className="mt-6 flex justify-end gap-2.5 border-t border-slate-100 pt-4">
-                            <button
-                                type="button"
-                                onClick={() => setActivatingShift(null)}
-                                className="rounded-xl bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 transition cursor-pointer"
-                            >
-                                Batal
-                            </button>
-                            <button
-                                type="button"
-                                onClick={confirmActivate}
-                                className="rounded-xl bg-amber-600 hover:bg-amber-700 px-5 py-2 text-xs font-bold text-white shadow-md transition cursor-pointer"
-                            >
-                                Ya, Jadikan Acuan Resmi
-                            </button>
-                        </div>
-                    </div>
-                </Modal>
-            )}
+                    </Modal>
+                );
+            })()}
 
             {/* MODAL 6: CONFIRM DELETE SHIFT */}
             {deletingShift && (

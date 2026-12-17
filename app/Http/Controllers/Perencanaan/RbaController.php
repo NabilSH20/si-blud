@@ -90,35 +90,39 @@ class RbaController extends Controller
                     'period_month' => "Januari {$selectedYear}",
                     'status' => 'Aktif',
                     'notes' => "RBA Definitif Murni Tahun Anggaran {$selectedYear} RS Jiwa Tampan.",
-                    'penerimaan_silpa' => $templateShift ? (float) $templateShift->penerimaan_silpa : 0,
-                    'penerimaan_divestasi' => $templateShift ? (float) $templateShift->penerimaan_divestasi : 0,
-                    'penerimaan_pinjaman' => $templateShift ? (float) $templateShift->penerimaan_pinjaman : 0,
-                    'pengeluaran_investasi' => $templateShift ? (float) $templateShift->pengeluaran_investasi : 0,
-                    'pengeluaran_pokok_utang' => $templateShift ? (float) $templateShift->pengeluaran_pokok_utang : 0,
+                    'penerimaan_silpa' => 0,
+                    'penerimaan_divestasi' => 0,
+                    'penerimaan_pinjaman' => 0,
+                    'pengeluaran_investasi' => 0,
+                    'pengeluaran_pokok_utang' => 0,
                 ]);
 
                 if ($templateShift) {
                     foreach ($templateShift->expenseItems as $item) {
+                        $matchingAccId = RbaAccount::where('account_code', $item->account_code)
+                            ->where('period_year', $selectedYear)
+                            ->value('id');
+
                         RbaExpenseItem::create([
                             'rba_shift_id' => $shift->id,
-                            'rba_account_id' => $item->rba_account_id,
+                            'rba_account_id' => $matchingAccId ?? $item->rba_account_id,
                             'account_code' => $item->account_code,
                             'account_name' => $item->account_name,
                             'parent_code' => $item->parent_code,
                             'level' => $item->level,
                             'is_header' => $item->is_header,
-                            'before_jasa_layanan' => $item->after_jasa_layanan,
-                            'before_hasil_kerjasama' => $item->after_hasil_kerjasama,
-                            'before_lain_lain_sah' => $item->after_lain_lain_sah,
-                            'before_silpa' => $item->after_silpa,
-                            'before_apbd' => $item->after_apbd,
-                            'before_total' => $item->after_total,
-                            'after_jasa_layanan' => $item->after_jasa_layanan,
-                            'after_hasil_kerjasama' => $item->after_hasil_kerjasama,
-                            'after_lain_lain_sah' => $item->after_lain_lain_sah,
-                            'after_silpa' => $item->after_silpa,
-                            'after_apbd' => $item->after_apbd,
-                            'after_total' => $item->after_total,
+                            'before_jasa_layanan' => 0,
+                            'before_hasil_kerjasama' => 0,
+                            'before_lain_lain_sah' => 0,
+                            'before_silpa' => 0,
+                            'before_apbd' => 0,
+                            'before_total' => 0,
+                            'after_jasa_layanan' => 0,
+                            'after_hasil_kerjasama' => 0,
+                            'after_lain_lain_sah' => 0,
+                            'after_silpa' => 0,
+                            'after_apbd' => 0,
+                            'after_total' => 0,
                             'difference' => 0,
                             'keterangan' => null,
                             'order_index' => $item->order_index,
@@ -129,12 +133,12 @@ class RbaController extends Controller
                 return $shift;
             });
 
+            // Initialize revenue items cleanly from Keuangan RevenueTarget for the new year (or Rp 0), never copying stale amounts from prior year
+            app(BludFinancialService::class)->syncRevenueTargetsToRbaShifts((int) $selectedYear);
+
             if ($newShift->status === 'Aktif' && $newShift->expenseItems()->exists()) {
                 $newShift->activate();
             }
-
-            // Initialize revenue items cleanly from Keuangan RevenueTarget for the new year (or Rp 0), never copying stale amounts from prior year
-            app(BludFinancialService::class)->syncRevenueTargetsToRbaShifts((int) $selectedYear);
 
             $shifts = collect([$newShift->fresh()]);
         }
@@ -155,8 +159,12 @@ class RbaController extends Controller
             $this->ensureShiftItemsPopulated($s);
             $rootExp = $s->expenseItems()->where('account_code', '1')->first();
             $revTotals = $financialService->getTargetRevenueCategoryTotals((int) $s->year, $s);
+            $ceiling = $financialService->getFundingCeilingSummary($s);
             $s->total_expense = $rootExp ? (float) $rootExp->after_total : (float) $s->expenseItems()->where('is_header', false)->sum('after_total');
             $s->total_revenue = $revTotals['total'];
+            $s->total_penerimaan = $ceiling['total_penerimaan'];
+            $s->is_balanced = $ceiling['is_balanced'];
+            $s->selisih_keseimbangan = $ceiling['total_remaining'];
 
             return $s;
         });
@@ -247,6 +255,7 @@ class RbaController extends Controller
             ->get();
 
         $accountsWithProposed = $this->getAccountsWithProposed($selectedYear);
+        $fundingCeilings = $currentShift ? $financialService->getFundingCeilingSummary($currentShift) : null;
 
         return Inertia::render('Perencanaan/RBA/Index', [
             'shifts' => $shifts,
@@ -258,6 +267,7 @@ class RbaController extends Controller
             'summary' => $summary,
             'revenue_summary' => $revenueSummary,
             'ringkasan_rba' => $ringkasanRba,
+            'funding_ceilings' => $fundingCeilings,
             'selected_year' => $selectedYear,
             'available_years' => $availableYears,
             'current_year' => (int) Carbon::now()->format('Y'),
@@ -286,6 +296,32 @@ class RbaController extends Controller
             'pengeluaran_investasi' => ['required', 'numeric', 'min:0'],
             'pengeluaran_pokok_utang' => ['required', 'numeric', 'min:0'],
         ]);
+
+        if ($shift->status === 'Aktif') {
+            $ceiling = app(BludFinancialService::class)->getFundingCeilingSummary($shift);
+            $newSilpa = (float) $validated['penerimaan_silpa'];
+            $allocatedSilpa = $ceiling['sources']['silpa']['allocated'];
+
+            if ($newSilpa < (float) $shift->penerimaan_silpa && ($newSilpa + 0.01) < $allocatedSilpa) {
+                $allocatedFmt = 'Rp '.number_format($allocatedSilpa, 0, ',', '.');
+                throw ValidationException::withMessages([
+                    'penerimaan_silpa' => "Penerimaan SiLPA pada shift aktif tidak boleh lebih kecil dari alokasi penggunaan SiLPA saat ini ({$allocatedFmt}).",
+                ]);
+            }
+
+            $oldNetPembiayaan = $ceiling['total_penerimaan'] - $ceiling['total_pengeluaran'];
+            $newPenerimaan = $newSilpa + (float) $validated['penerimaan_divestasi'] + (float) $validated['penerimaan_pinjaman'];
+            $newPengeluaran = (float) $validated['pengeluaran_investasi'] + (float) $validated['pengeluaran_pokok_utang'];
+            $newNetPembiayaan = $newPenerimaan - $newPengeluaran;
+            $newNetTotal = $ceiling['total_revenue'] + $newNetPembiayaan;
+
+            if ($newNetPembiayaan < $oldNetPembiayaan && ($newNetTotal + 0.01) < $ceiling['total_allocated']) {
+                $allocatedFmt = 'Rp '.number_format($ceiling['total_allocated'], 0, ',', '.');
+                throw ValidationException::withMessages([
+                    'pengeluaran_investasi' => "Pembiayaan netto pada shift aktif tidak boleh menyebabkan defisit di bawah total pagu belanja ({$allocatedFmt}).",
+                ]);
+            }
+        }
 
         $before = $shift->only([
             'penerimaan_silpa',
@@ -374,7 +410,16 @@ class RbaController extends Controller
         }
 
         $previousStatus = $shift->status;
-        $shift->activate();
+
+        try {
+            $shift->activate();
+        } catch (ValidationException $e) {
+            $first = collect($e->errors())->flatten()->first() ?? 'Gagal mengaktifkan dokumen RBA.';
+
+            return redirect()->back()
+                ->withErrors($e->errors())
+                ->with('error', $first);
+        }
 
         AuditLogService::log(
             'RBA',
@@ -585,6 +630,47 @@ class RbaController extends Controller
                         'after_total' => "Pagu setelah pergeseran pada rekening [{$item->account_code} - {$item->account_name}] tidak boleh lebih kecil dari realisasi belanja yang telah disetujui ({$formattedSpent}).",
                     ]);
                 }
+            }
+        }
+
+        // Proteksi Plafon Pendapatan & SiLPA (Pagu <= Pendapatan per sumber dana & total netto)
+        if ($shift) {
+            $ceilingSummary = app(BludFinancialService::class)->getFundingCeilingSummary($shift, $item->id);
+            $sourceChecks = [
+                ['field' => 'after_jasa_layanan', 'key' => 'jasa_layanan', 'label' => 'Jasa Layanan'],
+                ['field' => 'after_hasil_kerjasama', 'key' => 'hasil_kerjasama', 'label' => 'Hasil Kerja Sama'],
+                ['field' => 'after_lain_lain_sah', 'key' => 'lain_lain_sah', 'label' => 'Lain-lain BLUD Sah'],
+                ['field' => 'after_silpa', 'key' => 'silpa', 'label' => 'Penggunaan SiLPA'],
+                ['field' => 'after_apbd', 'key' => 'apbd', 'label' => 'Alokasi APBD'],
+            ];
+
+            $ceilingErrors = [];
+            foreach ($sourceChecks as $check) {
+                $field = $check['field'];
+                $key = $check['key'];
+                $label = $check['label'];
+                $oldVal = (float) ($item->{$field} ?? 0);
+                $newVal = (float) $validated[$field];
+                $src = $ceilingSummary['sources'][$key];
+
+                if ($newVal > ($oldVal + 0.01) && ($src['allocated'] + $newVal) > ($src['ceiling'] + 0.01)) {
+                    $availableFmt = 'Rp '.number_format(max(0.0, $src['ceiling'] - $src['allocated']), 0, ',', '.');
+                    $ceilingFmt = 'Rp '.number_format($src['ceiling'], 0, ',', '.');
+                    $ceilingErrors[$field] = ($key === 'apbd' && $src['ceiling'] <= 0.01)
+                        ? 'Alokasi APBD tidak tersedia (Target APBD Rp 0 — mode Murni BLUD).'
+                        : "Alokasi {$label} melebihi sisa plafon ({$availableFmt}) dari total plafon {$ceilingFmt}.";
+                }
+            }
+
+            $oldTotal = (float) ($item->after_total ?? 0);
+            if ($afterTotal > ($oldTotal + 0.01) && ($ceilingSummary['total_allocated'] + $afterTotal) > ($ceilingSummary['total_net_sources'] + 0.01)) {
+                $availableTotalFmt = 'Rp '.number_format(max(0.0, $ceilingSummary['total_net_sources'] - $ceilingSummary['total_allocated']), 0, ',', '.');
+                $netFmt = 'Rp '.number_format($ceilingSummary['total_net_sources'], 0, ',', '.');
+                $ceilingErrors['after_total'] = "Total alokasi melebihi sisa plafon anggaran netto ({$availableTotalFmt}) dari total sumber dana ({$netFmt}).";
+            }
+
+            if (! empty($ceilingErrors)) {
+                throw ValidationException::withMessages($ceilingErrors);
             }
         }
 
@@ -1271,49 +1357,51 @@ class RbaController extends Controller
                 : (float) $leafExpItems->sum('before_apbd');
             $bApbdAfter = (float) $leafExpItems->sum('after_apbd');
 
-            $bOperasiBefore = $expOperasiRow
-                ? (float) ($isMurni
-                    ? ($expOperasiRow->after_jasa_layanan + $expOperasiRow->after_hasil_kerjasama + $expOperasiRow->after_lain_lain_sah + $expOperasiRow->after_silpa)
-                    : ($expOperasiRow->before_jasa_layanan + $expOperasiRow->before_hasil_kerjasama + $expOperasiRow->before_lain_lain_sah + $expOperasiRow->before_silpa))
-                : 0;
-            $bOperasiAfter = $expOperasiRow ? (float) ($expOperasiRow->after_jasa_layanan + $expOperasiRow->after_hasil_kerjasama + $expOperasiRow->after_lain_lain_sah + $expOperasiRow->after_silpa) : 0;
+            $sumBlud = static function ($row, bool $useBefore): float {
+                if (! $row) {
+                    return 0.0;
+                }
 
-            $bBarangJasaBefore = $expBarangJasaRow ? (float) ($isMurni ? $expBarangJasaRow->after_total : $expBarangJasaRow->before_total) : 0;
-            $bBarangJasaAfter = $expBarangJasaRow ? (float) $expBarangJasaRow->after_total : 0;
+                return $useBefore
+                    ? (float) ($row->before_jasa_layanan + $row->before_hasil_kerjasama + $row->before_lain_lain_sah + $row->before_silpa)
+                    : (float) ($row->after_jasa_layanan + $row->after_hasil_kerjasama + $row->after_lain_lain_sah + $row->after_silpa);
+            };
 
-            $bPegawaiBefore = $expPegawaiRow ? (float) ($isMurni ? $expPegawaiRow->after_total : $expPegawaiRow->before_total) : 0;
-            $bPegawaiAfter = $expPegawaiRow ? (float) $expPegawaiRow->after_total : 0;
+            $bOperasiBefore = $sumBlud($expOperasiRow, ! $isMurni);
+            $bOperasiAfter = $sumBlud($expOperasiRow, false);
 
-            $bModalBefore = $expModalRow
-                ? (float) ($isMurni
-                    ? ($expModalRow->after_jasa_layanan + $expModalRow->after_hasil_kerjasama + $expModalRow->after_lain_lain_sah + $expModalRow->after_silpa)
-                    : ($expModalRow->before_jasa_layanan + $expModalRow->before_hasil_kerjasama + $expModalRow->before_lain_lain_sah + $expModalRow->before_silpa))
-                : 0;
-            $bModalAfter = $expModalRow ? (float) ($expModalRow->after_jasa_layanan + $expModalRow->after_hasil_kerjasama + $expModalRow->after_lain_lain_sah + $expModalRow->after_silpa) : 0;
+            $bBarangJasaBefore = $sumBlud($expBarangJasaRow, ! $isMurni);
+            $bBarangJasaAfter = $sumBlud($expBarangJasaRow, false);
 
-            $bTanahBefore = $expTanahRow ? (float) ($isMurni ? $expTanahRow->after_total : $expTanahRow->before_total) : 0;
-            $bTanahAfter = $expTanahRow ? (float) $expTanahRow->after_total : 0;
+            $bPegawaiBefore = $sumBlud($expPegawaiRow, ! $isMurni);
+            $bPegawaiAfter = $sumBlud($expPegawaiRow, false);
 
-            $bPeralatanBefore = $expPeralatanRow ? (float) ($isMurni ? $expPeralatanRow->after_total : $expPeralatanRow->before_total) : 0;
-            $bPeralatanAfter = $expPeralatanRow ? (float) $expPeralatanRow->after_total : 0;
+            $bModalBefore = $sumBlud($expModalRow, ! $isMurni);
+            $bModalAfter = $sumBlud($expModalRow, false);
 
-            $bGedungBefore = $expGedungRow ? (float) ($isMurni ? $expGedungRow->after_total : $expGedungRow->before_total) : 0;
-            $bGedungAfter = $expGedungRow ? (float) $expGedungRow->after_total : 0;
+            $bTanahBefore = $sumBlud($expTanahRow, ! $isMurni);
+            $bTanahAfter = $sumBlud($expTanahRow, false);
 
-            $bJalanBefore = $expJalanRow ? (float) ($isMurni ? $expJalanRow->after_total : $expJalanRow->before_total) : 0;
-            $bJalanAfter = $expJalanRow ? (float) $expJalanRow->after_total : 0;
+            $bPeralatanBefore = $sumBlud($expPeralatanRow, ! $isMurni);
+            $bPeralatanAfter = $sumBlud($expPeralatanRow, false);
 
-            $bAsetTetapLainBefore = $expAsetTetapLainRow ? (float) ($isMurni ? $expAsetTetapLainRow->after_total : $expAsetTetapLainRow->before_total) : 0;
-            $bAsetTetapLainAfter = $expAsetTetapLainRow ? (float) $expAsetTetapLainRow->after_total : 0;
+            $bGedungBefore = $sumBlud($expGedungRow, ! $isMurni);
+            $bGedungAfter = $sumBlud($expGedungRow, false);
 
-            $bAsetLainBefore = $expAsetLainRow ? (float) ($isMurni ? $expAsetLainRow->after_total : $expAsetLainRow->before_total) : 0;
-            $bAsetLainAfter = $expAsetLainRow ? (float) $expAsetLainRow->after_total : 0;
+            $bJalanBefore = $sumBlud($expJalanRow, ! $isMurni);
+            $bJalanAfter = $sumBlud($expJalanRow, false);
 
-            $bBungaBefore = $expBungaRow ? (float) ($isMurni ? $expBungaRow->after_total : $expBungaRow->before_total) : 0;
-            $bBungaAfter = $expBungaRow ? (float) $expBungaRow->after_total : 0;
+            $bAsetTetapLainBefore = $sumBlud($expAsetTetapLainRow, ! $isMurni);
+            $bAsetTetapLainAfter = $sumBlud($expAsetTetapLainRow, false);
 
-            $bLainBefore = $expLainRow ? (float) ($isMurni ? $expLainRow->after_total : $expLainRow->before_total) : 0;
-            $bLainAfter = $expLainRow ? (float) $expLainRow->after_total : 0;
+            $bAsetLainBefore = $sumBlud($expAsetLainRow, ! $isMurni);
+            $bAsetLainAfter = $sumBlud($expAsetLainRow, false);
+
+            $bBungaBefore = $sumBlud($expBungaRow, ! $isMurni);
+            $bBungaAfter = $sumBlud($expBungaRow, false);
+
+            $bLainBefore = $sumBlud($expLainRow, ! $isMurni);
+            $bLainAfter = $sumBlud($expLainRow, false);
 
             $totExpBefore = $rootExpense ? (float) ($isMurni ? $rootExpense->after_total : $rootExpense->before_total) : (float) $leafExpItems->sum($isMurni ? 'after_total' : 'before_total');
             $totExpAfter = $rootExpense ? (float) $rootExpense->after_total : (float) $leafExpItems->sum('after_total');

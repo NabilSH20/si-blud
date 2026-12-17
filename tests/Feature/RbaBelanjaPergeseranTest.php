@@ -6,6 +6,7 @@ use App\Models\RbaAccount;
 use App\Models\RbaExpenseItem;
 use App\Models\RbaRevenueItem;
 use App\Models\RbaShift;
+use App\Models\RevenueTarget;
 use App\Models\User;
 use Database\Seeders\RbaPergeseran3Seeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -69,7 +70,7 @@ class RbaBelanjaPergeseranTest extends TestCase
         $item = RbaExpenseItem::where('account_code', '1.1.2.1.2')->firstOrFail(); // Belanja obat-obatan
 
         $response = $this->actingAs($perencanaan)->patch(route('perencanaan.rba.items.update', $item->id), [
-            'after_jasa_layanan' => 2500000000,
+            'after_jasa_layanan' => 2400000000,
             'after_hasil_kerjasama' => 0,
             'after_lain_lain_sah' => 0,
             'after_silpa' => 0,
@@ -80,7 +81,7 @@ class RbaBelanjaPergeseranTest extends TestCase
         $response->assertRedirect();
 
         $item->refresh();
-        $this->assertEquals(2500000000, (float) $item->after_total);
+        $this->assertEquals(2400000000, (float) $item->after_total);
         $this->assertEquals('Penambahan anggaran kebutuhan obat triwulan IV', $item->keterangan);
 
         // Verify parent 1.1.2.1 is updated
@@ -252,6 +253,14 @@ class RbaBelanjaPergeseranTest extends TestCase
             'account_name' => 'Belanja Bahan Medis Baru',
             'before_total' => 0,
             'after_total' => 10000000,
+        ]);
+
+        RevenueTarget::create([
+            'fiscal_year' => 2028,
+            'source_name' => 'Pendapatan Pelayanan Rawat Jalan',
+            'category' => 'Jasa Layanan',
+            'period_type' => 'monthly',
+            'target_yearly' => 50000000,
         ]);
 
         // 3. Panggil activate()

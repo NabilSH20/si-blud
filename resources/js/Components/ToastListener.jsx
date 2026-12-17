@@ -16,7 +16,19 @@ export default function ToastListener() {
                 id: flash.error,
             });
         }
-    }, [flash?.success, flash?.error]);
+        if (flash?.warning) {
+            toast(flash.warning, {
+                id: flash.warning,
+                icon: '⚠️',
+                duration: 6500,
+                style: {
+                    border: '1px solid #f59e0b',
+                    background: '#fffbeb',
+                    color: '#78350f',
+                },
+            });
+        }
+    }, [flash?.success, flash?.error, flash?.warning]);
 
     return (
         <Toaster

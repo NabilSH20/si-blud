@@ -10,6 +10,7 @@ use App\Models\Revenue;
 use App\Models\RevenueTarget;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class BludFinancialService
 {
@@ -430,5 +431,130 @@ class BludFinancialService
             'available_blud_cash' => $availableBludCash,
             'is_cash_sufficient' => $availableBludCash >= 0,
         ];
+    }
+
+    /**
+     * Compute per-funding-source and overall net funding ceilings for an RBA shift.
+     *
+     * @return array{
+     *     sources:array<string,array{ceiling:float,allocated:float,remaining:float}>,
+     *     total_revenue:float,
+     *     total_penerimaan:float,
+     *     total_pengeluaran:float,
+     *     total_net_sources:float,
+     *     total_allocated:float,
+     *     total_remaining:float,
+     *     is_balanced:bool
+     * }
+     */
+    public function getFundingCeilingSummary(RbaShift $shift, ?int $excludeExpenseItemId = null): array
+    {
+        $targets = $this->getTargetRevenueCategoryTotals((int) $shift->year, $shift);
+
+        $silpaAwal = (float) ($shift->penerimaan_silpa ?? 0);
+        $totalPenerimaan = $silpaAwal
+            + (float) ($shift->penerimaan_divestasi ?? 0)
+            + (float) ($shift->penerimaan_pinjaman ?? 0);
+        $totalPengeluaran = (float) ($shift->pengeluaran_investasi ?? 0)
+            + (float) ($shift->pengeluaran_pokok_utang ?? 0);
+
+        $ceilings = [
+            'jasa_layanan' => (float) $targets['jasa_layanan'],
+            'hasil_kerjasama' => (float) $targets['hasil_kerjasama'],
+            'lain_lain_sah' => (float) $targets['lain_lain_sah'],
+            'silpa' => $silpaAwal,
+            'apbd' => (float) $targets['apbd'],
+        ];
+
+        $allItems = $shift->expenseItems()->get();
+        $fullLeaves = $allItems->reject(fn ($i) => RbaShift::isEffectiveHeaderItem($i, $allItems));
+        $rootItem = $allItems->firstWhere('account_code', '1');
+        $fullLeafTotal = (float) $fullLeaves->sum('after_total');
+        $unrolledHeaderExtra = $rootItem ? max(0.0, (float) $rootItem->after_total - $fullLeafTotal) : 0.0;
+
+        $scopedLeaves = $excludeExpenseItemId !== null
+            ? $fullLeaves->reject(fn ($i) => (int) $i->id === $excludeExpenseItemId)
+            : $fullLeaves;
+
+        $allocatedBySource = [
+            'jasa_layanan' => (float) $scopedLeaves->sum('after_jasa_layanan'),
+            'hasil_kerjasama' => (float) $scopedLeaves->sum('after_hasil_kerjasama'),
+            'lain_lain_sah' => (float) $scopedLeaves->sum('after_lain_lain_sah'),
+            'silpa' => (float) $scopedLeaves->sum('after_silpa'),
+            'apbd' => (float) $scopedLeaves->sum('after_apbd'),
+        ];
+
+        $sources = [];
+        $allSourcesWithinCeiling = true;
+        foreach ($ceilings as $key => $ceiling) {
+            $allocated = $allocatedBySource[$key];
+            $remaining = $ceiling - $allocated;
+            if ($remaining < -0.01) {
+                $allSourcesWithinCeiling = false;
+            }
+
+            $sources[$key] = [
+                'ceiling' => $ceiling,
+                'allocated' => $allocated,
+                'remaining' => $remaining,
+            ];
+        }
+
+        $totalRevenue = (float) $targets['total'];
+        $totalNetSources = $totalRevenue + $totalPenerimaan - $totalPengeluaran;
+        $totalAllocated = (float) $scopedLeaves->sum('after_total') + $unrolledHeaderExtra;
+        $totalRemaining = $totalNetSources - $totalAllocated;
+
+        return [
+            'sources' => $sources,
+            'total_revenue' => $totalRevenue,
+            'total_penerimaan' => $totalPenerimaan,
+            'total_pengeluaran' => $totalPengeluaran,
+            'total_net_sources' => $totalNetSources,
+            'total_allocated' => $totalAllocated,
+            'total_remaining' => $totalRemaining,
+            'is_balanced' => $totalRemaining >= -0.01 && $allSourcesWithinCeiling,
+        ];
+    }
+
+    /**
+     * Ensure an RBA shift does not allocate spending beyond revenue targets and net financing ceilings.
+     *
+     * @throws ValidationException
+     */
+    public function assertShiftWithinFundingCeilings(RbaShift $shift): void
+    {
+        $summary = $this->getFundingCeilingSummary($shift);
+        $labels = [
+            'jasa_layanan' => 'Jasa Layanan',
+            'hasil_kerjasama' => 'Hasil Kerja Sama',
+            'lain_lain_sah' => 'Lain-lain BLUD Sah',
+            'silpa' => 'Penggunaan SiLPA',
+            'apbd' => 'APBD',
+        ];
+
+        $errors = [];
+        foreach ($labels as $key => $label) {
+            $src = $summary['sources'][$key];
+            if ($src['remaining'] < -0.01) {
+                $allocatedFmt = 'Rp '.number_format($src['allocated'], 0, ',', '.');
+                $ceilingFmt = 'Rp '.number_format($src['ceiling'], 0, ',', '.');
+                $sourceRef = $key === 'silpa'
+                    ? 'penerimaan SiLPA pada Pembiayaan'
+                    : 'target pendapatan pada modul Keuangan (/keuangan/revenues)';
+
+                $errors[$key] = "Alokasi pagu {$label} ({$allocatedFmt}) melebihi plafon {$sourceRef} ({$ceilingFmt}).";
+            }
+        }
+
+        if ($summary['total_remaining'] < -0.01) {
+            $allocatedFmt = 'Rp '.number_format($summary['total_allocated'] + $summary['total_pengeluaran'], 0, ',', '.');
+            $availableFmt = 'Rp '.number_format($summary['total_revenue'] + $summary['total_penerimaan'], 0, ',', '.');
+            $errors['total'] = "Total pagu belanja dan pengeluaran pembiayaan ({$allocatedFmt}) melebihi total target pendapatan dan penerimaan pembiayaan ({$availableFmt}).";
+        }
+
+        if (! empty($errors)) {
+            throw ValidationException::withMessages($errors);
+        }
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\BludFinancialService;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -128,6 +129,8 @@ class RbaShift extends Model
                     }
                 }
             }
+
+            app(BludFinancialService::class)->assertShiftWithinFundingCeilings($this);
 
             // Set all other shifts for the same year to Arsip
             static::where('year', $this->year)

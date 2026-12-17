@@ -11,6 +11,7 @@ use App\Models\RbaShift;
 use App\Models\Requisition;
 use App\Models\RequisitionDetail;
 use App\Models\Revenue;
+use App\Models\RevenueTarget;
 use App\Models\Unit;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -104,6 +105,14 @@ class P1FunctionalConsistencyTest extends TestCase
         $expModal = RbaExpenseItem::create(['rba_shift_id' => $shift->id, 'rba_account_id' => $accModal->id, 'account_code' => '1.2', 'parent_code' => '1', 'account_name' => 'BELANJA MODAL', 'level' => 2, 'is_header' => true, 'order_index' => 2]);
         $expModalBlud = RbaExpenseItem::create(['rba_shift_id' => $shift->id, 'rba_account_id' => $accModalBlud->id, 'account_code' => '1.2.1', 'parent_code' => '1.2', 'account_name' => 'Belanja Modal BLUD', 'level' => 3, 'is_header' => true, 'order_index' => 3]);
         $expTanah = RbaExpenseItem::create(['rba_shift_id' => $shift->id, 'rba_account_id' => $accTanah->id, 'account_code' => '1.2.1.1', 'parent_code' => '1.2.1', 'account_name' => 'Belanja Modal Tanah', 'level' => 4, 'is_header' => false, 'order_index' => 4]);
+
+        RevenueTarget::create([
+            'fiscal_year' => 2026,
+            'source_name' => 'Pendapatan Pelayanan Rawat Jalan',
+            'category' => 'Jasa Layanan',
+            'period_type' => 'monthly',
+            'target_yearly' => 100000000,
+        ]);
 
         $this->actingAs($perencanaan)
             ->patch(route('perencanaan.rba.items.update', $expTanah->id), [

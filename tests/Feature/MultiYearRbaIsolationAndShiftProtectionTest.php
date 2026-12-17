@@ -10,6 +10,7 @@ use App\Models\RbaExpenseItem;
 use App\Models\RbaShift;
 use App\Models\Requisition;
 use App\Models\RequisitionDetail;
+use App\Models\RevenueTarget;
 use App\Models\Unit;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -128,6 +129,14 @@ class MultiYearRbaIsolationAndShiftProtectionTest extends TestCase
             'after_total' => 60000000,
         ]);
 
+        RevenueTarget::create([
+            'fiscal_year' => 2027,
+            'source_name' => 'Pendapatan Pelayanan Rawat Jalan',
+            'category' => 'Jasa Layanan',
+            'period_type' => 'monthly',
+            'target_yearly' => 100000000,
+        ]);
+
         // 3. Aktivasi Shift 2027
         $shift2027->activate();
 
@@ -187,6 +196,14 @@ class MultiYearRbaIsolationAndShiftProtectionTest extends TestCase
             'is_header' => false,
             'before_total' => 10000000,
             'after_total' => 10000000,
+        ]);
+
+        RevenueTarget::create([
+            'fiscal_year' => 2026,
+            'source_name' => 'Pendapatan Pelayanan Rawat Jalan',
+            'category' => 'Jasa Layanan',
+            'period_type' => 'monthly',
+            'target_yearly' => 50000000,
         ]);
 
         // Coba kurangi pagu menjadi 5.000.000 (di bawah spent_budget 7.000.000)
@@ -513,6 +530,14 @@ class MultiYearRbaIsolationAndShiftProtectionTest extends TestCase
             'is_header' => false,
             'before_total' => 100000000,
             'after_total' => 100000000,
+        ]);
+
+        RevenueTarget::create([
+            'fiscal_year' => 2026,
+            'source_name' => 'Pendapatan Pelayanan Rawat Jalan',
+            'category' => 'Jasa Layanan',
+            'period_type' => 'monthly',
+            'target_yearly' => 200000000,
         ]);
 
         // 3. Coba turunkan pagu menjadi 50jt via Perencanaan\RbaController::updateItem()

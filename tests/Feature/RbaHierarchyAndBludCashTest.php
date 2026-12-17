@@ -7,6 +7,7 @@ use App\Models\Division;
 use App\Models\FiscalYear;
 use App\Models\RbaAccount;
 use App\Models\RbaExpenseItem;
+use App\Models\RbaRevenueItem;
 use App\Models\RbaShift;
 use App\Models\Requisition;
 use App\Models\RequisitionDetail;
@@ -131,6 +132,22 @@ class RbaHierarchyAndBludCashTest extends TestCase
             'rba_shift_id' => $shift->id, 'rba_account_id' => $accObatChild->id,
             'account_code' => '1.1.2.1.2.1', 'account_name' => 'Belanja obat generik', 'parent_code' => '1.1.2.1.2', 'level' => 6, 'is_header' => false,
             'before_total' => 0, 'after_total' => 0, 'order_index' => 5,
+        ]);
+
+        RbaRevenueItem::create([
+            'rba_shift_id' => $shift->id, 'item_code' => '0', 'item_name' => 'PENDAPATAN',
+            'parent_code' => null, 'level' => 1, 'is_header' => true,
+            'before_amount' => 10000000, 'after_amount' => 10000000, 'order_index' => 1,
+        ]);
+        RbaRevenueItem::create([
+            'rba_shift_id' => $shift->id, 'item_code' => '1', 'item_name' => 'JASA LAYANAN',
+            'parent_code' => '0', 'level' => 1, 'is_header' => true,
+            'before_amount' => 5000000, 'after_amount' => 5000000, 'order_index' => 2,
+        ]);
+        RbaRevenueItem::create([
+            'rba_shift_id' => $shift->id, 'item_code' => '4', 'item_name' => 'ANGGARAN PENDAPATAN BELANJA DAERAH (APBD)',
+            'parent_code' => '0', 'level' => 1, 'is_header' => true,
+            'before_amount' => 5000000, 'after_amount' => 5000000, 'order_index' => 3,
         ]);
 
         // Edit BHP Medis: header rollup must NOT zero out 1.1.2.1.2 (Rp 4.200.000)
