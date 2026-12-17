@@ -48,50 +48,88 @@ class RbaMurni2027Seeder extends Seeder
             RbaExpenseItem::where('rba_shift_id', $shift->id)->delete();
 
             // =========================================================================
-            // 3. PAGU BELANJA BLUD RSJ TAMPAN TA 2027 (Total Rp 44.500.000.000)
+            // 3. PAGU BELANJA BLUD RSJ TAMPAN TA 2027 (Total Rp 32.960.000.000 — Murni BLUD + SiLPA, APBD Rp 0)
             // =========================================================================
             // Pagu nominal realistis per akun daun/transaksi
             $leafBudgetMap = [
-                // 1.1.1 Belanja Pegawai (Total Rp 18.000.000.000)
-                '1.1.1.1.1' => 12500000000, // Belanja Jasa Pelayanan Medik & Keperawatan (Jaspen BLUD)
-                '1.1.1.1.2' => 3500000000,  // Belanja Pegawai Non PNS / Tenaga Kontrak BLUD
-                '1.1.1.1.3' => 1500000000,  // Belanja Lembur & Uang Saku Petugas Jiwa
-                '1.1.1.1.4' => 500000000,   // Belanja Iuran Jaminan Kesehatan & Ketenagakerjaan Pegawai Non-PNS
+                // 1.1.1 Belanja Pegawai BLUD (Total Rp 6.000.000.000)
+                '1.1.1.1' => 6000000000, // Belanja Pegawai BLUD
 
-                // 1.1.2 Belanja Barang dan Jasa Operasional (Total Rp 23.500.000.000)
-                '1.1.2.1.1' => 3500000000,  // Belanja Bahan Medis Habis Pakai (BMHP)
-                '1.1.2.1.2' => 4200000000,  // Belanja Obat-obatan & Psikofarmaka
-                '1.1.2.1.3' => 1200000000,  // Belanja Reagen & Bahan Kimia Laboratorium
-                '1.1.2.1.4' => 450000000,   // Belanja Alat Tulis Kantor (ATK)
-                '1.1.2.1.5' => 250000000,   // Belanja Bahan Cetak & Penggandaan Formulir RM
-                '1.1.2.1.6' => 350000000,   // Belanja Alat & Bahan Kebersihan Ruangan
-                '1.1.2.1.7' => 2800000000,  // Belanja Bahan Makanan & Minuman Pasien Rawat Inap
-                '1.1.2.1.8' => 1500000000,  // Belanja Pemeliharaan Sarana, Prasarana & Alkes (IPSRS)
-                '1.1.2.1.9' => 1800000000,  // Belanja Langganan Daya & Jasa (Listrik PLN, PDAM, Internet)
-                '1.1.2.1.10' => 1600000000, // Belanja Jasa Kebersihan (Cleaning Service Pihak Ketiga)
-                '1.1.2.1.11' => 900000000,  // Belanja Jasa Keamanan (Security Pihak Ketiga)
-                '1.1.2.1.12' => 350000000,  // Belanja Bahan Bakar Minyak & Gas Medis
-                '1.1.2.1.13' => 400000000,  // Belanja Pengolahan Limbah Medis B3
-                '1.1.2.1.14' => 550000000,  // Belanja Perjalanan Dinas & Konsultasi Teknis
-                '1.1.2.1.15' => 450000000,  // Belanja Pendidikan, Pelatihan & Akreditasi Rumah Sakit
-                '1.1.2.1.16' => 200000000,  // Belanja Pakaian Dinas & Alat Pelindung Diri (APD)
-                '1.1.2.1.17' => 300000000,  // Belanja Premi Asuransi Aset & Gedung RS
-                '1.1.2.1.18' => 700000000,  // Belanja Jasa Konsultansi & Audit Eksternal BLUD
-                '1.1.2.1.19' => 500000000,  // Belanja Operasional & Pemeliharaan Kendaraan / Ambulance
-                '1.1.2.1.20' => 1700000000, // Belanja Operasional Pelayanan Lainnya
+                // 1.1.2.1 Belanja Barang dan jasa BLUD (Total Rp 24.460.000.000)
+                '1.1.2.1.1' => 2600000000,    // Belanja bahan habis pakai material kesehatan
+                '1.1.2.1.2.1' => 2500000000,  // Belanja obat generik
+                '1.1.2.1.2.2' => 1200000000,  // Belanja obat non generik
+                '1.1.2.1.3' => 950000000,     // Belanja bahan habis pakai material laboratorium
+                '1.1.2.1.4' => 200000000,     // Belanja radiologi
+                '1.1.2.1.5' => 150000000,     // Belanja bahan habis pakai material laundry
+                '1.1.2.1.6' => 150000000,     // Belanja bahan habis pakai material Sterilisasi
+                '1.1.2.1.7' => 250000000,     // Belanja bahan habis pakai psikologi/psikometri
+                '1.1.2.1.8' => 350000000,     // Belanja Bahan Bakar Minyak/Gas
+                '1.1.2.1.9' => 650000000,     // Belanja SIM RS
+                '1.1.2.1.10' => 250000000,    // Belanja cetak RS
+                '1.1.2.1.11' => 2200000000,   // Belanja makanan dan minuman pasien
+                '1.1.2.1.12' => 900000000,    // Belanja pemeliharaan rutin/berkala rumah sakit
+                '1.1.2.1.13' => 550000000,    // Belanja pemeliharaan rutin/berkala alat-alat kesehatan
+                '1.1.2.1.14' => 200000000,    // Belanja Bahan Habis Pakai dan Kelengkapan Rehabilitasi Medik
+                '1.1.2.1.15' => 3650000000,   // Belanja jasa pelayanan Rumah Sakit
+                '1.1.2.1.16' => 1200000000,   // Belanja jasa kantor dan pelayanan rumah sakit
+                '1.1.2.1.17.1' => 900000000,  // Jasa Tenaga Dokter dan MOU
+                '1.1.2.1.17.2' => 1700000000, // Jasa Tenaga Honor BLUD
+                '1.1.2.1.17.3' => 120000000,  // Jasa Dewan Pengawas
+                '1.1.2.1.17.4' => 200000000,  // BPJS Ketenagakerjaan Non ASN
+                '1.1.2.1.17.5' => 250000000,  // Biaya Gaji 13 dan THR Non ASN
+                '1.1.2.1.17.6' => 230000000,  // Biaya Gaji 13 dan THR PPPK Paruh Waktu
+                '1.1.2.1.18' => 150000000,    // Belanja jasa pelayanan rujukan
+                '1.1.2.1.19' => 40000000,     // Belanja Jasa administrasi bank
+                '1.1.2.1.20' => 200000000,    // Belanja Makan dan Minum
+                '1.1.2.1.21' => 180000000,    // Belanja Kelengkapan Pasien
+                '1.1.2.1.22' => 250000000,    // Belanja Peralatan Kebersihan dan Bahan Pembersih
+                '1.1.2.1.23' => 100000000,    // Belanja Baju Pasien
+                '1.1.2.1.24' => 140000000,    // Belanja matras/kasur pasien
+                '1.1.2.1.25' => 120000000,    // Belanja Jasa Akuntan Publik
+                '1.1.2.1.26' => 90000000,     // Belanja Bahan Habis Pakai Material Gigi
+                '1.1.2.1.27' => 110000000,    // Belanja Bahan Habis Pakai dan Kelengkapan Rehabilitasi Psikososial
+                '1.1.2.1.28' => 180000000,    // Belanja Kelengkapan Pelayanan
+                '1.1.2.1.29' => 300000000,    // Belanja pemeliharaan rutin/berkala Peralatan dan Perlengkapan rumah sakit
+                '1.1.2.1.30' => 280000000,    // Belanja jasa kesehatan lingkungan RS
+                '1.1.2.1.31' => 60000000,     // Belanja Pemulangan Pasien
+                '1.1.2.1.32' => 150000000,    // Belanja Jasa Kontribusi & Perjalanan Dinas Pelatihan
+                '1.1.2.1.33' => 80000000,     // Belanja Promosi Kesehatan RS
+                '1.1.2.1.34' => 160000000,    // Belanja Akreditasi RS
+                '1.1.2.1.35' => 220000000,    // Belanja Peralatan & Perlengkapan Pendukung RS
+                '1.1.2.1.36' => 300000000,    // Belanja Alat Tulis Kantor (ATK)
 
-                // 1.2.1 Belanja Modal BLUD (Total Rp 3.000.000.000)
-                '1.2.1.1' => 0,          // Belanja Modal Tanah
-                '1.2.1.2.1' => 1800000000, // Belanja Modal Alat Kedokteran & Kesehatan (Alkes)
-                '1.2.1.2.2' => 450000000,  // Belanja Modal Komputer, Server & Jaringan SIMRS
-                '1.2.1.2.3' => 250000000,  // Belanja Modal Kendaraan Operasional / Ambulance
-                '1.2.1.2.4' => 200000000,  // Belanja Modal Mebel & Peralatan Kantor Ruangan
-                '1.2.1.3' => 300000000,  // Belanja Modal Renovasi Gedung & Bangunan Pelayanan
+                // 1.2.1 Belanja Modal BLUD (Total Rp 2.500.000.000)
+                '1.2.1.1' => 0,               // Belanja Tanah
+                '1.2.1.2.1' => 1400000000,    // Belanja Alat Kesehatan RS
+                '1.2.1.2.2' => 550000000,     // Belanja peralatan dan perlengkapan rumah sakit
+                '1.2.1.3.1' => 400000000,     // Belanja Modal Gedung dan Bangunan
+                '1.2.1.4' => 100000000,       // Belanja Jalan/ Irigasi Dan jaringan
+                '1.2.1.5' => 50000000,        // Belanja Aset tetap lainnya
+                '1.2.1.6' => 0,               // Belanja Aset lainnya
             ];
 
+            // Sumber pendanaan non-Jasa Layanan (Opsi 1A: Murni BLUD + SiLPA, APBD = 0)
+            // Target: Hasil Kerja Sama Rp 376.350.000, Lain-lain Sah Rp 700.000.000, SiLPA Rp 500.000.000
+            $kerjasamaMap = [
+                '1.1.2.1.12' => 220000000,
+                '1.1.2.1.32' => 150000000,
+            ]; // Total Rp 370.000.000
+            $lainLainMap = [
+                '1.1.2.1.19' => 40000000,
+                '1.1.2.1.25' => 120000000,
+                '1.1.2.1.33' => 80000000,
+                '1.1.2.1.34' => 160000000,
+                '1.1.2.1.36' => 300000000,
+            ]; // Total Rp 700.000.000
+            $silpaMap = [
+                '1.2.1.3.1' => 400000000,
+                '1.2.1.4' => 100000000,
+            ]; // Total Rp 500.000.000
+
             // Muat master RBA accounts
-            $accounts = RbaAccount::orderBy('account_code')->get();
-            $parentCodes = RbaAccount::pluck('parent_code')->filter()->unique()->toArray();
+            $accounts = RbaAccount::where('period_year', 2027)->orderBy('account_code')->get();
+            $parentCodes = $accounts->pluck('parent_code')->filter()->unique()->toArray();
 
             $orderExp = 1;
             foreach ($accounts as $acc) {
@@ -99,9 +137,12 @@ class RbaMurni2027Seeder extends Seeder
                 $level = substr_count($acc->account_code, '.') + 1;
                 $allocatedAmount = $leafBudgetMap[$acc->account_code] ?? 0;
 
-                // Proporsi sumber dana standar BLUD: 70% Jasa Layanan, 30% APBD/Lainnya
-                $jasaLayananPart = $allocatedAmount > 0 ? round($allocatedAmount * 0.70) : 0;
-                $apbdPart = $allocatedAmount > 0 ? ($allocatedAmount - $jasaLayananPart) : 0;
+                // Alokasi sumber dana murni BLUD + SiLPA (APBD = 0)
+                $kerjasamaPart = $kerjasamaMap[$acc->account_code] ?? 0;
+                $lainLainPart = $lainLainMap[$acc->account_code] ?? 0;
+                $silpaPart = $silpaMap[$acc->account_code] ?? 0;
+                $jasaLayananPart = max(0, $allocatedAmount - $kerjasamaPart - $lainLainPart - $silpaPart);
+                $apbdPart = 0;
 
                 RbaExpenseItem::create([
                     'rba_shift_id' => $shift->id,
@@ -112,15 +153,15 @@ class RbaMurni2027Seeder extends Seeder
                     'level' => $level,
                     'is_header' => $isHeader,
                     'before_jasa_layanan' => $jasaLayananPart,
-                    'before_hasil_kerjasama' => 0,
-                    'before_lain_lain_sah' => 0,
-                    'before_silpa' => 0,
+                    'before_hasil_kerjasama' => $kerjasamaPart,
+                    'before_lain_lain_sah' => $lainLainPart,
+                    'before_silpa' => $silpaPart,
                     'before_apbd' => $apbdPart,
                     'before_total' => $allocatedAmount,
                     'after_jasa_layanan' => $jasaLayananPart,
-                    'after_hasil_kerjasama' => 0,
-                    'after_lain_lain_sah' => 0,
-                    'after_silpa' => 0,
+                    'after_hasil_kerjasama' => $kerjasamaPart,
+                    'after_lain_lain_sah' => $lainLainPart,
+                    'after_silpa' => $silpaPart,
                     'after_apbd' => $apbdPart,
                     'after_total' => $allocatedAmount,
                     'difference' => 0,
@@ -155,37 +196,16 @@ class RbaMurni2027Seeder extends Seeder
      */
     protected function rollUpExpenseHeaders(int $shiftId): void
     {
-        $items = RbaExpenseItem::where('rba_shift_id', $shiftId)->get();
+        $maxLevel = (int) RbaExpenseItem::where('rba_shift_id', $shiftId)->max('level');
 
-        // 1. Level 5 -> Level 4
-        $level4Headers = $items->where('level', 4)->where('is_header', true);
-        foreach ($level4Headers as $h4) {
-            $children = $items->where('parent_code', $h4->account_code);
-            $this->updateSingleHeader($h4, $children);
-        }
+        for ($level = $maxLevel - 1; $level >= 1; $level--) {
+            $items = RbaExpenseItem::where('rba_shift_id', $shiftId)->get();
+            $headers = $items->where('level', $level)->where('is_header', true);
 
-        // 2. Level 4 -> Level 3
-        $items = RbaExpenseItem::where('rba_shift_id', $shiftId)->get();
-        $level3Headers = $items->where('level', 3)->where('is_header', true);
-        foreach ($level3Headers as $h3) {
-            $children = $items->where('parent_code', $h3->account_code);
-            $this->updateSingleHeader($h3, $children);
-        }
-
-        // 3. Level 3 -> Level 2
-        $items = RbaExpenseItem::where('rba_shift_id', $shiftId)->get();
-        $level2Headers = $items->where('level', 2)->where('is_header', true);
-        foreach ($level2Headers as $h2) {
-            $children = $items->where('parent_code', $h2->account_code);
-            $this->updateSingleHeader($h2, $children);
-        }
-
-        // 4. Level 2 -> Level 1 (Root '1' BELANJA)
-        $items = RbaExpenseItem::where('rba_shift_id', $shiftId)->get();
-        $root = $items->firstWhere('account_code', '1');
-        if ($root) {
-            $children = $items->where('parent_code', '1');
-            $this->updateSingleHeader($root, $children);
+            foreach ($headers as $header) {
+                $children = $items->where('parent_code', $header->account_code);
+                $this->updateSingleHeader($header, $children);
+            }
         }
     }
 

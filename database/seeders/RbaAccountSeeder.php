@@ -6,7 +6,6 @@ use App\Models\Item;
 use App\Models\RbaAccount;
 use App\Models\Requisition;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\Schema;
 
 class RbaAccountSeeder extends Seeder
 {
@@ -448,9 +447,6 @@ class RbaAccountSeeder extends Seeder
             if ($oldAcc && $newAcc && $oldAcc->id !== $newAcc->id) {
                 Item::where('rba_account_id', $oldAcc->id)->update(['rba_account_id' => $newAcc->id]);
                 Requisition::where('rba_account_id', $oldAcc->id)->update(['rba_account_id' => $newAcc->id]);
-                if (Schema::hasColumn('requisitions', 'budget_id')) {
-                    Requisition::where('budget_id', $oldAcc->id)->update(['budget_id' => $newAcc->id]);
-                }
                 $oldAcc->delete();
             }
         }
