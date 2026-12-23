@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Perencanaan;
 
 use App\Http\Controllers\Controller;
+use App\Models\Division;
 use App\Models\FiscalYear;
 use App\Models\Item;
 use App\Models\RbaAccount;
@@ -30,13 +31,13 @@ class DashboardController extends Controller
         });
 
         $pendingRequisitions = (clone $baseQuery)
-            ->with(['division', 'rbaAccount'])
+            ->with(['division', 'unit', 'rbaAccount'])
             ->where('status', 'Pending_Perencanaan')
             ->orderByDesc('id')
             ->take(5)
             ->get();
 
-        // Data for Status Donut Chart
+        // Data for Status Counts
         $statusCounts = (clone $baseQuery)
             ->selectRaw('status, count(*) as count')
             ->groupBy('status')
@@ -48,6 +49,38 @@ class DashboardController extends Controller
             'disetujui' => $statusCounts['Disetujui'] ?? 0,
             'ditolak' => $statusCounts['Ditolak'] ?? 0,
         ];
+
+        // Queue & progress breakdown per Bidang / Bagian
+        $divisionQueue = Division::orderBy('name')
+            ->get(['id', 'name', 'division_code'])
+            ->map(function (Division $division) use ($activeYear): array {
+                $divReqs = Requisition::where('division_id', $division->id)
+                    ->where(function ($q) use ($activeYear) {
+                        $q->where('budget_year', $activeYear)
+                            ->orWhere(function ($sq) use ($activeYear) {
+                                $sq->whereNull('budget_year')->where('fiscal_year', $activeYear);
+                            });
+                    })
+                    ->selectRaw('status, count(*) as count')
+                    ->groupBy('status')
+                    ->pluck('count', 'status')
+                    ->toArray();
+
+                $pending = (int) ($divReqs['Pending_Perencanaan'] ?? 0);
+                $approved = (int) ($divReqs['Disetujui'] ?? 0);
+                $rejected = (int) ($divReqs['Ditolak'] ?? 0);
+
+                return [
+                    'name' => $division->name,
+                    'code' => $division->division_code,
+                    'pending' => $pending,
+                    'approved' => $approved,
+                    'rejected' => $rejected,
+                    'total' => $pending + $approved + $rejected,
+                ];
+            })
+            ->sortByDesc('total')
+            ->values();
 
         // Data for Target vs Realisasi Chart (Single Source of Truth via BludFinancialService)
         $rba = RbaShift::where('year', $activeYear)
@@ -89,6 +122,7 @@ class DashboardController extends Controller
             'total_verified' => $statusData['disetujui'],
             'total_items' => Item::count(),
             'pending_requisitions' => $pendingRequisitions,
+            'division_queue' => $divisionQueue,
             'status_data' => $statusData,
             'chart_data' => $chartData,
             'active_year' => $activeYear,

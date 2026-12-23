@@ -42,7 +42,9 @@ class ItemController extends Controller
                 ->values();
         }
 
-        return RbaAccount::filterEffectiveLeafAccounts($accounts);
+        return RbaAccount::sortByCode(
+            RbaAccount::filterEffectiveLeafAccounts($accounts)
+        );
     }
 
     /**

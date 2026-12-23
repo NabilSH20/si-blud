@@ -173,7 +173,7 @@ class RbaController extends Controller
 
         // 1. Expense Items & Summary
         $expenseItems = $currentShift
-            ? $currentShift->expenseItems()->get()
+            ? RbaAccount::sortByCode($currentShift->expenseItems()->get())
             : collect();
 
         $expenseItems->transform(function ($item) use ($expenseItems) {
@@ -957,14 +957,15 @@ class RbaController extends Controller
             // Inisialisasi struktur baku awal (0 rupiah) langsung dari master RbaAccount dan rincian Pendapatan BLUD
             DB::transaction(function () use ($shift) {
                 if ($shift->expenseItems()->count() === 0) {
-                    $accounts = RbaAccount::where('period_year', $shift->year)->orderBy('account_code')->get();
+                    $accounts = RbaAccount::where('period_year', $shift->year)->get();
                     if ($accounts->isEmpty()) {
                         $latestYear = RbaAccount::max('period_year');
-                        $accounts = RbaAccount::where('period_year', $latestYear)->orderBy('account_code')->get();
+                        $accounts = RbaAccount::where('period_year', $latestYear)->get();
                         if ($accounts->isEmpty()) {
-                            $accounts = RbaAccount::orderBy('account_code')->get()->unique('account_code');
+                            $accounts = RbaAccount::get()->unique('account_code');
                         }
                     }
+                    $accounts = RbaAccount::sortByCode($accounts);
                     $parentCodes = $accounts->pluck('parent_code')->filter()->unique()->toArray();
                     $order = 1;
                     foreach ($accounts as $acc) {
@@ -1184,7 +1185,7 @@ class RbaController extends Controller
             return $acc;
         });
 
-        return $result->values()->sortBy('account_code', SORT_NATURAL)->values();
+        return RbaAccount::sortByCode($result->values());
     }
 
     /**

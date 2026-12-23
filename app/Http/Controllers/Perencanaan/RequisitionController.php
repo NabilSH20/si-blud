@@ -108,6 +108,8 @@ class RequisitionController extends Controller
                 ->values();
         }
 
+        $rbaList = RbaAccount::sortByCode($rbaList);
+
         $rbaList->transform(function ($acc) {
             $acc->available_budget = (float) $acc->remaining_budget;
 

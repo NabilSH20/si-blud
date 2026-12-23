@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 class RbaAccount extends Model
 {
@@ -110,6 +111,57 @@ class RbaAccount extends Model
     }
 
     /**
+     * Compare two dot-delimited account codes numerically per segment so
+     * "1.1.2.1.2" and "1.1.2.1.2.1" sort before "1.1.2.1.10".
+     */
+    public static function compareAccountCodes(?string $first, ?string $second): int
+    {
+        $partsA = explode('.', trim((string) ($first ?? '')));
+        $partsB = explode('.', trim((string) ($second ?? '')));
+        $maxLength = max(count($partsA), count($partsB));
+
+        for ($i = 0; $i < $maxLength; $i++) {
+            if (! isset($partsA[$i])) {
+                return -1;
+            }
+
+            if (! isset($partsB[$i])) {
+                return 1;
+            }
+
+            $segA = $partsA[$i];
+            $segB = $partsB[$i];
+
+            if (ctype_digit($segA) && ctype_digit($segB)) {
+                $cmp = (int) $segA <=> (int) $segB;
+            } else {
+                $cmp = strnatcasecmp($segA, $segB);
+            }
+
+            if ($cmp !== 0) {
+                return $cmp;
+            }
+        }
+
+        return 0;
+    }
+
+    /**
+     * Sort a collection of account models or associative arrays hierarchically by code.
+     */
+    public static function sortByCode(Collection $items, string $codeKey = 'account_code'): Collection
+    {
+        return $items
+            ->sort(function (mixed $a, mixed $b) use ($codeKey): int {
+                $codeA = is_array($a) ? ($a[$codeKey] ?? '') : ($a->{$codeKey} ?? '');
+                $codeB = is_array($b) ? ($b[$codeKey] ?? '') : ($b->{$codeKey} ?? '');
+
+                return static::compareAccountCodes((string) $codeA, (string) $codeB);
+            })
+            ->values();
+    }
+
+    /**
      * Filter a collection of accounts/rows down to root nodes in the result set to prevent double-counting.
      */
     public static function filterRootAccounts(Collection $items, string $codeKey = 'account_code'): Collection
@@ -194,7 +246,7 @@ class RbaAccount extends Model
             ? $accounts->whereIn('account_code', $headerCodes)->pluck('id')->all()
             : [];
         $directHeaderSpent = ! empty($headerIds)
-            ? \Illuminate\Support\Facades\DB::table('requisition_details as rd')
+            ? DB::table('requisition_details as rd')
                 ->join('requisitions as r', 'r.id', '=', 'rd.requisition_id')
                 ->where('r.status', Requisition::STATUS_DISETUJUI)
                 ->whereIn('r.rba_account_id', $headerIds)

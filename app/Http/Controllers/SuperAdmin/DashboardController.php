@@ -9,6 +9,8 @@ use App\Models\FiscalYear;
 use App\Models\Item;
 use App\Models\RbaAccount;
 use App\Models\Requisition;
+use App\Models\RequisitionDetail;
+use App\Models\Revenue;
 use App\Models\Unit;
 use App\Models\User;
 use App\Services\BludFinancialService;
@@ -54,7 +56,53 @@ class DashboardController extends Controller
         $totalRevenue = $realization['total_revenue'];
         $totalRealisasiBelanja = $realization['total_expense'];
 
-        // 3. KPI Pengguna & Sistem
+        // 3. Monthly Cashflow (Pendapatan vs Realisasi Belanja)
+        $months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agt', 'Sep', 'Okt', 'Nov', 'Des'];
+        $monthlyRevenue = array_fill(0, 12, 0.0);
+        $monthlyExpense = array_fill(0, 12, 0.0);
+
+        $revenues = Revenue::whereYear('date', $activeYear)->get(['date', 'amount']);
+        foreach ($revenues as $rev) {
+            if ($rev->date) {
+                $monthIdx = (int) $rev->date->format('n') - 1;
+                if ($monthIdx >= 0 && $monthIdx < 12) {
+                    $monthlyRevenue[$monthIdx] += (float) $rev->amount;
+                }
+            }
+        }
+
+        $approvedDetails = RequisitionDetail::with('requisition:id,submission_date,created_at')
+            ->whereHas('requisition', function ($q) use ($activeYear) {
+                $q->where('status', Requisition::STATUS_DISETUJUI)
+                    ->where(function ($sq) use ($activeYear) {
+                        $sq->where('budget_year', $activeYear)
+                            ->orWhere(function ($ssq) use ($activeYear) {
+                                $ssq->whereNull('budget_year')->where('fiscal_year', $activeYear);
+                            });
+                    });
+            })
+            ->get(['id', 'requisition_id', 'subtotal']);
+
+        foreach ($approvedDetails as $detail) {
+            $refDate = $detail->requisition?->submission_date ?? $detail->requisition?->created_at;
+            if ($refDate) {
+                $monthIdx = (int) $refDate->format('n') - 1;
+                if ($monthIdx >= 0 && $monthIdx < 12) {
+                    $monthlyExpense[$monthIdx] += (float) $detail->subtotal;
+                }
+            }
+        }
+
+        $monthlyCashflow = [];
+        foreach ($months as $idx => $label) {
+            $monthlyCashflow[] = [
+                'name' => $label,
+                'pendapatan' => $monthlyRevenue[$idx],
+                'belanja' => $monthlyExpense[$idx],
+            ];
+        }
+
+        // 4. KPI Pengguna & Sistem
         $totalUsers = User::count();
         $activeUsers = User::where('is_active', true)->count();
         $usersByRole = User::select('role', DB::raw('count(*) as count'))
@@ -62,13 +110,24 @@ class DashboardController extends Controller
             ->pluck('count', 'role')
             ->toArray();
 
-        // 4. Riwayat 10 Audit Log Terbaru
+        // 5. Riwayat 10 Audit Log Terbaru
         $recentAuditLogs = ActivityLog::with(['user:id,name,role', 'impersonator:id,name'])
             ->latest('created_at')
             ->limit(10)
             ->get();
 
-        // 5. Sebaran Usulan per Divisi Induk
+        // 6. Sebaran Usulan & Nominal Disetujui per Bidang Induk
+        $approvedByDivision = Requisition::where('status', Requisition::STATUS_DISETUJUI)
+            ->where(function ($q) use ($activeYear) {
+                $q->where('budget_year', $activeYear)
+                    ->orWhere(function ($sq) use ($activeYear) {
+                        $sq->whereNull('budget_year')->where('fiscal_year', $activeYear);
+                    });
+            })
+            ->select('division_id', DB::raw('SUM(total_approved) as approved_sum'))
+            ->groupBy('division_id')
+            ->pluck('approved_sum', 'division_id');
+
         $requisitionsByDivision = Division::withCount(['requisitions' => function ($q) use ($activeYear) {
             $q->where('budget_year', $activeYear)
                 ->orWhere(function ($sq) use ($activeYear) {
@@ -79,7 +138,8 @@ class DashboardController extends Controller
             ->map(fn ($d) => [
                 'name' => $d->name,
                 'code' => $d->division_code,
-                'count' => $d->requisitions_count,
+                'count' => (int) $d->requisitions_count,
+                'approved_amount' => (float) ($approvedByDivision[$d->id] ?? 0),
             ]);
 
         return Inertia::render('SuperAdmin/Dashboard', [
@@ -107,6 +167,7 @@ class DashboardController extends Controller
                 'units_count' => Unit::count(),
                 'items_count' => Item::count(),
             ],
+            'monthly_cashflow' => $monthlyCashflow,
             'recent_audit_logs' => $recentAuditLogs,
             'requisitions_by_division' => $requisitionsByDivision,
             'server_info' => [

@@ -7,8 +7,6 @@ use App\Models\Budget;
 use App\Models\FiscalYear;
 use App\Models\RbaAccount;
 use App\Models\RbaShift;
-use App\Models\Requisition;
-use App\Models\RequisitionDetail;
 use App\Models\Revenue;
 use App\Models\RevenueTarget;
 use App\Services\BludFinancialService;
@@ -136,10 +134,9 @@ class ReportController extends Controller
 
         $requisitionExpense = $realization['total_expense'];
 
-        $budgetExpenses = Budget::where('period_year', $activeYear)
-            ->get()
-            ->sortBy('account_code', SORT_NATURAL)
-            ->values()
+        $budgetExpenses = RbaAccount::sortByCode(
+            Budget::where('period_year', $activeYear)->get()
+        )
             ->map(function ($b) {
                 $initial = (float) $b->total_budget;
                 $remaining = (float) $b->remaining_budget;
@@ -234,9 +231,7 @@ class ReportController extends Controller
             }
         }
 
-        $budgets = $query->get()
-            ->sortBy('account_code', SORT_NATURAL)
-            ->values()
+        $budgets = RbaAccount::sortByCode($query->get())
             ->map(function ($budget) {
                 $totalBudget = (float) $budget->total_budget;
                 $remainingBudget = (float) $budget->remaining_budget;
@@ -289,7 +284,7 @@ class ReportController extends Controller
 
         $selectedYear = $year ?: $activeYear;
 
-        $canonicalGroups = \App\Models\Revenue::officialGroupedSources();
+        $canonicalGroups = Revenue::officialGroupedSources();
         $groupedSources = [
             'Jasa Layanan' => $canonicalGroups['1. JASA LAYANAN'] ?? [],
             'Hasil Kerja Sama' => $canonicalGroups['2. HASIL KERJA SAMA'] ?? [],

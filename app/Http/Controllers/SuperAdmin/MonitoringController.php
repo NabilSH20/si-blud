@@ -24,9 +24,9 @@ class MonitoringController extends Controller
     {
         $activeYear = (int) (session('active_year') ?? FiscalYear::getDefaultYear() ?? date('Y'));
 
-        $accounts = RbaAccount::where('period_year', $activeYear)
-            ->orderBy('account_code')
-            ->get();
+        $accounts = RbaAccount::sortByCode(
+            RbaAccount::where('period_year', $activeYear)->get()
+        );
 
         $rootAccounts = RbaAccount::filterRootAccounts($accounts);
 

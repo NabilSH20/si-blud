@@ -44,7 +44,7 @@ class RequisitionController extends Controller
                 ->values();
         }
 
-        return $accounts;
+        return RbaAccount::sortByCode($accounts);
     }
 
     /**
@@ -227,7 +227,7 @@ class RequisitionController extends Controller
         );
 
         return redirect()->route('requisitions.index')
-            ->with('success', 'Pengajuan belanja E-BLUD berhasil diajukan untuk perencanaan 1 tahun ke depan dan diteruskan ke Tim Perencanaan.');
+            ->with('success', 'Pengajuan belanja SI-BLUD berhasil diajukan untuk perencanaan 1 tahun ke depan dan diteruskan ke Tim Perencanaan.');
     }
 
     /**
