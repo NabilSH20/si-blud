@@ -1,127 +1,201 @@
-import { Link } from '@inertiajs/react';
+import { Link } from "@inertiajs/react";
 
 export default function GuestLayout({ children, wide = false }) {
-    return (
-        <div className="relative flex min-h-screen flex-col items-center justify-between overflow-hidden bg-gradient-to-br from-[#e8f7f4] via-[#f1faf8] to-[#e4f5f1] antialiased selection:bg-emerald-500 selection:text-white">
-            {/* Background Medical Cross Pattern & Grid (Sehat IndonesiaKu Style) */}
-            <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
-                {/* Subtle Grid Lines */}
-                <div
-                    className="absolute inset-0 opacity-[0.45]"
-                    style={{
-                        backgroundImage: `
-                            linear-gradient(to right, rgba(13, 148, 136, 0.07) 1px, transparent 1px),
-                            linear-gradient(to bottom, rgba(13, 148, 136, 0.07) 1px, transparent 1px)
-                        `,
-                        backgroundSize: '48px 48px',
-                    }}
-                />
+  return (
+    <div className="relative flex min-h-[100dvh] flex-col justify-between overflow-x-hidden bg-[#E6F7F4] font-sans text-slate-900 antialiased selection:bg-emerald-600 selection:text-white">
+      {/* Enhanced Clinical Healthcare Background */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 overflow-hidden"
+      >
+        <div
+          className="absolute inset-0"
+          style={{
+            backgroundImage:
+              "radial-gradient(ellipse 58% 54% at 50% 48%, rgba(255,255,255,0.96) 0%, rgba(236,253,245,0.72) 52%, rgba(167,243,208,0.34) 100%)",
+          }}
+        />
+        <div
+          className="absolute inset-0"
+          style={{
+            backgroundImage:
+              "radial-gradient(circle at 92% 14%, rgba(13,148,136,0.16) 0%, transparent 45%), radial-gradient(circle at 8% 88%, rgba(5,150,105,0.16) 0%, transparent 48%), radial-gradient(circle at 86% 86%, rgba(13,148,136,0.18) 0%, transparent 46%)",
+          }}
+        />
+        <div
+          className="absolute inset-0"
+          style={{
+            backgroundImage:
+              "linear-gradient(to right, rgba(13,148,136,0.095) 1px, transparent 1px), linear-gradient(to bottom, rgba(13,148,136,0.095) 1px, transparent 1px)",
+            backgroundSize: "48px 48px",
+          }}
+        />
+        <svg
+          className="h-full w-full"
+          fill="none"
+          preserveAspectRatio="xMidYMid slice"
+          viewBox="0 0 1440 900"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <defs>
+            <linearGradient id="crossLightGrad" x1="0" x2="1" y1="0" y2="1">
+              <stop offset="0%" stopColor="rgba(255,255,255,0.95)" />
+              <stop offset="100%" stopColor="rgba(204,251,241,0.58)" />
+            </linearGradient>
+            <linearGradient id="crossTealGrad" x1="0" x2="1" y1="0" y2="1">
+              <stop offset="0%" stopColor="rgba(13,148,136,0.16)" />
+              <stop offset="100%" stopColor="rgba(5,150,105,0.07)" />
+            </linearGradient>
+            <radialGradient cx="35%" cy="30%" id="orbGrad" r="70%">
+              <stop offset="0%" stopColor="rgba(255,255,255,0.95)" />
+              <stop offset="65%" stopColor="rgba(204,251,241,0.62)" />
+              <stop offset="100%" stopColor="rgba(13,148,136,0.22)" />
+            </radialGradient>
+          </defs>
 
-                {/* Soft Glowing Ambient Orbs */}
-                <div className="absolute -top-24 -left-24 h-96 w-96 rounded-full bg-teal-200/35 blur-3xl" />
-                <div className="absolute top-1/3 -right-20 h-96 w-96 rounded-full bg-emerald-200/30 blur-3xl" />
-                <div className="absolute -bottom-20 left-1/4 h-80 w-80 rounded-full bg-teal-100/40 blur-2xl" />
+          {/* Top-left subtle hollow cross */}
+          <path
+            d="M342 84h28v28h28v28h-28v28h-28v-28h-28v-28h28V84Z"
+            fill="rgba(255,255,255,0.32)"
+            stroke="rgba(255,255,255,0.9)"
+            strokeWidth="3"
+          />
 
-                {/* Medical Cross Shapes (+) Translucent Watermarks */}
-                {/* Large Cross Left */}
-                <svg
-                    className="absolute -left-12 top-1/4 h-72 w-72 text-white/70 drop-shadow-sm"
-                    viewBox="0 0 100 100"
-                    fill="currentColor"
-                >
-                    <path d="M38 12 h24 v26 h26 v24 h-26 v26 h-24 v-26 h-26 v-24 h26 z" />
-                </svg>
+          {/* Left upper prominent frosted cross */}
+          <path
+            d="M110 175h44v44h44v44h-44v44h-44v-44H66v-44h44v-44Z"
+            fill="url(#crossLightGrad)"
+            stroke="rgba(13,148,136,0.24)"
+            strokeWidth="2"
+          />
 
-                {/* Medium Cross Top Center */}
-                <svg
-                    className="absolute left-1/2 -translate-x-1/2 -top-10 h-48 w-48 text-white/50"
-                    viewBox="0 0 100 100"
-                    fill="currentColor"
-                >
-                    <path d="M38 12 h24 v26 h26 v24 h-26 v26 h-24 v-26 h-26 v-24 h26 z" />
-                </svg>
+          {/* Left lower large teal-gradient cross */}
+          <path
+            d="M210 535h60v60h60v60h-60v60h-60v-60h-60v-60h60v-60Z"
+            fill="url(#crossTealGrad)"
+            stroke="rgba(13,148,136,0.24)"
+            strokeWidth="2"
+          />
 
-                {/* Large Cross Right Bottom */}
-                <svg
-                    className="absolute -right-14 bottom-16 h-80 w-80 text-white/75 drop-shadow-sm"
-                    viewBox="0 0 100 100"
-                    fill="currentColor"
-                >
-                    <path d="M38 12 h24 v26 h26 v24 h-26 v26 h-24 v-26 h-26 v-24 h26 z" />
-                </svg>
+          {/* Far bottom-left edge cross */}
+          <path
+            d="M-24 685h56v56h56v56h-56v56h-56v-56h-56v-56h56v-56Z"
+            fill="url(#crossLightGrad)"
+            stroke="rgba(5,150,105,0.2)"
+            strokeWidth="2"
+          />
 
-                {/* Small Accent Crosses */}
-                <svg
-                    className="absolute left-1/4 bottom-12 h-24 w-24 text-teal-600/10"
-                    viewBox="0 0 100 100"
-                    fill="currentColor"
-                >
-                    <path d="M38 12 h24 v26 h26 v24 h-26 v26 h-24 v-26 h-26 v-24 h26 z" />
-                </svg>
+          {/* Top-right frosted cross */}
+          <path
+            d="M1220 105h54v54h54v54h-54v54h-54v-54h-54v-54h54v-54Z"
+            fill="url(#crossLightGrad)"
+            stroke="rgba(13,148,136,0.24)"
+            strokeWidth="2"
+          />
 
-                <svg
-                    className="absolute right-1/4 top-16 h-28 w-28 text-emerald-600/10"
-                    viewBox="0 0 100 100"
-                    fill="currentColor"
-                >
-                    <path d="M38 12 h24 v26 h26 v24 h-26 v26 h-24 v-26 h-26 v-24 h26 z" />
-                </svg>
+          {/* Right lower large dimensional cross */}
+          <path
+            d="M1140 500h74v74h74v74h-74v74h-74v-74h-74v-74h74v-74Z"
+            fill="url(#crossLightGrad)"
+            stroke="rgba(13,148,136,0.24)"
+            strokeWidth="2"
+          />
 
-                {/* Glowing Dot Motifs */}
-                <div className="absolute top-1/2 right-1/3 h-8 w-8 rounded-full bg-white/70 shadow-inner" />
-                <div className="absolute top-1/4 left-1/5 h-6 w-6 rounded-full bg-white/60 shadow-inner" />
-            </div>
+          {/* Far bottom-right teal-gradient cross */}
+          <path
+            d="M1345 680h50v50h50v50h-50v50h-50v-50h-50v-50h50v-50Z"
+            fill="url(#crossTealGrad)"
+            stroke="rgba(5,150,105,0.22)"
+            strokeWidth="2"
+          />
 
-            {/* Top-Left Header Branding (Sehat IndonesiaKu Style) */}
-            <header className="w-full px-6 pt-6 sm:px-10 sm:pt-8 relative z-20 flex items-center justify-between">
-                <Link href="/" className="inline-flex items-center gap-3 group">
-                    <div className="flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-xl bg-white/90 p-1.5 shadow-sm border border-emerald-100/80 backdrop-blur-sm transition-transform group-hover:scale-105">
-                        <img
-                            src="/images/logo-vertikal-rsj.png"
-                            alt="Logo RS Jiwa Tampan"
-                            className="h-full w-auto object-contain"
-                        />
-                    </div>
-                    <div className="flex flex-col">
-                        <div className="flex items-center gap-2">
-                            <span className="text-base sm:text-lg font-black tracking-tight text-emerald-800 leading-none">
-                                E-BLUD
-                            </span>
-                            {/* National Flag Bar Accent */}
-                            <span
-                                className="inline-flex h-2 w-7 overflow-hidden rounded-full border border-slate-300 shadow-sm"
-                                title="Republik Indonesia"
-                            >
-                                <span className="h-full w-1/2 bg-red-600" />
-                                <span className="h-full w-1/2 bg-white" />
-                            </span>
-                        </div>
-                        <span className="text-[10px] sm:text-xs font-black tracking-widest text-teal-700 uppercase mt-0.5 leading-none">
-                            RS JIWA TAMPAN
-                        </span>
-                    </div>
-                </Link>
+          {/* Bottom-right hollow outline cross */}
+          <path
+            d="M998 725h34v34h34v34h-34v34h-34v-34h-34v-34h34v-34Z"
+            fill="rgba(255,255,255,0.28)"
+            stroke="rgba(255,255,255,0.9)"
+            strokeWidth="3"
+          />
 
-                {/* Pemerintah Provinsi Riau Sub-Badge (Desktop) */}
-                <div className="hidden sm:inline-flex items-center gap-2 rounded-full bg-white/80 backdrop-blur-sm px-3 py-1 text-xs font-semibold text-emerald-800 border border-emerald-100/80 shadow-sm">
-                    <span className="h-2 w-2 rounded-full bg-emerald-600" />
-                    <span>Pemerintah Provinsi Riau</span>
-                </div>
-            </header>
+          {/* Soft shaded spherical accents */}
+          <circle
+            cx="265"
+            cy="225"
+            fill="url(#orbGrad)"
+            r="16"
+            stroke="rgba(13,148,136,0.18)"
+            strokeWidth="1.25"
+          />
+          <circle
+            cx="148"
+            cy="440"
+            fill="url(#orbGrad)"
+            r="24"
+            stroke="rgba(5,150,105,0.16)"
+            strokeWidth="1.25"
+          />
+          <circle
+            cx="1285"
+            cy="365"
+            fill="url(#orbGrad)"
+            r="22"
+            stroke="rgba(13,148,136,0.18)"
+            strokeWidth="1.25"
+          />
+          <circle
+            cx="1085"
+            cy="215"
+            fill="url(#orbGrad)"
+            r="14"
+            stroke="rgba(5,150,105,0.16)"
+            strokeWidth="1.25"
+          />
+          <circle
+            cx="320"
+            cy="790"
+            fill="url(#orbGrad)"
+            r="12"
+            stroke="rgba(13,148,136,0.16)"
+            strokeWidth="1.25"
+          />
+          <circle
+            cx="935"
+            cy="155"
+            fill="rgba(255,255,255,0.65)"
+            r="8"
+            stroke="rgba(13,148,136,0.18)"
+            strokeWidth="1.25"
+          />
+        </svg>
+      </div>
 
-            {/* Main Content Area (Centered Card) */}
-            <main className="flex-1 w-full flex items-center justify-center px-4 py-8 relative z-10">
-                <div className={`w-full transition-all duration-200 ${wide ? 'max-w-4xl' : 'max-w-[450px]'}`}>
-                    {children}
-                </div>
-            </main>
+      {/* Edge-aligned Institutional Header */}
+      <header className="relative z-10 flex w-full items-center justify-between px-6 pt-5 sm:px-8 sm:pt-6 [@media(max-height:500px)]:pt-3">
+        <Link className="inline-flex items-center gap-3" href="/">
+          <img
+            alt="Logo RS Jiwa Tampan"
+            className="h-10 w-auto object-contain"
+            height="40"
+            src="/images/logo-vertikal-rsj.png"
+            width="140"
+          />
+        </Link>
+      </header>
 
-            {/* Clean Institutional Footer */}
-            <footer className="w-full pb-5 px-4 text-center text-xs text-slate-500 font-medium relative z-20">
-                <p>
-                    Copyright &copy; {new Date().getFullYear()} Pemerintah Provinsi Riau &bull; Rumah Sakit Jiwa Tampan &bull; Sistem E-BLUD
-                </p>
-            </footer>
+      {/* Centered Auth Canvas */}
+      <main className="relative z-10 flex w-full flex-1 items-center justify-center px-4 py-8 [@media(max-height:500px)]:py-3">
+        <div className={`w-full ${wide ? "max-w-4xl" : "max-w-[440px]"}`}>
+          {children}
         </div>
-    );
+      </main>
+
+      {/* Institutional Footer */}
+      <footer className="relative z-10 w-full px-4 pb-6 text-center text-xs text-slate-600 [@media(max-height:500px)]:pb-3">
+        <p>
+          &copy; {new Date().getFullYear()} Pemerintah Provinsi Riau · Rumah
+          Sakit Jiwa Tampan · Sistem SI-BLUD
+        </p>
+      </footer>
+    </div>
+  );
 }
