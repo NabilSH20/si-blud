@@ -1,9 +1,28 @@
 import Modal from '@/Components/Modal';
+import { ProcessIndicator } from '@/Components/ui/ProcessIndicator';
 import PerencanaanLayout from '@/Layouts/PerencanaanLayout';
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { useMemo, useState, useEffect, Fragment } from 'react';
-
-import { X, Sparkles, ClipboardList, Printer, Settings, CircleDollarSign, Lightbulb, Zap, BarChart3, Plus, AlertTriangle, Pin, Lock } from 'lucide-react';
+import {
+    AlertTriangle,
+    BarChart3,
+    CheckCircle2,
+    ChevronDown,
+    CircleDollarSign,
+    ClipboardList,
+    Edit3,
+    LayoutList,
+    Lightbulb,
+    Lock,
+    Pin,
+    Plus,
+    Printer,
+    Search,
+    Settings,
+    Trash2,
+    Wallet,
+    X,
+} from 'lucide-react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 
 const formatRupiah = (value, zeroAsDash = true) => {
     const val = Number(value || 0);
@@ -448,7 +467,7 @@ export default function Index({
             <div className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
                 <div>
                     <div className="flex flex-wrap items-center gap-3">
-                        <h1 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900">
+                        <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
                             {current_shift?.doc_title || 'RENCANA BISNIS DAN ANGGARAN (RBA)'}
                         </h1>
                         <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold border ${
@@ -504,23 +523,19 @@ export default function Index({
                         <button
                             type="button"
                             onClick={() => setPrintDropdownOpen(!printDropdownOpen)}
-                            className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 px-3.5 py-2 text-xs font-bold text-slate-700 shadow-sm transition active:scale-95 cursor-pointer"
+                            className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 px-3.5 py-2 text-xs font-medium text-slate-700 transition-colors cursor-pointer"
                             title="Pilih Format Cetak Dokumen RBA"
                         >
-                            <svg className="h-4 w-4 text-teal-600" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M6.72 13.829c-.24-1.077-.32-2.14-.32-3.193 0-5.18 4.02-9.386 8.974-9.386 4.954 0 8.973 4.207 8.973 9.386 0 1.053-.08 2.116-.32 3.193M12 18v-4.5m0 0l-2.25 2.25M12 13.5l2.25 2.25M3.75 19.5h16.5" />
-                            </svg>
+                            <Printer className="h-4 w-4 text-emerald-600" strokeWidth={1.75} />
                             <span>Cetak RBA</span>
-                            <svg className={`h-3.5 w-3.5 text-slate-400 transition-transform duration-200 ${printDropdownOpen ? 'rotate-180 text-teal-600' : ''}`} fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor">
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
-                            </svg>
+                            <ChevronDown className={`h-3.5 w-3.5 text-slate-400 transition-transform duration-200 ${printDropdownOpen ? 'rotate-180 text-emerald-600' : ''}`} strokeWidth={1.75} />
                         </button>
 
                         {printDropdownOpen && (
                             <>
                                 <div className="fixed inset-0 z-20" onClick={() => setPrintDropdownOpen(false)} />
-                                <div className="absolute right-0 mt-2 w-72 rounded-2xl border border-slate-200 bg-white p-2 shadow-xl z-30">
-                                    <div className="px-3 py-1.5 text-[10px] font-black uppercase tracking-wider text-slate-400 border-b border-slate-100">
+                                <div className="absolute right-0 mt-2 w-72 rounded-xl border border-slate-200 bg-white p-2 shadow-lg z-30">
+                                    <div className="px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500 border-b border-slate-100">
                                         Pilih Format Cetak Dokumen
                                     </div>
                                     <div className="py-1 space-y-0.5">
@@ -529,14 +544,12 @@ export default function Index({
                                             target="_blank"
                                             rel="noopener noreferrer"
                                             onClick={() => setPrintDropdownOpen(false)}
-                                            className="flex items-start gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-teal-50 hover:text-teal-900 transition"
+                                            className="flex items-start gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-slate-700 hover:bg-emerald-50 hover:text-emerald-900 transition-colors"
                                         >
-                                            <div className="mt-0.5 text-teal-600">
-                                                <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" /></svg>
-                                            </div>
+                                            <BarChart3 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" strokeWidth={1.75} />
                                             <div>
-                                                <p className="font-bold text-slate-900">Ringkasan Eksekutif & SiLPA</p>
-                                                <p className="text-[11px] text-slate-500 font-normal">Format resmi pendapatan vs belanja</p>
+                                                <p className="font-semibold text-slate-900">Ringkasan Eksekutif &amp; SiLPA</p>
+                                                <p className="text-[11px] text-slate-500">Format resmi pendapatan vs belanja</p>
                                             </div>
                                         </a>
                                         <a
@@ -544,14 +557,12 @@ export default function Index({
                                             target="_blank"
                                             rel="noopener noreferrer"
                                             onClick={() => setPrintDropdownOpen(false)}
-                                            className="flex items-start gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-teal-50 hover:text-teal-900 transition"
+                                            className="flex items-start gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-slate-700 hover:bg-emerald-50 hover:text-emerald-900 transition-colors"
                                         >
-                                            <div className="mt-0.5 text-teal-600">
-                                                <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-                                            </div>
+                                            <CircleDollarSign className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" strokeWidth={1.75} />
                                             <div>
-                                                <p className="font-bold text-slate-900">RBA Target Pendapatan</p>
-                                                <p className="text-[11px] text-slate-500 font-normal">
+                                                <p className="font-semibold text-slate-900">RBA Target Pendapatan</p>
+                                                <p className="text-[11px] text-slate-500">
                                                     {revenue_items.filter((i) => !i.is_header).length} Pos target layanan RS Jiwa Tampan
                                                 </p>
                                             </div>
@@ -561,14 +572,12 @@ export default function Index({
                                             target="_blank"
                                             rel="noopener noreferrer"
                                             onClick={() => setPrintDropdownOpen(false)}
-                                            className="flex items-start gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-teal-50 hover:text-teal-900 transition"
+                                            className="flex items-start gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-slate-700 hover:bg-emerald-50 hover:text-emerald-900 transition-colors"
                                         >
-                                            <div className="mt-0.5 text-teal-600">
-                                                <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>
-                                            </div>
+                                            <Wallet className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" strokeWidth={1.75} />
                                             <div>
-                                                <p className="font-bold text-slate-900">RBA Anggaran Belanja</p>
-                                                <p className="text-[11px] text-slate-500 font-normal">Matriks 16 kolom pergeseran lanskap</p>
+                                                <p className="font-semibold text-slate-900">RBA Anggaran Belanja</p>
+                                                <p className="text-[11px] text-slate-500">Matriks 16 kolom pergeseran lanskap</p>
                                             </div>
                                         </a>
                                         <a
@@ -576,14 +585,12 @@ export default function Index({
                                             target="_blank"
                                             rel="noopener noreferrer"
                                             onClick={() => setPrintDropdownOpen(false)}
-                                            className="flex items-start gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-teal-50 hover:text-teal-900 transition"
+                                            className="flex items-start gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-slate-700 hover:bg-emerald-50 hover:text-emerald-900 transition-colors"
                                         >
-                                            <div className="mt-0.5 text-teal-600">
-                                                <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" /></svg>
-                                            </div>
+                                            <ClipboardList className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" strokeWidth={1.75} />
                                             <div>
-                                                <p className="font-bold text-slate-900">Rincian Usulan Barang Unit</p>
-                                                <p className="text-[11px] text-slate-500 font-normal">Rincian belanja per rekening unit kerja</p>
+                                                <p className="font-semibold text-slate-900">Rincian Usulan Barang Unit</p>
+                                                <p className="text-[11px] text-slate-500">Rincian belanja per rekening unit kerja</p>
                                             </div>
                                         </a>
                                     </div>
@@ -596,7 +603,7 @@ export default function Index({
                         <button
                             type="button"
                             onClick={() => setActivatingShift(current_shift)}
-                            className="inline-flex items-center gap-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 px-3.5 py-2 text-xs font-bold text-white shadow-sm transition active:scale-95 cursor-pointer"
+                            className="inline-flex items-center gap-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 px-3.5 py-2 text-xs font-medium text-white transition-colors cursor-pointer"
                         >
                             Aktifkan Versi
                         </button>
@@ -605,22 +612,20 @@ export default function Index({
                     <button
                         type="button"
                         onClick={handleOpenCreateShift}
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-teal-700 hover:bg-teal-800 px-3.5 py-2 text-xs font-bold text-white shadow-sm transition active:scale-95 cursor-pointer"
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 px-3.5 py-2 text-xs font-medium text-white transition-colors cursor-pointer"
                     >
-                        <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-                        </svg>
-                         Pergeseran Baru
+                        <Plus className="h-4 w-4" strokeWidth={1.75} />
+                        Pergeseran Baru
                     </button>
                 </div>
             </div>
 
             {/* Horizontal Tabs Navigation Bar */}
-            <div className="mb-6 flex items-center gap-2 overflow-x-auto pb-2 border-b border-slate-200">
+            <div className="mb-6 flex flex-wrap items-center gap-1.5 pb-2.5 border-b border-slate-200">
                 <button
                     type="button"
                     onClick={() => { setActiveTab('RINGKASAN'); router.get(route('perencanaan.rba.index'), { year: selected_year, shift_id: current_shift?.id, tab: 'RINGKASAN' }, { preserveState: true, preserveScroll: true, replace: true }); }}
-                    className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition whitespace-nowrap cursor-pointer ${
+                    className={`inline-flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold transition whitespace-nowrap cursor-pointer ${
                         activeTab === 'RINGKASAN'
                             ? 'bg-teal-700 text-white shadow-sm'
                             : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 hover:text-slate-900'
@@ -632,7 +637,7 @@ export default function Index({
                 <button
                     type="button"
                     onClick={() => { setActiveTab('PENDAPATAN'); router.get(route('perencanaan.rba.index'), { year: selected_year, shift_id: current_shift?.id, tab: 'PENDAPATAN' }, { preserveState: true, preserveScroll: true, replace: true }); }}
-                    className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition whitespace-nowrap cursor-pointer ${
+                    className={`inline-flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold transition whitespace-nowrap cursor-pointer ${
                         activeTab === 'PENDAPATAN'
                             ? 'bg-teal-700 text-white shadow-sm'
                             : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 hover:text-slate-900'
@@ -644,19 +649,19 @@ export default function Index({
                 <button
                     type="button"
                     onClick={() => { setActiveTab('BELANJA'); router.get(route('perencanaan.rba.index'), { year: selected_year, shift_id: current_shift?.id, tab: 'BELANJA' }, { preserveState: true, preserveScroll: true, replace: true }); }}
-                    className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition whitespace-nowrap cursor-pointer ${
+                    className={`inline-flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold transition whitespace-nowrap cursor-pointer ${
                         activeTab === 'BELANJA'
                             ? 'bg-teal-700 text-white shadow-sm'
                             : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 hover:text-slate-900'
                     }`}
                 >
-                    <Zap className="h-4 w-4" />
+                    <Wallet className="h-4 w-4" strokeWidth={1.75} />
                     <span>Anggaran Belanja BLUD</span>
                 </button>
                 <button
                     type="button"
                     onClick={() => { setActiveTab('RINCIAN_BARANG'); router.get(route('perencanaan.rba.index'), { year: selected_year, shift_id: current_shift?.id, tab: 'RINCIAN_BARANG' }, { preserveState: true, preserveScroll: true, replace: true }); }}
-                    className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition whitespace-nowrap cursor-pointer ${
+                    className={`inline-flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold transition whitespace-nowrap cursor-pointer ${
                         activeTab === 'RINCIAN_BARANG'
                             ? 'bg-teal-700 text-white shadow-sm'
                             : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 hover:text-slate-900'
@@ -668,7 +673,7 @@ export default function Index({
                 <button
                     type="button"
                     onClick={() => { setActiveTab('SHIFTS'); router.get(route('perencanaan.rba.index'), { year: selected_year, shift_id: current_shift?.id, tab: 'SHIFTS' }, { preserveState: true, preserveScroll: true, replace: true }); }}
-                    className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition whitespace-nowrap cursor-pointer ${
+                    className={`inline-flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold transition whitespace-nowrap cursor-pointer ${
                         activeTab === 'SHIFTS'
                             ? 'bg-teal-700 text-white shadow-sm'
                             : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 hover:text-slate-900'
@@ -683,52 +688,39 @@ export default function Index({
             {activeTab === 'RINGKASAN' && (
                 <div className="space-y-6">
                     {/* KPI Cards for Macro View */}
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4 lg:gap-6">
-                        <div className="rounded-2xl border border-teal-100 bg-gradient-to-br from-teal-50 to-teal-100/50 p-5 shadow-sm relative overflow-hidden transition-all duration-300 hover:shadow-md hover:-translate-y-1">
-                            <div className="absolute -right-6 -top-6 opacity-[0.03] text-teal-900 transition-transform duration-300 group-hover:scale-110">
-                                <svg className="w-32 h-32" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-                            </div>
-                            <h4 className="text-teal-800 text-xs font-black uppercase tracking-wider">Total Pendapatan BLUD</h4>
-                            <p className="mt-2 text-2xl font-black text-teal-950 tracking-tight">
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div className="rounded-xl border border-slate-200/90 bg-white p-5">
+                            <h4 className="text-slate-500 text-[11px] font-semibold uppercase tracking-wide">Total Pendapatan BLUD</h4>
+                            <p className="mt-1.5 text-2xl font-bold text-emerald-700 tracking-tight tabular-nums">
                                 {formatRupiah(p.total?.after)}
                             </p>
-                            <p className="mt-1 text-[11px] font-semibold text-teal-700">
+                            <p className="mt-1 text-xs text-slate-500 tabular-nums">
                                 {p.total?.diff > 0 ? '+' : ''}{formatRupiah(p.total?.diff)} dari pagu sebelum
                             </p>
                         </div>
-                        <div className="rounded-2xl border border-rose-100 bg-gradient-to-br from-rose-50 to-rose-100/50 p-5 shadow-sm relative overflow-hidden transition-all duration-300 hover:shadow-md hover:-translate-y-1">
-                            <div className="absolute -right-6 -top-6 opacity-[0.03] text-rose-900 transition-transform duration-300 group-hover:scale-110">
-                                <svg className="w-32 h-32" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" /></svg>
-                            </div>
-                            <h4 className="text-rose-800 text-xs font-black uppercase tracking-wider">Total Belanja BLUD</h4>
-                            <p className="mt-2 text-2xl font-black text-rose-950 tracking-tight">
+                        <div className="rounded-xl border border-slate-200/90 bg-white p-5">
+                            <h4 className="text-slate-500 text-[11px] font-semibold uppercase tracking-wide">Total Belanja BLUD</h4>
+                            <p className="mt-1.5 text-2xl font-bold text-rose-700 tracking-tight tabular-nums">
                                 {formatRupiah(b.total?.after)}
                             </p>
-                            <p className="mt-1 text-[11px] font-semibold text-rose-700">
+                            <p className="mt-1 text-xs text-slate-500 tabular-nums">
                                 {b.total?.diff > 0 ? '+' : ''}{formatRupiah(b.total?.diff)} dari pagu sebelum
                             </p>
                         </div>
-                        <div className={`rounded-2xl border p-5 shadow-sm relative overflow-hidden transition-all duration-300 hover:shadow-md hover:-translate-y-1 ${
-                            (sd.after || 0) < 0
-                                ? 'border-amber-200 bg-gradient-to-br from-amber-50 to-amber-100/50'
-                                : 'border-blue-200 bg-gradient-to-br from-blue-50 to-blue-100/50'
-                        }`}>
-                            <div className={`absolute -right-6 -top-6 opacity-[0.03] transition-transform duration-300 group-hover:scale-110 ${ (sd.after || 0) < 0 ? 'text-amber-900' : 'text-blue-900'}`}>
-                                <svg className="w-32 h-32" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 6l3 1m0 0l-3 9a5.002 5.002 0 006.001 0M6 7l3 9M6 7l6-2m6 2l3-1m-3 1l-3 9a5.002 5.002 0 006.001 0M18 7l3 9m-3-9l-6-2m0-2v2m0 16V5m0 16H9m3 0h3" /></svg>
-                            </div>
-                            <h4 className={`text-xs font-black uppercase tracking-wider ${ (sd.after || 0) < 0 ? 'text-amber-800' : 'text-blue-800'}`}>
-                                { (sd.after || 0) < 0 ? 'Defisit Anggaran' : 'Surplus Anggaran'}
+                        <div className="rounded-xl border border-slate-200/90 bg-white p-5">
+                            <h4 className={`text-[11px] font-semibold uppercase tracking-wide ${(sd.after || 0) < 0 ? 'text-amber-700' : 'text-teal-700'}`}>
+                                {(sd.after || 0) < 0 ? 'Defisit Anggaran' : 'Surplus Anggaran'}
                             </h4>
-                            <p className={`mt-2 text-2xl font-black tracking-tight ${ (sd.after || 0) < 0 ? 'text-amber-950' : 'text-blue-950'}`}>
+                            <p className={`mt-1.5 text-2xl font-bold tracking-tight tabular-nums ${(sd.after || 0) < 0 ? 'text-amber-700' : 'text-teal-700'}`}>
                                 {formatRupiah(Math.abs(sd.after || 0))}
                             </p>
-                            <p className={`mt-1 text-[11px] font-semibold ${ (sd.after || 0) < 0 ? 'text-amber-700' : 'text-blue-700'}`}>
+                            <p className="mt-1 text-xs text-slate-500 tabular-nums">
                                 Penerimaan SiLPA: {formatRupiah(c.silpa_sebelumnya || 0)}
                             </p>
                         </div>
                     </div>
 
-                    {/* Sinkronisasi Realisasi Keuangan E-BLUD (100% Sama dengan Laporan Operasional Keuangan) */}
+                    {/* Sinkronisasi Realisasi Keuangan SI-BLUD (100% Sama dengan Laporan Operasional Keuangan) */}
                     {ringkasan_rba?.realisasi_keuangan && (() => {
                         const rk = ringkasan_rba.realisasi_keuangan;
                         const actualSd = Number(rk.surplus_defisit_realisasi || 0);
@@ -741,7 +733,7 @@ export default function Index({
                                     </div>
                                     <div>
                                         <div className="flex flex-wrap items-center gap-2">
-                                            <h4 className="text-xs font-black uppercase tracking-wider text-slate-900">
+                                            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-900">
                                                 Realisasi Kas & Surplus Operasional (Sinkron Keuangan)
                                             </h4>
                                             <span className="rounded-md bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
@@ -756,17 +748,17 @@ export default function Index({
                                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs shrink-0">
                                     <div className="rounded-xl bg-emerald-50/70 border border-emerald-200 px-3.5 py-2">
                                         <span className="block text-[10px] font-bold uppercase text-emerald-700">Realisasi Pendapatan</span>
-                                        <span className="font-mono font-black text-emerald-900 text-sm">{formatRupiah(rk.realisasi_pendapatan)}</span>
+                                        <span className="font-mono font-bold text-emerald-900 text-sm">{formatRupiah(rk.realisasi_pendapatan)}</span>
                                     </div>
                                     <div className="rounded-xl bg-amber-50/70 border border-amber-200 px-3.5 py-2">
                                         <span className="block text-[10px] font-bold uppercase text-amber-700">Realisasi Belanja Riil</span>
-                                        <span className="font-mono font-black text-amber-900 text-sm">{formatRupiah(rk.realisasi_belanja)}</span>
+                                        <span className="font-mono font-bold text-amber-900 text-sm">{formatRupiah(rk.realisasi_belanja)}</span>
                                     </div>
                                     <div className={`rounded-xl border px-3.5 py-2 ${isActualSurplus ? 'bg-teal-50/80 border-teal-200' : 'bg-rose-50/80 border-rose-200'}`}>
                                         <span className={`block text-[10px] font-bold uppercase ${isActualSurplus ? 'text-teal-700' : 'text-rose-700'}`}>
                                             {isActualSurplus ? 'Surplus Operasional' : 'Defisit Operasional'}
                                         </span>
-                                        <span className={`font-mono font-black text-sm ${isActualSurplus ? 'text-teal-900' : 'text-rose-900'}`}>
+                                        <span className={`font-mono font-bold text-sm ${isActualSurplus ? 'text-teal-900' : 'text-rose-900'}`}>
                                             {formatRupiah(Math.abs(actualSd))}
                                         </span>
                                     </div>
@@ -777,21 +769,21 @@ export default function Index({
 
                     {/* Equilibrium / Budget Balance Status & Alert */}
                     {k.is_balanced === false && (
-                        <div className="rounded-2xl border-2 border-rose-300 bg-rose-50 p-4 shadow-sm flex items-start gap-3.5 text-rose-950">
+                        <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 flex items-start gap-3 text-rose-950">
                             <div className="rounded-xl bg-rose-100 p-2 text-rose-700 shrink-0 mt-0.5">
                                 <AlertTriangle className="h-6 w-6" strokeWidth={2.5} />
                             </div>
                             <div className="flex-1">
                                 <div className="flex flex-wrap items-center gap-2">
-                                    <h4 className="text-sm font-black text-rose-900">
+                                    <h4 className="text-sm font-bold text-rose-900">
                                         Peringatan Keseimbangan Anggaran: Terjadi Defisit Terbuka Tanpa Sumber Pembiayaan
                                     </h4>
-                                    <span className="rounded-md bg-rose-200 px-2 py-0.5 text-[10px] font-black uppercase text-rose-800">
+                                    <span className="rounded-md bg-rose-200 px-2 py-0.5 text-[10px] font-bold uppercase text-rose-800">
                                         Tidak Berimbang
                                     </span>
                                 </div>
                                 <p className="mt-1 text-xs font-semibold text-rose-800 leading-relaxed">
-                                    Total Pagu Belanja & Pengeluaran Pembiayaan ({formatRupiah(k.total_belanja_dan_pengeluaran)}) melebihi Total Proyeksi Pendapatan & Penerimaan SiLPA ({formatRupiah(k.total_pendapatan_dan_penerimaan)}) dengan selisih defisit netto sebesar <span className="underline font-black">{formatRupiah(Math.abs(k.selisih))}</span>.
+                                    Total Pagu Belanja & Pengeluaran Pembiayaan ({formatRupiah(k.total_belanja_dan_pengeluaran)}) melebihi Total Proyeksi Pendapatan & Penerimaan SiLPA ({formatRupiah(k.total_pendapatan_dan_penerimaan)}) dengan selisih defisit netto sebesar <span className="underline font-bold">{formatRupiah(Math.abs(k.selisih))}</span>.
                                     Sesuai aturan pengelolaan keuangan BLUD RSJ Tampan, RBA tidak boleh berstatus defisit tanpa penopang pembiayaan. Harap sesuaikan target pendapatan, optimalkan alokasi SiLPA, atau kurangi pagu belanja sebelum mengaktifkan pergeseran ini.
                                 </p>
                             </div>
@@ -801,11 +793,11 @@ export default function Index({
                     {k.is_balanced === true && (
                         <div className="rounded-2xl border border-teal-200 bg-teal-50/70 p-3.5 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-teal-950">
                             <div className="flex items-center gap-2.5">
-                                <div className="rounded-lg bg-teal-100 p-1.5 text-teal-700">
-                                    <Sparkles className="h-4 w-4" />
+                                <div className="rounded-lg bg-emerald-100 p-1.5 text-emerald-700">
+                                    <CheckCircle2 className="h-4 w-4" strokeWidth={1.75} />
                                 </div>
                                 <span className="text-xs font-bold text-teal-900">
-                                    Status Keseimbangan Anggaran: <strong className="font-black text-teal-800">Berimbang / Terpenuhi</strong> (SiLPA Bersih Akhir: {formatRupiah(k.silpa_tahun_berkenaan || c.silpa_tahun_berkenaan)})
+                                    Status Keseimbangan Anggaran: <strong className="font-bold text-teal-800">Berimbang / Terpenuhi</strong> (SiLPA Bersih Akhir: {formatRupiah(k.silpa_tahun_berkenaan || c.silpa_tahun_berkenaan)})
                                 </span>
                             </div>
                             <span className="text-[11px] font-semibold text-teal-700">
@@ -816,7 +808,7 @@ export default function Index({
                     <div className="overflow-hidden rounded-2xl border border-slate-300 bg-white shadow-md">
                         <div className="border-b border-slate-200 bg-slate-100/80 px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                             <div>
-                                <h3 className="text-sm font-black uppercase tracking-wider text-slate-900">
+                                <h3 className="text-sm font-bold uppercase tracking-wider text-slate-900">
                                     Lembar Ringkasan Anggaran (Pendapatan, Belanja, dan Pembiayaan)
                                 </h3>
                                 <p className="text-xs text-slate-600 font-medium">
@@ -828,7 +820,7 @@ export default function Index({
                                 onClick={handleOpenPembiayaanModal}
                                 className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 px-4 py-2 text-xs font-bold text-slate-800 shadow-sm transition active:scale-95 cursor-pointer shrink-0"
                             >
-                                <svg className="w-4 h-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg>
+                                <Edit3 className="w-4 h-4 text-slate-500" strokeWidth={1.75} />
                                 Kelola Pembiayaan & SiLPA
                             </button>
                         </div>
@@ -837,11 +829,11 @@ export default function Index({
                             <table className="min-w-full divide-y divide-slate-300 text-xs">
                                 <thead>
                                     <tr className="bg-slate-100 text-center font-bold text-slate-800">
-                                        <th className="border border-slate-300 px-3 py-2 w-12">No</th>
-                                        <th className="border border-slate-300 px-4 py-2 text-left min-w-[280px]">Uraian</th>
-                                        <th className="border border-slate-300 px-4 py-2 w-44">Jumlah (Rp) Sebelum</th>
-                                        <th className="border border-slate-300 px-4 py-2 w-44">Jumlah (Rp) Setelah</th>
-                                        <th className="border border-slate-300 px-4 py-2 w-40">Bertambah / (Berkurang)</th>
+                                        <th className="border border-slate-300 px-3 py-2 text-center w-12">No</th>
+                                        <th className="border border-slate-300 px-4 py-2 text-center min-w-[280px]">Uraian</th>
+                                        <th className="border border-slate-300 px-4 py-2 text-center w-44">Jumlah (Rp) Sebelum</th>
+                                        <th className="border border-slate-300 px-4 py-2 text-center w-44">Jumlah (Rp) Setelah</th>
+                                        <th className="border border-slate-300 px-4 py-2 text-center w-40">Bertambah / (Berkurang)</th>
                                     </tr>
                                     <tr className="bg-slate-50 text-center text-[10px] font-semibold text-slate-500">
                                         <th className="border border-slate-300 py-1">1</th>
@@ -853,7 +845,7 @@ export default function Index({
                                 </thead>
                                 <tbody className="divide-y divide-slate-200 bg-white">
                                     {/* A. PENDAPATAN */}
-                                    <tr className="font-black bg-slate-100 text-slate-900">
+                                    <tr className="font-bold bg-slate-100 text-slate-900">
                                         <td className="border border-slate-300 px-3 py-2 text-center">A</td>
                                         <td className="border border-slate-300 px-4 py-2 uppercase">PENDAPATAN</td>
                                         <td className="border border-slate-300 px-4 py-2 text-right font-mono"></td>
@@ -895,16 +887,16 @@ export default function Index({
                                         <td className="border border-slate-300 px-4 py-1.5 text-right font-mono font-bold">{formatRupiah(p.lain_lain_sah?.after)}</td>
                                         <td className="border border-slate-300 px-4 py-1.5 text-right font-mono">{formatRupiah(p.lain_lain_sah?.diff)}</td>
                                     </tr>
-                                    <tr className="font-black bg-slate-50 text-slate-900">
+                                    <tr className="font-bold bg-slate-50 text-slate-900">
                                         <td className="border border-slate-300 px-3 py-2 text-center"></td>
                                         <td className="border border-slate-300 px-4 py-2 pl-8 text-right uppercase">Jumlah Pendapatan</td>
                                         <td className="border border-slate-300 px-4 py-2 text-right font-mono">{formatRupiah(p.total?.before)}</td>
-                                        <td className="border border-slate-300 px-4 py-2 text-right font-mono font-black text-teal-800">{formatRupiah(p.total?.after)}</td>
+                                        <td className="border border-slate-300 px-4 py-2 text-right font-mono font-bold text-teal-800">{formatRupiah(p.total?.after)}</td>
                                         <td className="border border-slate-300 px-4 py-2 text-right font-mono font-bold">{formatRupiah(p.total?.diff)}</td>
                                     </tr>
 
                                     {/* B. BELANJA */}
-                                    <tr className="font-black bg-slate-100 text-slate-900">
+                                    <tr className="font-bold bg-slate-100 text-slate-900">
                                         <td className="border border-slate-300 px-3 py-2 text-center">B</td>
                                         <td className="border border-slate-300 px-4 py-2 uppercase">BELANJA</td>
                                         <td className="border border-slate-300 px-4 py-2 text-right font-mono"></td>
@@ -1002,11 +994,11 @@ export default function Index({
                                         <td className="border border-slate-300 px-4 py-1.5 text-right font-mono">{formatRupiah(b.aset_lainnya?.after)}</td>
                                         <td className="border border-slate-300 px-4 py-1.5 text-right font-mono">{formatRupiah(b.aset_lainnya?.diff)}</td>
                                     </tr>
-                                    <tr className="font-black bg-slate-50 text-slate-900">
+                                    <tr className="font-bold bg-slate-50 text-slate-900">
                                         <td className="border border-slate-300 px-3 py-2 text-center"></td>
                                         <td className="border border-slate-300 px-4 py-2 pl-8 text-right uppercase">Jumlah Belanja</td>
                                         <td className="border border-slate-300 px-4 py-2 text-right font-mono">{formatRupiah(b.total?.before)}</td>
-                                        <td className="border border-slate-300 px-4 py-2 text-right font-mono font-black text-teal-800">{formatRupiah(b.total?.after)}</td>
+                                        <td className="border border-slate-300 px-4 py-2 text-right font-mono font-bold text-teal-800">{formatRupiah(b.total?.after)}</td>
                                         <td className="border border-slate-300 px-4 py-2 text-right font-mono font-bold">{formatRupiah(b.total?.diff)}</td>
                                     </tr>
 
@@ -1019,18 +1011,18 @@ export default function Index({
                                         const sdTextCol = isSdSurplus ? 'text-teal-950' : isSdDefisit ? 'text-rose-950' : 'text-blue-950';
 
                                         return (
-                                            <tr className={`font-black text-sm ${sdRowBg}`}>
+                                            <tr className={`font-bold text-sm ${sdRowBg}`}>
                                                 <td className="border border-slate-300 px-3 py-3 text-center"></td>
-                                                <td className="border border-slate-300 px-4 py-3 pl-4 uppercase font-black">
+                                                <td className="border border-slate-300 px-4 py-3 pl-4 uppercase font-bold">
                                                     Surplus / (Defisit)
                                                 </td>
                                                 <td className="border border-slate-300 px-4 py-3 text-right font-mono font-bold">
                                                     {formatRupiah(sd.before)}
                                                 </td>
-                                                <td className={`border border-slate-300 px-4 py-3 text-right font-mono font-black ${sdTextCol}`}>
+                                                <td className={`border border-slate-300 px-4 py-3 text-right font-mono font-bold ${sdTextCol}`}>
                                                     {formatRupiah(sd.after)}
                                                 </td>
-                                                <td className={`border border-slate-300 px-4 py-3 text-right font-mono font-black ${sdTextCol}`}>
+                                                <td className={`border border-slate-300 px-4 py-3 text-right font-mono font-bold ${sdTextCol}`}>
                                                     {formatRupiah(sd.diff)}
                                                 </td>
                                             </tr>
@@ -1038,7 +1030,7 @@ export default function Index({
                                     })()}
 
                                     {/* C. PEMBIAYAAN */}
-                                    <tr className="font-black bg-slate-100 text-slate-900">
+                                    <tr className="font-bold bg-slate-100 text-slate-900">
                                         <td className="border border-slate-300 px-3 py-2 text-center">C</td>
                                         <td className="border border-slate-300 px-4 py-2 uppercase">PEMBIAYAAN</td>
                                         <td className="border border-slate-300 px-4 py-2 text-right font-mono"></td>
@@ -1084,7 +1076,7 @@ export default function Index({
                                     </tr>
 
                                     {/* D. PENGELUARAN PEMBIAYAAN */}
-                                    <tr className="font-black bg-slate-100 text-slate-900">
+                                    <tr className="font-bold bg-slate-100 text-slate-900">
                                         <td className="border border-slate-300 px-3 py-2 text-center">D</td>
                                         <td className="border border-slate-300 px-4 py-2 uppercase">PENGELUARAN PEMBIAYAAN</td>
                                         <td className="border border-slate-300 px-4 py-2 text-right font-mono"></td>
@@ -1116,21 +1108,21 @@ export default function Index({
                                     {/* PEMBIAYAAN NETTO & SILPA */}
                                     <tr className="font-bold text-slate-900">
                                         <td className="border border-slate-300 px-3 py-2 text-center"></td>
-                                        <td className="border border-slate-300 px-4 py-2 pl-4 uppercase font-black">Pembiayaan Netto</td>
+                                        <td className="border border-slate-300 px-4 py-2 pl-4 uppercase font-bold">Pembiayaan Netto</td>
                                         <td className="border border-slate-300 px-4 py-2 text-right font-mono">-</td>
                                         <td className="border border-slate-300 px-4 py-2 text-right font-mono font-bold">{formatRupiah(c.netto)}</td>
                                         <td className="border border-slate-300 px-4 py-2 text-right font-mono font-bold">{formatRupiah(c.netto)}</td>
                                     </tr>
-                                    <tr className="font-black bg-blue-100/70 text-blue-950 text-sm">
+                                    <tr className="font-bold bg-blue-100/70 text-blue-950 text-sm">
                                         <td className="border border-slate-300 px-3 py-3 text-center"></td>
-                                        <td className="border border-slate-300 px-4 py-3 pl-4 uppercase font-black">
+                                        <td className="border border-slate-300 px-4 py-3 pl-4 uppercase font-bold">
                                             Sisa Lebih Pembiayaan Anggaran Tahun Berkenaan (SiLPA)
                                         </td>
                                         <td className="border border-slate-300 px-4 py-3 text-right font-mono">-</td>
-                                        <td className="border border-slate-300 px-4 py-3 text-right font-mono font-black text-blue-900">
+                                        <td className="border border-slate-300 px-4 py-3 text-right font-mono font-bold text-blue-900">
                                             {formatRupiah(c.silpa_tahun_berkenaan)}
                                         </td>
-                                        <td className="border border-slate-300 px-4 py-3 text-right font-mono font-black text-blue-900">
+                                        <td className="border border-slate-300 px-4 py-3 text-right font-mono font-bold text-blue-900">
                                             {formatRupiah(c.silpa_tahun_berkenaan)}
                                         </td>
                                     </tr>
@@ -1141,7 +1133,7 @@ export default function Index({
                 </div>
             )}
 
-            {/* TAB 2: TARGET PENDAPATAN BLUD (READ-ONLY — DIKELOLA KEUANGAN) */}
+            {/* TAB 2: TARGET PENDAPATAN BLUD (READ-ONLY - DIKELOLA KEUANGAN) */}
             {activeTab === 'PENDAPATAN' && (
                 <div className="space-y-6">
                     {/* Single Source of Truth Read-Only Banner */}
@@ -1154,7 +1146,7 @@ export default function Index({
                                 <p className="font-bold text-teal-900">
                                     Target Pendapatan BLUD T.A. {selected_year} (Mode Lihat Saja)
                                 </p>
-                                <span className="rounded-md bg-teal-200/80 px-2 py-0.5 text-[10px] font-black uppercase text-teal-900">
+                                <span className="rounded-md bg-teal-200/80 px-2 py-0.5 text-[10px] font-bold uppercase text-teal-900">
                                     Otoritas Bagian Keuangan
                                 </span>
                             </div>
@@ -1182,11 +1174,11 @@ export default function Index({
                                 <p className="mt-1 text-blue-800 leading-relaxed font-medium">
                                     {Number(revenue_summary.realized_total || 0) > 0 ? (
                                         <>
-                                            Realisasi kas masuk T.A. {selected_year} tercatat sebesar <strong className="font-black text-blue-950">{formatRupiah(revenue_summary.realized_total)}</strong>. Total realisasi pendapatan tahun penginputan berjalan ({revenue_summary.current_input_year}) saat ini sebesar <strong className="font-black text-blue-950">{formatRupiah(revenue_summary.ongoing_year_realized)}</strong>.
+                                            Realisasi kas masuk T.A. {selected_year} tercatat sebesar <strong className="font-bold text-blue-950">{formatRupiah(revenue_summary.realized_total)}</strong>. Total realisasi pendapatan tahun penginputan berjalan ({revenue_summary.current_input_year}) saat ini sebesar <strong className="font-bold text-blue-950">{formatRupiah(revenue_summary.ongoing_year_realized)}</strong>.
                                         </>
                                     ) : (
                                         <>
-                                            Realisasi kas tahun {selected_year} masih Rp 0 karena periode pelaksanaan anggaran belum berjalan. Sebagai acuan dasar perencanaan, total realisasi pendapatan riil tahun penginputan berjalan ({revenue_summary.current_input_year}) saat ini tercatat sebesar <strong className="font-black text-blue-950">{formatRupiah(revenue_summary.ongoing_year_realized)}</strong>.
+                                            Realisasi kas tahun {selected_year} masih Rp 0 karena periode pelaksanaan anggaran belum berjalan. Sebagai acuan dasar perencanaan, total realisasi pendapatan riil tahun penginputan berjalan ({revenue_summary.current_input_year}) saat ini tercatat sebesar <strong className="font-bold text-blue-950">{formatRupiah(revenue_summary.ongoing_year_realized)}</strong>.
                                         </>
                                     )}
                                 </p>
@@ -1199,9 +1191,7 @@ export default function Index({
                         <div className="flex flex-1 flex-wrap items-center gap-2.5">
                             {/* Search Box */}
                             <div className="relative w-full sm:w-72">
-                                <svg className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
-                                </svg>
+                                <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" strokeWidth={1.75} />
                                 <input
                                     type="text"
                                     value={revenueSearchQuery}
@@ -1288,18 +1278,18 @@ export default function Index({
                                     onClick={() => setRevenueViewMode('RINGKAS')}
                                     className={`px-3 py-1 rounded-lg transition cursor-pointer ${
                                         revenueViewMode === 'RINGKAS'
-                                            ? 'bg-white text-teal-800 shadow-sm font-black'
+                                            ? 'bg-white text-teal-800 shadow-sm font-bold'
                                             : 'text-slate-600 hover:text-slate-900'
                                     }`}
                                 >
-                                    <Sparkles size={18} className="inline mr-1 text-amber-500" /> Tampilan Ringkas
+                                    <LayoutList size={15} className="inline mr-1 text-emerald-600" strokeWidth={1.75} /> Tampilan Ringkas
                                 </button>
                                 <button
                                     type="button"
                                     onClick={() => setRevenueViewMode('PERGESERAN')}
                                     className={`px-3 py-1 rounded-lg transition cursor-pointer ${
                                         revenueViewMode === 'PERGESERAN'
-                                            ? 'bg-white text-slate-900 shadow-sm font-black'
+                                            ? 'bg-white text-slate-900 shadow-sm font-bold'
                                             : 'text-slate-600 hover:text-slate-900'
                                     }`}
                                 >
@@ -1316,17 +1306,17 @@ export default function Index({
                                 <thead>
                                     <tr className="bg-slate-50 text-slate-700 font-bold">
                                         <th className="px-3.5 py-3 text-center w-14 border-b border-slate-200">No</th>
-                                        <th className="px-4 py-3 text-left border-b border-slate-200 min-w-[280px]">Pos Rekening Penerimaan</th>
+                                        <th className="px-4 py-3 text-center border-b border-slate-200 min-w-[280px]">Pos Rekening Penerimaan</th>
                                         {(!is_murni && revenueViewMode === 'PERGESERAN') ? (
                                             <>
-                                                <th className="px-4 py-3 text-right w-36 border-b border-slate-200">Target Semula (Rp)</th>
-                                                <th className="px-4 py-3 text-right w-36 border-b border-slate-200">Target Menjadi (Rp)</th>
-                                                <th className="px-4 py-3 text-right w-32 border-b border-slate-200">Perubahan (+/-)</th>
+                                                <th className="px-4 py-3 text-center w-36 border-b border-slate-200">Target Semula (Rp)</th>
+                                                <th className="px-4 py-3 text-center w-36 border-b border-slate-200">Target Menjadi (Rp)</th>
+                                                <th className="px-4 py-3 text-center w-32 border-b border-slate-200">Perubahan (+/-)</th>
                                             </>
                                         ) : (
-                                            <th className="px-4 py-3 text-right w-44 border-b border-slate-200">Target Pendapatan (Rp)</th>
+                                            <th className="px-4 py-3 text-center w-44 border-b border-slate-200">Target Pendapatan (Rp)</th>
                                         )}
-                                        <th className="px-4 py-3 text-right w-40 border-b border-slate-200">Realisasi Kas (Rp)</th>
+                                        <th className="px-4 py-3 text-center w-40 border-b border-slate-200">Realisasi Kas (Rp)</th>
                                         <th className="px-3 py-3 text-center w-24 border-b border-slate-200">Capaian</th>
                                     </tr>
                                 </thead>
@@ -1346,7 +1336,7 @@ export default function Index({
 
                                             if (isRoot) {
                                                 return (
-                                                    <tr key={item.id} className="bg-slate-900 text-white font-black">
+                                                    <tr key={item.id} className="bg-slate-900 text-white font-bold">
                                                         <td className="px-3.5 py-3 text-center font-mono text-xs opacity-70">
                                                             {item.item_code}
                                                         </td>
@@ -1403,7 +1393,7 @@ export default function Index({
                                                                 </td>
                                                             </>
                                                         ) : (
-                                                            <td className="px-4 py-2.5 text-right font-mono font-black text-slate-900">
+                                                            <td className="px-4 py-2.5 text-right font-mono font-bold text-slate-900">
                                                                 {formatRupiah(item.after_amount)}
                                                             </td>
                                                         )}
@@ -1484,9 +1474,7 @@ export default function Index({
                         <div className="flex flex-1 flex-wrap items-center gap-2.5">
                             {/* Search Box */}
                             <div className="relative w-full sm:w-72">
-                                <svg className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
-                                </svg>
+                                <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" strokeWidth={1.75} />
                                 <input
                                     type="text"
                                     value={expenseSearchQuery}
@@ -1550,19 +1538,19 @@ export default function Index({
                                 onClick={() => setExpenseMatrixMode('RINGKAS')}
                                 className={`px-3 py-1 rounded-lg transition cursor-pointer ${
                                     expenseMatrixMode === 'RINGKAS'
-                                        ? 'bg-white text-teal-800 shadow-sm font-black'
+                                        ? 'bg-white text-teal-800 shadow-sm font-bold'
                                         : 'text-slate-600 hover:text-slate-900'
                                 }`}
                                 title="Tampilan Ramping Bebas Scroll Horizontal"
                             >
-                                <Sparkles size={18} className="inline mr-1 text-amber-500" /> Tampilan Ringkas
+                                <LayoutList size={15} className="inline mr-1 text-emerald-600" strokeWidth={1.75} /> Tampilan Ringkas
                             </button>
                             <button
                                 type="button"
                                 onClick={() => setExpenseMatrixMode('LENGKAP')}
                                 className={`px-3 py-1 rounded-lg transition cursor-pointer ${
                                     expenseMatrixMode === 'LENGKAP'
-                                        ? 'bg-white text-slate-900 shadow-sm font-black'
+                                        ? 'bg-white text-slate-900 shadow-sm font-bold'
                                         : 'text-slate-600 hover:text-slate-900'
                                 }`}
                                 title="Matriks Lengkap 16 Kolom Akuntansi"
@@ -1580,10 +1568,10 @@ export default function Index({
                                     <thead className="sticky top-0 z-20">
                                         <tr className="bg-slate-50 text-slate-700 font-bold shadow-[0_1px_2px_rgba(0,0,0,0.05)]">
                                             <th className="px-3.5 py-3 text-center w-28 border-b border-slate-200 font-mono bg-slate-50">Kode Rekening</th>
-                                            <th className="px-4 py-3 text-left border-b border-slate-200 min-w-[260px] bg-slate-50">Uraian Rekening Belanja</th>
-                                            <th className="px-4 py-3 text-right w-44 border-b border-slate-200 bg-slate-50">Pagu Anggaran (Rp)</th>
-                                            <th className="px-4 py-3 text-left border-b border-slate-200 min-w-[280px] bg-slate-50">Alokasi Sumber Pembiayaan</th>
-                                            <th className="px-4 py-3 text-left border-b border-slate-200 min-w-[180px] bg-slate-50">Keterangan</th>
+                                            <th className="px-4 py-3 text-center border-b border-slate-200 min-w-[260px] bg-slate-50">Uraian Rekening Belanja</th>
+                                            <th className="px-4 py-3 text-center w-44 border-b border-slate-200 bg-slate-50">Pagu Anggaran (Rp)</th>
+                                            <th className="px-4 py-3 text-center border-b border-slate-200 min-w-[280px] bg-slate-50">Alokasi Sumber Pembiayaan</th>
+                                            <th className="px-4 py-3 text-center border-b border-slate-200 min-w-[180px] bg-slate-50">Keterangan</th>
                                             <th className="px-3 py-3 text-center w-24 border-b border-slate-200 bg-slate-50">Aksi</th>
                                         </tr>
                                     </thead>
@@ -1606,7 +1594,7 @@ export default function Index({
 
                                                 if (isRoot) {
                                                     return (
-                                                        <tr key={item.id} className="bg-teal-900 text-white font-black shadow-sm">
+                                                        <tr key={item.id} className="bg-teal-900 text-white font-bold shadow-sm">
                                                             <td className="px-3.5 py-3 text-center font-mono text-xs text-teal-200">
                                                                 {item.account_code}
                                                             </td>
@@ -1647,7 +1635,7 @@ export default function Index({
                                                                     {item.account_name}
                                                                 </span>
                                                             </td>
-                                                            <td className="px-4 py-2.5 text-right font-mono font-black text-slate-900">
+                                                            <td className="px-4 py-2.5 text-right font-mono font-bold text-slate-900">
                                                                 {formatRupiah(item.after_total)}
                                                             </td>
                                                             <td className="px-4 py-2.5 text-[11px] text-slate-500 font-medium">
@@ -1721,7 +1709,7 @@ export default function Index({
                                                             <button
                                                                 type="button"
                                                                 onClick={() => handleOpenEditModal(item)}
-                                                                className="inline-flex items-center justify-center rounded-lg bg-teal-50/50 px-3 py-1.5 text-[11px] font-black tracking-wide text-teal-700 transition-all hover:bg-teal-600 hover:text-white border border-teal-200/80 shadow-sm cursor-pointer active:scale-95"
+                                                                className="inline-flex items-center justify-center rounded-lg bg-teal-50/50 px-3 py-1.5 text-[11px] font-bold tracking-wide text-teal-700 transition-all hover:bg-teal-600 hover:text-white border border-teal-200/80 shadow-sm cursor-pointer active:scale-95"
                                                                 title="Atur Pagu & Sumber Pembiayaan"
                                                             >
                                                                 Atur Pagu
@@ -1794,7 +1782,7 @@ export default function Index({
                                                     key={item.id}
                                                     className={
                                                         isRoot
-                                                            ? 'font-black bg-slate-100 text-slate-900 hover:bg-slate-200 transition group'
+                                                            ? 'font-bold bg-slate-100 text-slate-900 hover:bg-slate-200 transition group'
                                                             : isHeader
                                                             ? 'font-bold bg-slate-50 text-slate-900 hover:bg-slate-100 transition group'
                                                             : 'hover:bg-teal-50/40 bg-white transition group'
@@ -1843,7 +1831,7 @@ export default function Index({
                                                             <button
                                                                 type="button"
                                                                 onClick={() => handleOpenEditModal(item)}
-                                                                className="inline-flex items-center justify-center rounded-md bg-teal-50/50 px-2.5 py-1 text-[10px] font-black tracking-wide text-teal-700 transition-all hover:bg-teal-600 hover:text-white border border-teal-200/80 shadow-sm cursor-pointer active:scale-95"
+                                                                className="inline-flex items-center justify-center rounded-md bg-teal-50/50 px-2.5 py-1 text-[10px] font-bold tracking-wide text-teal-700 transition-all hover:bg-teal-600 hover:text-white border border-teal-200/80 shadow-sm cursor-pointer active:scale-95"
                                                             >
                                                                 Ubah
                                                             </button>
@@ -1883,7 +1871,7 @@ export default function Index({
                                     onClick={() => setStatusFilter('DISETUJUI')}
                                     className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
                                         statusFilter === 'DISETUJUI'
-                                            ? 'bg-white text-teal-800 shadow-sm font-black'
+                                            ? 'bg-white text-teal-800 shadow-sm font-bold'
                                             : 'text-slate-600 hover:text-slate-900'
                                     }`}
                                 >
@@ -1894,7 +1882,7 @@ export default function Index({
                                     onClick={() => setStatusFilter('SEMUA')}
                                     className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
                                         statusFilter === 'SEMUA'
-                                            ? 'bg-white text-slate-900 shadow-sm font-black'
+                                            ? 'bg-white text-slate-900 shadow-sm font-bold'
                                             : 'text-slate-600 hover:text-slate-900'
                                     }`}
                                 >
@@ -1932,24 +1920,24 @@ export default function Index({
                         <div className="overflow-x-auto">
                             <table className="min-w-full divide-y divide-slate-200 text-xs">
                                 <thead>
-                                    <tr className="bg-white border-b border-slate-200 text-left text-slate-500 uppercase tracking-widest text-[10px]">
-                                        <th className="px-3 py-2.5 w-28">Kode Rekening</th>
-                                        <th className="px-4 py-2.5 text-left min-w-[280px]">Uraian Akun & Usulan Barang</th>
-                                        <th className="px-3 py-2.5 w-24">Volume Disetujui</th>
-                                        <th className="px-3 py-2.5 w-20">Satuan</th>
-                                        <th className="px-4 py-2.5 text-right w-36">Harga Satuan (Rp)</th>
-                                        <th className="px-4 py-2.5 text-right w-36">Jumlah (Rp)</th>
-                                        <th className="px-4 py-2.5 text-left w-52">Unit Pengusul</th>
+                                    <tr className="bg-white border-b border-slate-200 text-center text-slate-500 uppercase tracking-widest text-[10px]">
+                                        <th className="px-3 py-2.5 text-center w-28">Kode Rekening</th>
+                                        <th className="px-4 py-2.5 text-center min-w-[280px]">Uraian Akun & Usulan Barang</th>
+                                        <th className="px-3 py-2.5 text-center w-24">Volume Disetujui</th>
+                                        <th className="px-3 py-2.5 text-center w-20">Satuan</th>
+                                        <th className="px-4 py-2.5 text-center w-36">Harga Satuan (Rp)</th>
+                                        <th className="px-4 py-2.5 text-center w-36">Jumlah (Rp)</th>
+                                        <th className="px-4 py-2.5 text-center w-52">Unit Pengusul</th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-slate-100/60 bg-white">
                                     {/* BAB 1: BELANJA */}
-                                    <tr className="bg-slate-50 font-black text-slate-900 border-b border-slate-200/60">
+                                    <tr className="bg-slate-50 font-bold text-slate-900 border-b border-slate-200/60">
                                         <td className="px-3 py-2 text-center font-mono">1</td>
                                         <td className="px-4 py-2 uppercase tracking-wider" colSpan={4}>
                                             BELANJA BLUD RS JIWA TAMPAN
                                         </td>
-                                        <td className="px-4 py-2 text-right font-mono font-black text-teal-800">
+                                        <td className="px-4 py-2 text-right font-mono font-bold text-teal-800">
                                             {formatRupiah(totalUsulanNominal)}
                                         </td>
                                         <td className="px-4 py-2 text-xs font-bold text-slate-600">
@@ -1958,12 +1946,12 @@ export default function Index({
                                     </tr>
 
                                     {/* SEKSI 1.1: BELANJA OPERASI */}
-                                    <tr className="bg-teal-50/90 text-teal-950 font-black border-y border-teal-200">
+                                    <tr className="bg-teal-50/90 text-teal-950 font-bold border-y border-teal-200">
                                         <td className="px-3 py-2 text-center font-mono text-teal-900">1.1</td>
                                         <td className="px-4 py-2 uppercase tracking-wider pl-4" colSpan={4}>
                                             1.1 BELANJA OPERASI BLUD
                                         </td>
-                                        <td className="px-4 py-2 text-right font-mono font-black text-teal-900">
+                                        <td className="px-4 py-2 text-right font-mono font-bold text-teal-900">
                                             {formatRupiah(totalUsulanOperasi)}
                                         </td>
                                         <td className="px-4 py-2 text-xs font-medium text-teal-800">
@@ -1992,7 +1980,7 @@ export default function Index({
                                                     <tr
                                                         className={`border-b border-slate-200 transition ${
                                                             isMajorHeader
-                                                                ? 'bg-slate-100/90 font-black text-slate-900'
+                                                                ? 'bg-slate-100/90 font-bold text-slate-900'
                                                                 : isSubHeader
                                                                 ? 'bg-slate-50/80 font-bold text-slate-800'
                                                                 : hasDirectItems
@@ -2013,7 +2001,7 @@ export default function Index({
                                                                 {acc.level > 2 && <span className="text-slate-400 font-bold text-xs">└</span>}
                                                                 <span className={isMajorHeader ? 'tracking-tight uppercase' : ''}>{acc.account_name}</span>
                                                                 {acc.active_count > 0 && (
-                                                                    <span className={`rounded-full px-2 py-0.5 text-[10px] font-black border ${
+                                                                    <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold border ${
                                                                         statusFilter === 'DISETUJUI'
                                                                             ? 'bg-teal-100 text-teal-800 border-teal-300'
                                                                             : 'bg-blue-100 text-blue-800 border-blue-300'
@@ -2043,7 +2031,7 @@ export default function Index({
                                                             </td>
                                                             <td className="px-4 py-2 pl-16 sm:pl-20">
                                                                 <div className="font-bold text-slate-900 flex items-center gap-1.5">
-                                                                    <span className="text-teal-600 font-black">&bull;</span>
+                                                                    <span className="text-teal-600 font-bold">&bull;</span>
                                                                     <span>{item.item_name}</span>
                                                                 </div>
                                                                 {item.specification && (
@@ -2061,7 +2049,7 @@ export default function Index({
                                                             <td className="px-4 py-2 text-right font-mono text-slate-700">
                                                                 {formatRupiah(item.unit_price)}
                                                             </td>
-                                                            <td className="px-4 py-2 text-right font-mono font-black text-slate-900">
+                                                            <td className="px-4 py-2 text-right font-mono font-bold text-slate-900">
                                                                 {formatRupiah(item.resolved_subtotal || item.subtotal)}
                                                             </td>
                                                             <td className="px-4 py-2 text-xs">
@@ -2072,7 +2060,7 @@ export default function Index({
                                                                     <span className="text-[10px] text-slate-400 font-mono">
                                                                         {item.requisition?.requisition_number}
                                                                     </span>
-                                                                    <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[10px] font-black mt-1 w-fit ${
+                                                                    <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[10px] font-bold mt-1 w-fit ${
                                                                         item.status === 'Disetujui'
                                                                             ? 'bg-teal-50 text-teal-700 border border-teal-200/80 shadow-sm'
                                                                             : item.status === 'Ditolak'
@@ -2102,12 +2090,12 @@ export default function Index({
                                     )}
 
                                     {/* SEKSI 1.2: BELANJA MODAL */}
-                                    <tr className="bg-purple-50/90 text-purple-950 font-black border-y border-purple-200">
+                                    <tr className="bg-purple-50/90 text-purple-950 font-bold border-y border-purple-200">
                                         <td className="px-3 py-2 text-center font-mono text-purple-900">1.2</td>
                                         <td className="px-4 py-2 uppercase tracking-wider pl-4" colSpan={4}>
                                             1.2 BELANJA MODAL BLUD
                                         </td>
-                                        <td className="px-4 py-2 text-right font-mono font-black text-purple-900">
+                                        <td className="px-4 py-2 text-right font-mono font-bold text-purple-900">
                                             {formatRupiah(totalUsulanModal)}
                                         </td>
                                         <td className="px-4 py-2 text-xs font-medium text-purple-800">
@@ -2136,7 +2124,7 @@ export default function Index({
                                                     <tr
                                                         className={`border-b border-slate-200 transition ${
                                                             isMajorHeader
-                                                                ? 'bg-slate-100/90 font-black text-slate-900'
+                                                                ? 'bg-slate-100/90 font-bold text-slate-900'
                                                                 : isSubHeader
                                                                 ? 'bg-slate-50/80 font-bold text-slate-800'
                                                                 : hasDirectItems
@@ -2157,7 +2145,7 @@ export default function Index({
                                                                 {acc.level > 2 && <span className="text-slate-400 font-bold text-xs">└</span>}
                                                                 <span className={isMajorHeader ? 'tracking-tight uppercase' : ''}>{acc.account_name}</span>
                                                                 {acc.active_count > 0 && (
-                                                                    <span className={`rounded-full px-2 py-0.5 text-[10px] font-black border ${
+                                                                    <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold border ${
                                                                         statusFilter === 'DISETUJUI'
                                                                             ? 'bg-purple-100 text-purple-800 border-purple-300'
                                                                             : 'bg-blue-100 text-blue-800 border-blue-300'
@@ -2187,7 +2175,7 @@ export default function Index({
                                                             </td>
                                                             <td className="px-4 py-2 pl-16 sm:pl-20">
                                                                 <div className="font-bold text-slate-900 flex items-center gap-1.5">
-                                                                    <span className="text-purple-600 font-black">&bull;</span>
+                                                                    <span className="text-purple-600 font-bold">&bull;</span>
                                                                     <span>{item.item_name}</span>
                                                                 </div>
                                                                 {item.specification && (
@@ -2205,7 +2193,7 @@ export default function Index({
                                                             <td className="px-4 py-2 text-right font-mono text-slate-700">
                                                                 {formatRupiah(item.unit_price)}
                                                             </td>
-                                                            <td className="px-4 py-2 text-right font-mono font-black text-slate-900">
+                                                            <td className="px-4 py-2 text-right font-mono font-bold text-slate-900">
                                                                 {formatRupiah(item.resolved_subtotal || item.subtotal)}
                                                             </td>
                                                             <td className="px-4 py-2 text-xs">
@@ -2216,7 +2204,7 @@ export default function Index({
                                                                     <span className="text-[10px] text-slate-400 font-mono">
                                                                         {item.requisition?.requisition_number}
                                                                     </span>
-                                                                    <span className={`inline-flex items-center gap-1 text-[10px] font-black mt-0.5 ${
+                                                                    <span className={`inline-flex items-center gap-1 text-[10px] font-bold mt-0.5 ${
                                                                         item.status === 'Disetujui'
                                                                             ? 'text-teal-700'
                                                                             : item.status === 'Ditolak'
@@ -2258,7 +2246,7 @@ export default function Index({
                     <div className="rounded-2xl border border-slate-200/90 bg-white overflow-hidden shadow-sm">
                         <div className="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                             <div>
-                                <h3 className="text-sm font-black text-slate-900 uppercase tracking-wider flex items-center gap-2">
+                                <h3 className="text-sm font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
                                     <span><Settings size={18} className="inline mr-1 text-slate-500" /></span> Daftar Lengkap Versi RBA & SK Penetapan
                                </h3>
                                 <p className="mt-0.5 text-xs text-slate-500 font-medium">
@@ -2272,12 +2260,12 @@ export default function Index({
                                 <thead>
                                     <tr className="border-b border-slate-200 bg-slate-50/75 text-slate-600 uppercase tracking-wider text-[11px] font-bold">
                                         <th className="py-3 px-4 w-12 text-center">No</th>
-                                        <th className="py-3 px-4">Tahapan & Periode</th>
-                                        <th className="py-3 px-4">Judul Dokumen Resmi (SK)</th>
-                                        <th className="py-3 px-4 text-right">Pagu Belanja</th>
-                                        <th className="py-3 px-4 text-right">Target Pendapatan</th>
+                                        <th className="py-3 px-4 text-center">Tahapan & Periode</th>
+                                        <th className="py-3 px-4 text-center">Judul Dokumen Resmi (SK)</th>
+                                        <th className="py-3 px-4 text-center">Pagu Belanja</th>
+                                        <th className="py-3 px-4 text-center">Target Pendapatan</th>
                                         <th className="py-3 px-4 text-center">Status</th>
-                                        <th className="py-3 px-4">Catatan Telaahan</th>
+                                        <th className="py-3 px-4 text-center">Catatan Telaahan</th>
                                         <th className="py-3 px-4 text-center">Aksi Cepat</th>
                                     </tr>
                                 </thead>
@@ -2299,16 +2287,16 @@ export default function Index({
                                                 </td>
                                                 <td className="py-3.5 px-4">
                                                     <div className="flex items-center gap-1.5 flex-wrap">
-                                                        <span className="font-black text-slate-900 text-sm">
+                                                        <span className="font-bold text-slate-900 text-sm">
                                                             {s.shift_name}
                                                         </span>
                                                         {isCurrent && (
-                                                            <span className="rounded-md bg-teal-100 px-1.5 py-0.5 text-[10px] font-black text-teal-800 border border-teal-200">
+                                                            <span className="rounded-md bg-teal-100 px-1.5 py-0.5 text-[10px] font-bold text-teal-800 border border-teal-200">
                                                                 Sedang Dilihat
                                                             </span>
                                                         )}
                                                         {isActive && (
-                                                            <span className="rounded-md bg-teal-600 px-1.5 py-0.5 text-[10px] font-black text-white">
+                                                            <span className="rounded-md bg-teal-600 px-1.5 py-0.5 text-[10px] font-bold text-white">
                                                                 Acuan Resmi
                                                             </span>
                                                         )}
@@ -2341,7 +2329,7 @@ export default function Index({
                                                         <span
                                                             className={`h-1.5 w-1.5 rounded-full ${
                                                                 isActive
-                                                                    ? 'bg-teal-500 animate-pulse'
+                                                                    ? 'bg-emerald-600'
                                                                     : isDraft
                                                                     ? 'bg-amber-500'
                                                                     : 'bg-slate-400'
@@ -2391,9 +2379,7 @@ export default function Index({
                                                                 className="rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 p-1.5 text-xs font-bold shadow-sm transition cursor-pointer"
                                                                 title="Hapus Dokumen Pergeseran Ini"
                                                             >
-                                                                <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
-                                                                    <path strokeLinecap="round" strokeLinejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
-                                                                </svg>
+                                                                <Trash2 className="h-4 w-4" strokeWidth={1.75} />
                                                             </button>
                                                         )}
                                                     </div>
@@ -2456,11 +2442,11 @@ export default function Index({
                         return (
                             <form onSubmit={submitItemEdit} className="p-6">
                                 <div className="flex items-center gap-3 border-b border-slate-200 pb-4">
-                                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-teal-100 text-teal-800 text-xl font-bold">
-                                        <Zap size={18} className="inline mr-1 text-amber-500" />
+                                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700">
+                                        <Wallet size={18} strokeWidth={1.75} />
                                     </span>
                                     <div>
-                                        <h3 className="text-base font-black text-slate-900">
+                                        <h3 className="text-base font-bold text-slate-900">
                                             Penyesuaian Pagu & Sumber Pembiayaan
                                         </h3>
                                         <p className="text-xs text-slate-500 font-medium">
@@ -2475,7 +2461,7 @@ export default function Index({
                                         <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
                                             Total Pagu Alokasi Baru
                                         </span>
-                                        <p className="text-xl font-black text-slate-900 font-mono mt-0.5">
+                                        <p className="text-xl font-bold text-slate-900 font-mono mt-0.5">
                                             {formatRupiah(curTotal)}
                                         </p>
                                     </div>
@@ -2617,7 +2603,7 @@ export default function Index({
                                         </span>
                                         {apbdDisabled ? (
                                             <span className="mt-0.5 block text-[10px] font-semibold text-slate-500">
-                                                Nonaktif — Murni BLUD (Target APBD Rp 0)
+                                                Nonaktif: Murni BLUD (Target APBD Rp 0)
                                             </span>
                                         ) : (
                                             qApbd && (
@@ -2644,21 +2630,24 @@ export default function Index({
                                     </div>
                                 </div>
 
-                                <div className="flex items-center justify-end gap-2.5 border-t border-slate-200 pt-4">
-                                    <button
-                                        type="button"
-                                        onClick={() => setEditingItem(null)}
-                                        className="rounded-xl bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 transition cursor-pointer"
-                                    >
-                                        Batal
-                                    </button>
-                                    <button
-                                        type="submit"
-                                        disabled={itemForm.processing || isOverAnyCeiling}
-                                        className="rounded-xl bg-teal-600 hover:bg-teal-700 px-5 py-2 text-xs font-bold text-white shadow-md transition disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
-                                    >
-                                        {itemForm.processing ? 'Menyimpan...' : 'Simpan Alokasi Belanja'}
-                                    </button>
+                                <div className="flex items-center justify-between gap-2.5 border-t border-slate-200 pt-4">
+                                    <ProcessIndicator active={itemForm.processing} phases={['Menyimpan alokasi belanja']} />
+                                    <div className="ml-auto flex items-center gap-2">
+                                        <button
+                                            type="button"
+                                            onClick={() => setEditingItem(null)}
+                                            className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 transition cursor-pointer"
+                                        >
+                                            Batal
+                                        </button>
+                                        <button
+                                            type="submit"
+                                            disabled={itemForm.processing || isOverAnyCeiling}
+                                            className="rounded-lg bg-emerald-600 hover:bg-emerald-700 px-5 py-2 text-xs font-medium text-white transition disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                                        >
+                                            Simpan Alokasi Belanja
+                                        </button>
+                                    </div>
                                 </div>
                             </form>
                         );
@@ -2675,7 +2664,7 @@ export default function Index({
                                 <BarChart3 size={18} className="inline mr-1 text-indigo-500" />
                             </span>
                             <div>
-                                <h3 className="text-base font-black text-slate-900">
+                                <h3 className="text-base font-bold text-slate-900">
                                     Atur Pembiayaan & Proyeksi SiLPA
                                 </h3>
                                 <p className="text-xs text-slate-500 font-medium">
@@ -2761,21 +2750,24 @@ export default function Index({
                             </div>
                         </div>
 
-                        <div className="flex items-center justify-end gap-2.5 border-t border-slate-200 pt-4">
-                            <button
-                                type="button"
-                                onClick={() => setShowPembiayaanModal(false)}
-                                className="rounded-xl bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 transition"
-                            >
-                                Batal
-                            </button>
-                            <button
-                                type="submit"
-                                disabled={pembiayaanForm.processing}
-                                className="rounded-xl bg-blue-600 hover:bg-blue-700 px-5 py-2 text-xs font-bold text-white shadow-md transition disabled:opacity-50"
-                            >
-                                {pembiayaanForm.processing ? 'Menyimpan...' : 'Simpan Pembiayaan'}
-                            </button>
+                        <div className="flex items-center justify-between gap-2.5 border-t border-slate-200 pt-4">
+                            <ProcessIndicator active={pembiayaanForm.processing} phases={['Menyimpan pembiayaan']} />
+                            <div className="ml-auto flex items-center gap-2">
+                                <button
+                                    type="button"
+                                    onClick={() => setShowPembiayaanModal(false)}
+                                    className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 transition"
+                                >
+                                    Batal
+                                </button>
+                                <button
+                                    type="submit"
+                                    disabled={pembiayaanForm.processing}
+                                    className="rounded-lg bg-emerald-600 hover:bg-emerald-700 px-5 py-2 text-xs font-medium text-white transition disabled:opacity-50"
+                                >
+                                    Simpan Pembiayaan
+                                </button>
+                            </div>
                         </div>
                     </form>
                 </Modal>
@@ -2790,7 +2782,7 @@ export default function Index({
                                 <Plus size={18} className="inline mr-1" />
                             </span>
                             <div>
-                                <h3 className="text-base font-black text-slate-900">
+                                <h3 className="text-base font-bold text-slate-900">
                                     Buat Dokumen Pergeseran RBA Baru
                                 </h3>
                                 <p className="text-xs text-slate-500 font-medium">
@@ -2885,21 +2877,24 @@ export default function Index({
                             </div>
                         </div>
 
-                        <div className="flex items-center justify-end gap-2.5 border-t border-slate-200 pt-4 mt-5">
-                            <button
-                                type="button"
-                                onClick={() => setShowShiftModal(false)}
-                                className="rounded-xl bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 transition cursor-pointer"
-                            >
-                                Batal
-                            </button>
-                            <button
-                                type="submit"
-                                disabled={shiftForm.processing}
-                                className="rounded-xl bg-teal-700 hover:bg-teal-800 px-5 py-2 text-xs font-bold text-white shadow-md transition disabled:opacity-50 cursor-pointer"
-                            >
-                                {shiftForm.processing ? 'Memproses Kloning...' : 'Buat Draft Pergeseran'}
-                            </button>
+                        <div className="flex items-center justify-between gap-2.5 border-t border-slate-200 pt-4 mt-5">
+                            <ProcessIndicator active={shiftForm.processing} phases={['Memproses kloning RBA']} />
+                            <div className="ml-auto flex items-center gap-2">
+                                <button
+                                    type="button"
+                                    onClick={() => setShowShiftModal(false)}
+                                    className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 transition cursor-pointer"
+                                >
+                                    Batal
+                                </button>
+                                <button
+                                    type="submit"
+                                    disabled={shiftForm.processing}
+                                    className="rounded-lg bg-emerald-600 hover:bg-emerald-700 px-5 py-2 text-xs font-medium text-white transition disabled:opacity-50 cursor-pointer"
+                                >
+                                    Buat Draft Pergeseran
+                                </button>
+                            </div>
                         </div>
                     </form>
                 </Modal>
@@ -2918,7 +2913,7 @@ export default function Index({
                                     <AlertTriangle size={18} className="inline mr-1 text-amber-500" />
                                 </div>
                                 <div className="flex-1 min-w-0 text-left">
-                                    <h3 className="text-base font-black text-slate-900">
+                                    <h3 className="text-base font-bold text-slate-900">
                                         Aktifkan {activatingShift.shift_name} sebagai Acuan Resmi?
                                     </h3>
                                     <p className="mt-2 text-xs text-slate-600 leading-relaxed font-medium">
@@ -2962,13 +2957,11 @@ export default function Index({
                 <Modal show={!!deletingShift} onClose={() => setDeletingShift(null)} maxWidth="md">
                     <div className="p-6">
                         <div className="flex items-start gap-4">
-                            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-rose-100 text-rose-600 text-2xl font-bold shadow-sm">
-                                <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
-                                </svg>
+                            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-600">
+                                <Trash2 className="h-5 w-5" strokeWidth={1.75} />
                             </div>
                             <div className="flex-1 min-w-0 text-left">
-                                <h3 className="text-base font-black text-slate-900">
+                                <h3 className="text-base font-bold text-slate-900">
                                     Hapus Dokumen {deletingShift.shift_name}?
                                 </h3>
                                 <p className="mt-2 text-xs text-slate-600 leading-relaxed font-medium">
