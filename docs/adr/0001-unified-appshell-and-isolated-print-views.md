@@ -1,0 +1,3 @@
+# Unified AppShell and Isolated Print Views
+
+The application previously duplicated five separate role layouts (`SuperAdminLayout`, `AdminLayout`, `DivisiLayout`, `PerencanaanLayout`, and `KeuanganLayout`), causing inconsistent spacing, borders, color leaks, and placebo notification controls across roles. We decided to consolidate all interactive pages behind a single `AppShell` component (keeping the five role layouts as thin configuration wrappers) while leaving the eight official print pages (`Print*.jsx`) untouched in their standalone document layouts. This keeps operational UI maintenance in one place without risking regression on A4/F4 government document formatting used for hospital administration.
