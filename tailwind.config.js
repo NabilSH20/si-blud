@@ -1,5 +1,5 @@
-import defaultTheme from 'tailwindcss/defaultTheme';
 import forms from '@tailwindcss/forms';
+import defaultTheme from 'tailwindcss/defaultTheme';
 
 /** @type {import('tailwindcss').Config} */
 export default {
@@ -14,9 +14,7 @@ export default {
     theme: {
         extend: {
             fontFamily: {
-                sans: ['Poppins', 'Barlow', ...defaultTheme.fontFamily.sans],
-                poppins: ['Poppins', 'sans-serif'],
-                barlow: ['Barlow', 'sans-serif'],
+                sans: ['"DM Sans"', ...defaultTheme.fontFamily.sans],
             },
             colors: {
                 border: 'hsl(var(--border))',
@@ -52,6 +50,7 @@ export default {
                     DEFAULT: 'hsl(var(--card))',
                     foreground: 'hsl(var(--card-foreground))',
                 },
+                canvas: '#F7F8FA',
             },
             borderRadius: {
                 lg: 'var(--radius)',
@@ -59,13 +58,13 @@ export default {
                 sm: 'calc(var(--radius) - 4px)',
             },
             keyframes: {
-                fadeInUp: {
-                    '0%': { opacity: '0', transform: 'translateY(8px)' },
-                    '100%': { opacity: '1', transform: 'translateY(0)' },
+                fadeIn: {
+                    '0%': { opacity: '0' },
+                    '100%': { opacity: '1' },
                 },
             },
             animation: {
-                'fade-in-up': 'fadeInUp 0.35s ease-out forwards',
+                'fade-in': 'fadeIn 0.2s ease-out forwards',
             },
         },
     },

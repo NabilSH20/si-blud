@@ -4,107 +4,234 @@
 
 @layer base {
     :root {
-        --background: 0 0% 100%;
-        --foreground: 222.2 84% 4.9%;
+        --background: 220 20% 97%;
+        --foreground: 222.2 47.4% 11.2%;
         --card: 0 0% 100%;
-        --card-foreground: 222.2 84% 4.9%;
+        --card-foreground: 222.2 47.4% 11.2%;
         --popover: 0 0% 100%;
-        --popover-foreground: 222.2 84% 4.9%;
-        --primary: 222.2 47.4% 11.2%;
-        --primary-foreground: 210 40% 98%;
-        --secondary: 210 40% 96.1%;
-        --secondary-foreground: 222.2 47.4% 11.2%;
+        --popover-foreground: 222.2 47.4% 11.2%;
+        --primary: 160 84% 39%;
+        --primary-foreground: 0 0% 100%;
+        --secondary: 175 84% 32%;
+        --secondary-foreground: 0 0% 100%;
         --muted: 210 40% 96.1%;
         --muted-foreground: 215.4 16.3% 46.9%;
-        --accent: 210 40% 96.1%;
-        --accent-foreground: 222.2 47.4% 11.2%;
-        --destructive: 0 84.2% 60.2%;
-        --destructive-foreground: 210 40% 98%;
+        --accent: 152 81% 96%;
+        --accent-foreground: 161 94% 24%;
+        --destructive: 347 77% 50%;
+        --destructive-foreground: 0 0% 100%;
         --border: 214.3 31.8% 91.4%;
         --input: 214.3 31.8% 91.4%;
-        --ring: 222.2 84% 4.9%;
+        --ring: 160 84% 39%;
         --radius: 0.5rem;
+
+        /* affectUI Design System Tokens (RSJ Tampan Emerald + DM Sans) */
+        --aui-font: 'DM Sans', system-ui, -apple-system, sans-serif;
+        --aui-ink: #0f172a;
+        --aui-muted: #64748b;
+        --aui-surface: #ffffff;
+        --aui-surface-subtle: #f8fafc;
+        --aui-border: #e2e8f0;
+        --aui-accent: #059669;
+        --aui-accent-hover: #047857;
+        --aui-accent-soft: #ecfdf5;
+        --aui-secondary: #0d9488;
+        --aui-radius: 8px;
+        --aui-shadow-card: 0 1px 2px rgba(15, 23, 42, 0.05), 0 0 0 1px rgba(226, 232, 240, 0.9);
+        --aui-ease: cubic-bezier(0.22, 1, 0.36, 1);
     }
 
-    .dark {
-        --background: 222.2 84% 4.9%;
-        --foreground: 210 40% 98%;
-        --card: 222.2 84% 4.9%;
-        --card-foreground: 210 40% 98%;
-        --popover: 222.2 84% 4.9%;
-        --popover-foreground: 210 40% 98%;
-        --primary: 210 40% 98%;
-        --primary-foreground: 222.2 47.4% 11.2%;
-        --secondary: 217.2 32.6% 17.5%;
-        --secondary-foreground: 210 40% 98%;
-        --muted: 217.2 32.6% 17.5%;
-        --muted-foreground: 215 20.2% 65.1%;
-        --accent: 217.2 32.6% 17.5%;
-        --accent-foreground: 210 40% 98%;
-        --destructive: 0 62.8% 30.6%;
-        --destructive-foreground: 210 40% 98%;
-        --border: 217.2 32.6% 17.5%;
-        --input: 217.2 32.6% 17.5%;
-        --ring: 212.7 26.8% 83.9%;
+    html {
+        font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
+    }
+
+    @media screen and (min-width: 1440px) {
+        html {
+            font-size: 17px;
+        }
+    }
+
+    @media screen and (min-width: 1680px) {
+        html {
+            font-size: 18px;
+        }
+    }
+
+    @media screen and (max-height: 500px) and (max-width: 1023px) {
+        html {
+            font-size: 15px;
+        }
+
+        #modal [class*="max-h-["] {
+            max-height: none !important;
+        }
+    }
+
+    body {
+        font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
+        background-color: #f2f2f2;
+        color: #0f172a;
+        min-height: 100vh;
+    }
+
+    h1,
+    h2,
+    h3,
+    h4,
+    h5,
+    h6 {
+        font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
+        font-weight: 700;
+        letter-spacing: -0.015em;
+    }
+
+    th {
+        font-weight: 600;
+    }
+
+    a[href],
+    button:not(:disabled),
+    select:not(:disabled),
+    summary,
+    label[for],
+    input[type='checkbox']:not(:disabled),
+    input[type='radio']:not(:disabled) {
+        cursor: pointer;
+    }
+
+    button:disabled,
+    select:disabled,
+    input:disabled,
+    textarea:disabled {
+        cursor: not-allowed;
+    }
+
+    :focus-visible {
+        outline: 2px solid #059669;
+        outline-offset: 2px;
     }
 }
 
-@font-face {
-    font-family: 'Poppins';
-    src: url('/fonts/Poppins-Regular.ttf') format('truetype');
-    font-weight: 400;
-    font-style: normal;
-    font-display: swap;
+@layer utilities {
+    .tabular-nums {
+        font-variant-numeric: tabular-nums;
+    }
 }
 
-@font-face {
-    font-family: 'Poppins';
-    src: url('/fonts/Poppins-SemiBold.ttf') format('truetype');
-    font-weight: 500 600;
-    font-style: normal;
-    font-display: swap;
+/* affectUI ThinkingLoader Emerald Alignment */
+.ui-tlc {
+    --ui-tlc-accent: #059669;
+    --ui-tlc-ink: #0f172a;
+    --ui-tlc-text: #475569;
+    --ui-tlc-bg: #ffffff;
+    --ui-tlc-shadow: 0 0 0 1px #e2e8f0, 0 1px 2px rgba(15, 23, 42, 0.04);
+    font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
 }
 
-@font-face {
-    font-family: 'Poppins';
-    src: url('/fonts/Poppins-Bold.ttf') format('truetype');
-    font-weight: 700 900;
-    font-style: normal;
-    font-display: swap;
+/* Reduced Motion Respect (R-39) */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
 }
 
-@font-face {
-    font-family: 'Barlow';
-    src: url('/fonts/Barlow-Regular.ttf') format('truetype');
-    font-weight: 400 600;
-    font-style: normal;
-    font-display: swap;
+/* SweetAlert2 Theme Alignment (DM Sans, 1px Border, Emerald/Rose) */
+.swal2-popup {
+    font-family: 'DM Sans', system-ui, -apple-system, sans-serif !important;
+    border-radius: 14px !important;
+    border: 1px solid #e2e8f0 !important;
+    box-shadow: 0 20px 25px -5px rgba(15, 23, 42, 0.08), 0 8px 10px -6px rgba(15, 23, 42, 0.04) !important;
+    color: #0f172a !important;
+    padding: 1.5rem !important;
 }
 
-@font-face {
-    font-family: 'Barlow';
-    src: url('/fonts/Barlow-Bold.ttf') format('truetype');
-    font-weight: 700 900;
-    font-style: normal;
-    font-display: swap;
+.swal2-title {
+    font-family: 'DM Sans', system-ui, -apple-system, sans-serif !important;
+    font-size: 1.125rem !important;
+    font-weight: 700 !important;
+    color: #0f172a !important;
+    letter-spacing: -0.015em !important;
 }
 
-body {
-    font-family: 'Poppins', 'Barlow', system-ui, -apple-system, sans-serif;
-    background-color: #f8fafc;
-    background-image: linear-gradient(135deg, #f1f5f9 0%, #f8fafc 45%, #ecfdf5 100%);
-    background-attachment: fixed;
-    min-height: 100vh;
+.swal2-html-container {
+    font-family: 'DM Sans', system-ui, -apple-system, sans-serif !important;
+    font-size: 0.875rem !important;
+    color: #475569 !important;
+    line-height: 1.5 !important;
 }
 
-/* Global Heading & Title Emphasis */
-h1, h2, h3, h4, h5, h6 {
-    font-family: 'Poppins', 'Barlow', system-ui, -apple-system, sans-serif;
-    font-weight: 800;
-    letter-spacing: -0.015em;
+.swal2-actions {
+    gap: 0.5rem !important;
 }
 
-th {
-    font-weight: 700;
+.swal2-confirm,
+.swal2-cancel,
+.swal2-deny {
+    font-family: 'DM Sans', system-ui, -apple-system, sans-serif !important;
+    font-size: 0.8125rem !important;
+    font-weight: 600 !important;
+    border-radius: 8px !important;
+    padding: 0.55rem 1.1rem !important;
+    box-shadow: none !important;
 }
 
+.swal2-confirm {
+    background-color: #059669 !important;
+    color: #ffffff !important;
+}
+
+.swal2-confirm:hover {
+    background-color: #047857 !important;
+}
+
+.swal2-cancel {
+    background-color: #ffffff !important;
+    color: #334155 !important;
+    border: 1px solid #cbd5e1 !important;
+}
+
+.swal2-cancel:hover {
+    background-color: #f8fafc !important;
+}
+
+.swal2-toast {
+    border-radius: 10px !important;
+    border: 1px solid #e2e8f0 !important;
+    box-shadow: 0 10px 15px -3px rgba(15, 23, 42, 0.08) !important;
+    padding: 0.75rem 1rem !important;
+}
+
+/* Scrollbar Refinement */
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #94a3b8;
+}
+
+/* Print Safety */
+@media print {
+    html {
+        font-size: 16px !important;
+    }
+
+    body {
+        background: #ffffff !important;
+    }
+}

@@ -1,0 +1,44 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "extends": ["ultracite/biome/core", "ultracite/biome/react"],
+  "files": {
+    "includes": [
+      "**",
+      "!public/**",
+      "!vendor/**",
+      "!storage/**",
+      "!bootstrap/**",
+      "!node_modules/**",
+      "!resources/js/Components/ui/thinking-loader-clean.jsx",
+      "!docs/**",
+      "!e2e/**",
+      "!test-results/**"
+    ]
+  },
+  "javascript": {
+    "globals": ["route"]
+  },
+  "linter": {
+    "rules": {
+      "style": {
+        "useFilenamingConvention": "off",
+        "noNestedTernary": "warn",
+        "noSubstr": "warn"
+      },
+      "a11y": {
+        "noSvgWithoutTitle": "off"
+      },
+      "suspicious": {
+        "noLeakedRender": "off",
+        "noEmptyBlockStatements": "off",
+        "noArrayIndexKey": "warn"
+      },
+      "correctness": {
+        "useExhaustiveDependencies": "warn"
+      },
+      "complexity": {
+        "noExcessiveCognitiveComplexity": "warn"
+      }
+    }
+  }
+}
