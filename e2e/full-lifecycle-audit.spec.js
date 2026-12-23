@@ -397,7 +397,7 @@ test.describe('Full BLUD E2E Lifecycle Audit (Fiscal Year 2029)', () => {
       await snap(page, '07a-keuangan-budgets-2029');
 
       await page.goto('/keuangan/reports?year=2029', { waitUntil: 'networkidle' });
-      await expect(page.getByText(/Laporan Realisasi Anggaran E-BLUD/i)).toBeVisible();
+      await expect(page.getByText(/Laporan Realisasi Anggaran SI-BLUD/i)).toBeVisible();
       await snap(page, '07b-keuangan-reports-2029');
 
       await page.goto('/keuangan/reports/surplus-deficit', { waitUntil: 'networkidle' });
@@ -433,36 +433,39 @@ test.describe('Full BLUD E2E Lifecycle Audit (Fiscal Year 2029)', () => {
       }
       await snap(page, '08a-superadmin-audit-logs-2029');
 
-      // Lock & Unlock TA 2029
+      // Lock & Unlock TA 2029 via Edit modal checkbox
       await page.goto('/super-admin/fiscal-years', { waitUntil: 'networkidle' });
-      const row2029 = page.locator('tbody tr').filter({ hasText: 'Tahun Anggaran 2029' }).filter({ has: page.getByRole('button', { name: /Tutup Buku/i }) }).first();
+      const row2029 = page.locator('tbody tr').filter({ hasText: 'Tahun Anggaran 2029' }).first();
       await expect(row2029).toBeVisible({ timeout: 8000 });
-      await row2029.getByRole('button', { name: /Tutup Buku/i }).click();
+      await row2029.getByRole('button', { name: /Edit/i }).click();
 
-      const confirmLockBtn = page.getByRole('button', { name: /Ya, Tutup Buku Sekarang/i });
-      await expect(confirmLockBtn).toBeVisible({ timeout: 5000 });
+      const lockCheckbox = page.locator('label', { hasText: /Tutup Buku/i }).locator('input[type="checkbox"]');
+      await expect(lockCheckbox).toBeVisible({ timeout: 5000 });
+      await lockCheckbox.check();
+
       await Promise.all([
-        page.waitForResponse((res) => res.url().includes('/toggle-lock') && res.request().method() === 'PATCH'),
-        confirmLockBtn.click(),
+        page.waitForResponse((res) => res.url().includes('/super-admin/fiscal-years/') && res.request().method() === 'PUT'),
+        page.getByRole('button', { name: /Simpan Tahun Anggaran/i }).click(),
       ]);
-      await expect(confirmLockBtn).toBeHidden({ timeout: 10000 });
+      await expect(lockCheckbox).toBeHidden({ timeout: 10000 });
       await page.waitForLoadState('networkidle');
       await dismissSweetAlertIfPresent(page);
+      await expect(page.locator('tbody tr').filter({ hasText: 'Tahun Anggaran 2029' }).getByText('Terkunci')).toBeVisible({ timeout: 8000 });
       await snap(page, '08b-superadmin-locked-2029');
 
-      const lockedRow2029 = page.locator('tbody tr').filter({ hasText: 'Tahun Anggaran 2029' }).filter({ has: page.getByRole('button', { name: /Buka Kunci/i }) }).first();
-      await expect(lockedRow2029).toBeVisible({ timeout: 8000 });
-      await lockedRow2029.getByRole('button', { name: /Buka Kunci/i }).click();
+      const lockedRow2029 = page.locator('tbody tr').filter({ hasText: 'Tahun Anggaran 2029' }).first();
+      await lockedRow2029.getByRole('button', { name: /Edit/i }).click();
+      await expect(lockCheckbox).toBeVisible({ timeout: 5000 });
+      await lockCheckbox.uncheck();
 
-      const confirmUnlockBtn = page.getByRole('button', { name: /Ya, Buka Kunci/i });
-      await expect(confirmUnlockBtn).toBeVisible({ timeout: 5000 });
       await Promise.all([
-        page.waitForResponse((res) => res.url().includes('/toggle-lock') && res.request().method() === 'PATCH'),
-        confirmUnlockBtn.click(),
+        page.waitForResponse((res) => res.url().includes('/super-admin/fiscal-years/') && res.request().method() === 'PUT'),
+        page.getByRole('button', { name: /Simpan Tahun Anggaran/i }).click(),
       ]);
-      await expect(confirmUnlockBtn).toBeHidden({ timeout: 10000 });
+      await expect(lockCheckbox).toBeHidden({ timeout: 10000 });
       await page.waitForLoadState('networkidle');
       await dismissSweetAlertIfPresent(page);
+      await expect(page.locator('tbody tr').filter({ hasText: 'Tahun Anggaran 2029' }).getByText('Terbuka')).toBeVisible({ timeout: 8000 });
       await snap(page, '08c-superadmin-unlocked-2029');
     });
 
