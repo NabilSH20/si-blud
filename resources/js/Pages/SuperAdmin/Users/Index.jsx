@@ -1,935 +1,1067 @@
-import DeleteConfirmationModal from '@/Components/DeleteConfirmationModal';
-import InputError from '@/Components/InputError';
-import Modal from '@/Components/Modal';
-import Pagination from '@/Components/Pagination';
-import SuperAdminLayout from '@/Layouts/SuperAdminLayout';
-import { Head, router, useForm, usePage } from '@inertiajs/react';
-import { useEffect, useMemo, useState } from 'react';
+import { Head, router, useForm, usePage } from "@inertiajs/react";
 import {
-    Eye,
-    KeyRound,
-    Pencil,
-    Plus,
-    Search,
-    Trash2,
-    Users,
-    X,
-} from 'lucide-react';
+  AlertCircle,
+  CheckCircle2,
+  Eye,
+  KeyRound,
+  Pencil,
+  Plus,
+  Search,
+  Trash2,
+  UserCog,
+  Users,
+  X,
+} from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import DeleteConfirmationModal from "@/Components/DeleteConfirmationModal";
+import InputError from "@/Components/InputError";
+import Modal from "@/Components/Modal";
+import Pagination from "@/Components/Pagination";
+import { Badge, getRoleLabel } from "@/Components/ui/Badge";
+import { Button } from "@/Components/ui/Button";
+import { Card } from "@/Components/ui/Card";
+import { EmptyState } from "@/Components/ui/EmptyState";
+import { PageHeader } from "@/Components/ui/PageHeader";
+import { ProcessIndicator } from "@/Components/ui/ProcessIndicator";
+import SuperAdminLayout from "@/Layouts/SuperAdminLayout";
+
+const getRoleBadgeTone = (role) => {
+  switch (role) {
+    case "super_admin":
+      return "emerald";
+    case "admin":
+      return "teal";
+    case "perencanaan":
+      return "amber";
+    case "keuangan":
+      return "emerald";
+    default:
+      return "slate";
+  }
+};
 
 export default function Index({ users = [], divisions = [], success, error }) {
-    const { auth } = usePage().props;
-    const currentUserId = auth?.user?.id;
+  const { auth } = usePage().props;
+  const currentUserId = auth?.user?.id;
 
-    const [search, setSearch] = useState('');
-    const [roleFilter, setRoleFilter] = useState('ALL');
-    const [divisionFilter, setDivisionFilter] = useState('ALL');
-    const [statusFilter, setStatusFilter] = useState('ALL');
-    const [currentPage, setCurrentPage] = useState(1);
-    const itemsPerPage = 10;
+  const [search, setSearch] = useState("");
+  const [roleFilter, setRoleFilter] = useState("ALL");
+  const [divisionFilter, setDivisionFilter] = useState("ALL");
+  const [statusFilter, setStatusFilter] = useState("ALL");
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 10;
 
-    // Modals
-    const [isCreateOpen, setIsCreateOpen] = useState(false);
-    const [editingUser, setEditingUser] = useState(null);
-    const [deletingUser, setDeletingUser] = useState(null);
-    const [resettingUser, setResettingUser] = useState(null);
-    const [impersonatingUser, setImpersonatingUser] = useState(null);
-    const [isStartingImpersonate, setIsStartingImpersonate] = useState(false);
+  const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [editingUser, setEditingUser] = useState(null);
+  const [detailUser, setDetailUser] = useState(null);
+  const [deletingUser, setDeletingUser] = useState(null);
+  const [resettingUser, setResettingUser] = useState(null);
+  const [impersonatingUser, setImpersonatingUser] = useState(null);
+  const [isStartingImpersonate, setIsStartingImpersonate] = useState(false);
 
-    // Form for Create / Edit
-    const {
-        data: formData,
-        setData: setFormData,
-        post: postUser,
-        put: putUser,
-        processing: formProcessing,
-        errors: formErrors,
-        reset: resetForm,
-        clearErrors: clearFormErrors,
-    } = useForm({
-        name: '',
-        nip: '',
-        nik: '',
-        email: '',
-        position: '',
-        phone: '',
-        role: 'divisi',
-        division_id: '',
-        unit_id: '',
-        password: '',
-        is_active: true,
-    });
+  const {
+    data: formData,
+    setData: setFormData,
+    post: postUser,
+    put: putUser,
+    processing: formProcessing,
+    errors: formErrors,
+    reset: resetForm,
+    clearErrors: clearFormErrors,
+  } = useForm({
+    name: "",
+    nip: "",
+    nik: "",
+    email: "",
+    position: "",
+    phone: "",
+    role: "divisi",
+    division_id: "",
+    unit_id: "",
+    password: "",
+    is_active: true,
+  });
 
-    // Form for Reset Password
-    const {
-        data: passwordData,
-        setData: setPasswordData,
-        post: postPassword,
-        processing: passwordProcessing,
-        errors: passwordErrors,
-        reset: resetPasswordForm,
-        clearErrors: clearPasswordErrors,
-    } = useForm({
-        password: '',
-    });
+  const {
+    data: passwordData,
+    setData: setPasswordData,
+    post: postPassword,
+    processing: passwordProcessing,
+    errors: passwordErrors,
+    reset: resetPasswordForm,
+    clearErrors: clearPasswordErrors,
+  } = useForm({
+    password: "",
+  });
 
-    const filteredUsers = useMemo(() => {
-        return users.filter((u) => {
-            const matchesRole = roleFilter === 'ALL' || u.role === roleFilter;
-            const matchesDivision =
-                divisionFilter === 'ALL' || String(u.division_id) === String(divisionFilter);
-            const matchesStatus =
-                statusFilter === 'ALL' ||
-                (statusFilter === 'ACTIVE' && u.is_active) ||
-                (statusFilter === 'INACTIVE' && !u.is_active);
+  const filteredUsers = useMemo(
+    () =>
+      users.filter((u) => {
+        const matchesRole = roleFilter === "ALL" || u.role === roleFilter;
+        const matchesDivision =
+          divisionFilter === "ALL" ||
+          String(u.division_id) === String(divisionFilter);
+        const matchesStatus =
+          statusFilter === "ALL" ||
+          (statusFilter === "ACTIVE" && u.is_active) ||
+          (statusFilter === "INACTIVE" && !u.is_active);
 
-            if (!matchesRole || !matchesDivision || !matchesStatus) return false;
-
-            if (!search.trim()) return true;
-            const q = search.toLowerCase();
-            return (
-                u.name?.toLowerCase().includes(q) ||
-                u.nip?.toLowerCase().includes(q) ||
-                u.nik?.toLowerCase().includes(q) ||
-                u.email?.toLowerCase().includes(q) ||
-                u.position?.toLowerCase().includes(q) ||
-                u.division?.name?.toLowerCase().includes(q) ||
-                u.unit?.name?.toLowerCase().includes(q)
-            );
-        });
-    }, [users, search, roleFilter, divisionFilter, statusFilter]);
-
-    const totalPages = Math.ceil(filteredUsers.length / itemsPerPage) || 1;
-    const paginatedUsers = useMemo(() => {
-        const start = (currentPage - 1) * itemsPerPage;
-        return filteredUsers.slice(start, start + itemsPerPage);
-    }, [filteredUsers, currentPage, itemsPerPage]);
-
-    useEffect(() => {
-        if (currentPage > totalPages) {
-            setCurrentPage(totalPages);
+        if (!(matchesRole && matchesDivision && matchesStatus)) {
+          return false;
         }
-    }, [currentPage, totalPages]);
-
-    // Handle Open Create Modal
-    const openCreateModal = () => {
-        clearFormErrors();
-        resetForm();
-        setFormData({
-            name: '',
-            nip: '',
-            nik: '',
-            email: '',
-            position: '',
-            phone: '',
-            role: 'divisi',
-            division_id: '',
-            unit_id: '',
-            password: '',
-            is_active: true,
-        });
-        setIsCreateOpen(true);
-    };
-
-    // Handle Open Edit Modal
-    const openEditModal = (u) => {
-        clearFormErrors();
-        resetForm();
-        setFormData({
-            name: u.name || '',
-            nip: u.nip || '',
-            nik: u.nik || '',
-            email: u.email || '',
-            position: u.position || '',
-            phone: u.phone || '',
-            role: u.role || 'divisi',
-            division_id: u.division_id ? String(u.division_id) : '',
-            unit_id: u.unit_id ? String(u.unit_id) : '',
-            password: '',
-            is_active: Boolean(u.is_active),
-        });
-        setEditingUser(u);
-    };
-
-    // Submit Create or Edit
-    const handleFormSubmit = (e) => {
-        e.preventDefault();
-        if (editingUser) {
-            putUser(route('superadmin.users.update', editingUser.id), {
-                onSuccess: () => setEditingUser(null),
-            });
-        } else {
-            postUser(route('superadmin.users.store'), {
-                onSuccess: () => setIsCreateOpen(false),
-            });
+        if (!search.trim()) {
+          return true;
         }
-    };
-
-    // Impersonate (buka modal konfirmasi React agar tidak memicu window.focus dari native confirm)
-    const handleImpersonate = (u) => {
-        setImpersonatingUser(u);
-    };
-
-    const confirmImpersonate = () => {
-        if (!impersonatingUser || isStartingImpersonate) return;
-        router.post(
-            route('superadmin.impersonate.start', impersonatingUser.id),
-            {},
-            {
-                onStart: () => setIsStartingImpersonate(true),
-                onFinish: () => {
-                    setIsStartingImpersonate(false);
-                    setImpersonatingUser(null);
-                },
-            }
+        const q = search.toLowerCase();
+        return (
+          u.name?.toLowerCase().includes(q) ||
+          u.nip?.toLowerCase().includes(q) ||
+          u.nik?.toLowerCase().includes(q) ||
+          u.email?.toLowerCase().includes(q) ||
+          u.position?.toLowerCase().includes(q) ||
+          u.division?.name?.toLowerCase().includes(q) ||
+          u.unit?.name?.toLowerCase().includes(q)
         );
-    };
+      }),
+    [users, search, roleFilter, divisionFilter, statusFilter]
+  );
 
-    // Toggle Status
-    const handleToggleStatus = (u) => {
-        router.patch(route('superadmin.users.toggle-status', u.id), {}, { preserveScroll: true });
-    };
+  const totalPages = Math.ceil(filteredUsers.length / itemsPerPage) || 1;
+  const paginatedUsers = useMemo(() => {
+    const start = (currentPage - 1) * itemsPerPage;
+    return filteredUsers.slice(start, start + itemsPerPage);
+  }, [filteredUsers, currentPage]);
 
-    // Delete
-    const handleDelete = () => {
-        if (!deletingUser) return;
-        router.delete(route('superadmin.users.destroy', deletingUser.id), {
-            preserveScroll: true,
-            onSuccess: () => setDeletingUser(null),
-        });
-    };
+  useEffect(() => {
+    if (currentPage > totalPages) {
+      setCurrentPage(totalPages);
+    }
+  }, [currentPage, totalPages]);
 
-    // Reset Password Submit
-    const handleResetPassword = (e) => {
-        e.preventDefault();
-        if (!resettingUser) return;
-        postPassword(route('superadmin.users.reset-password', resettingUser.id), {
-            preserveScroll: true,
-            onSuccess: () => {
-                setResettingUser(null);
-                resetPasswordForm();
-            },
-        });
-    };
+  const openCreateModal = () => {
+    clearFormErrors();
+    resetForm();
+    setFormData({
+      name: "",
+      nip: "",
+      nik: "",
+      email: "",
+      position: "",
+      phone: "",
+      role: "divisi",
+      division_id: "",
+      unit_id: "",
+      password: "",
+      is_active: true,
+    });
+    setIsCreateOpen(true);
+  };
 
-    // Units for division dropdown in modal
-    const availableUnits = useMemo(() => {
-        if (!formData.division_id) return [];
-        const div = divisions.find((d) => String(d.id) === String(formData.division_id));
-        return div?.units || [];
-    }, [divisions, formData.division_id]);
+  const openEditModal = (u) => {
+    clearFormErrors();
+    resetForm();
+    setFormData({
+      name: u.name || "",
+      nip: u.nip || "",
+      nik: u.nik || "",
+      email: u.email || "",
+      position: u.position || "",
+      phone: u.phone || "",
+      role: u.role || "divisi",
+      division_id: u.division_id ? String(u.division_id) : "",
+      unit_id: u.unit_id ? String(u.unit_id) : "",
+      password: "",
+      is_active: Boolean(u.is_active),
+    });
+    setEditingUser(u);
+  };
 
-    const getRoleBadge = (role) => {
-        switch (role) {
-            case 'super_admin':
-                return {
-                    label: 'Super Admin',
-                    bg: 'bg-slate-100 text-slate-800 border-slate-300',
-                    dot: 'bg-slate-600',
-                };
-            case 'admin':
-                return {
-                    label: 'Admin SIM-RS',
-                    bg: 'bg-purple-50 text-purple-800 border-purple-200',
-                    dot: 'bg-purple-600',
-                };
-            case 'perencanaan':
-                return {
-                    label: 'Perencanaan',
-                    bg: 'bg-amber-50 text-amber-800 border-amber-200',
-                    dot: 'bg-amber-600',
-                };
-            case 'keuangan':
-                return {
-                    label: 'Keuangan',
-                    bg: 'bg-emerald-50 text-emerald-800 border-emerald-200',
-                    dot: 'bg-emerald-600',
-                };
-            case 'divisi':
-                return {
-                    label: 'Unit Pemohon',
-                    bg: 'bg-blue-50 text-blue-800 border-blue-200',
-                    dot: 'bg-blue-600',
-                };
-            default:
-                return {
-                    label: role,
-                    bg: 'bg-slate-100 text-slate-700 border-slate-300',
-                    dot: 'bg-slate-500',
-                };
-        }
-    };
+  const handleFormSubmit = (e) => {
+    e.preventDefault();
+    if (editingUser) {
+      putUser(route("superadmin.users.update", editingUser.id), {
+        onSuccess: () => setEditingUser(null),
+      });
+    } else {
+      postUser(route("superadmin.users.store"), {
+        onSuccess: () => setIsCreateOpen(false),
+      });
+    }
+  };
 
-    return (
-        <SuperAdminLayout>
-            <Head title="Manajemen Pengguna - Super Admin SIM-RS" />
-
-            {/* 1. Header Minimalis (Persis Desain Admin Manajemen Pengguna) */}
-            <div className="mb-6">
-                <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-                    Manajemen Akun Pengguna
-                </h1>
-                <p className="mt-1 text-xs sm:text-sm text-slate-500 font-medium">
-                    Otoritas penuh mengelola akun seluruh pegawai, role sistem, reset password darurat, dan impersonasi troubleshooting.
-                </p>
-            </div>
-
-            {/* Alerts */}
-            {success && (
-                <div className="mb-5 flex items-center gap-3 rounded-2xl border-2 border-emerald-300 bg-emerald-50 p-4 text-sm font-bold text-emerald-900 shadow-sm">
-                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-200 text-emerald-900">
-                        <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" />
-                        </svg>
-                    </div>
-                    <p className="flex-1">{success}</p>
-                </div>
-            )}
-            {error && (
-                <div className="mb-5 flex items-center gap-3 rounded-2xl border-2 border-rose-300 bg-rose-50 p-4 text-sm font-bold text-rose-900 shadow-sm">
-                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-rose-200 text-rose-900">
-                        <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
-                        </svg>
-                    </div>
-                    <p className="flex-1">{error}</p>
-                </div>
-            )}
-
-            {/* 2. Main Card Container (Minimalis Putih Bersih) */}
-            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-                {/* Single Row Toolbar (Persis Referensi Admin Manajemen Pengguna) */}
-                <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between border-b border-slate-100 bg-white">
-                    <div className="flex flex-wrap items-center gap-2.5">
-                        {/* Search Input */}
-                        <div className="relative w-full sm:w-64">
-                            <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
-                                <Search className="h-4 w-4" />
-                            </div>
-                            <input
-                                type="text"
-                                value={search}
-                                onChange={(e) => {
-                                    setSearch(e.target.value);
-                                    setCurrentPage(1);
-                                }}
-                                placeholder="Cari nama, NIP, email..."
-                                className="block w-full rounded-xl border border-slate-300 bg-white pl-9 pr-8 py-2 text-xs text-slate-800 placeholder-slate-400 font-medium transition focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500"
-                            />
-                            {search && (
-                                <button
-                                    type="button"
-                                    onClick={() => {
-                                        setSearch('');
-                                        setCurrentPage(1);
-                                    }}
-                                    className="absolute inset-y-0 right-0 flex items-center pr-2.5 text-slate-400 hover:text-slate-600 cursor-pointer"
-                                >
-                                    <X className="h-4 w-4" />
-                                </button>
-                            )}
-                        </div>
-
-                        {/* Filter Peran */}
-                        <select
-                            value={roleFilter}
-                            onChange={(e) => {
-                                setRoleFilter(e.target.value);
-                                setCurrentPage(1);
-                            }}
-                            className="rounded-xl border border-slate-300 bg-white pl-3 pr-8 py-2 text-xs font-semibold text-slate-700 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 transition cursor-pointer"
-                        >
-                            <option value="ALL">Semua Peran</option>
-                            <option value="super_admin">Super Admin</option>
-                            <option value="admin">Admin SIM-RS</option>
-                            <option value="perencanaan">Perencanaan</option>
-                            <option value="keuangan">Keuangan</option>
-                            <option value="divisi">Unit Pemohon</option>
-                        </select>
-
-                        {/* Filter Bagian / Divisi */}
-                        <select
-                            value={divisionFilter}
-                            onChange={(e) => {
-                                setDivisionFilter(e.target.value);
-                                setCurrentPage(1);
-                            }}
-                            className="rounded-xl border border-slate-300 bg-white pl-3 pr-8 py-2 text-xs font-semibold text-slate-700 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 transition cursor-pointer max-w-[210px] truncate"
-                        >
-                            <option value="ALL">Semua Bagian / Divisi</option>
-                            {divisions.map((d) => (
-                                <option key={d.id} value={d.id}>
-                                    {d.name}
-                                </option>
-                            ))}
-                        </select>
-
-                        {/* Filter Status */}
-                        <select
-                            value={statusFilter}
-                            onChange={(e) => {
-                                setStatusFilter(e.target.value);
-                                setCurrentPage(1);
-                            }}
-                            className="rounded-xl border border-slate-300 bg-white pl-3 pr-8 py-2 text-xs font-semibold text-slate-700 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 transition cursor-pointer"
-                        >
-                            <option value="ALL">Semua Status</option>
-                            <option value="ACTIVE">Hanya Aktif</option>
-                            <option value="INACTIVE">Hanya Nonaktif</option>
-                        </select>
-
-                        {(search || roleFilter !== 'ALL' || divisionFilter !== 'ALL' || statusFilter !== 'ALL') && (
-                            <button
-                                type="button"
-                                onClick={() => {
-                                    setSearch('');
-                                    setRoleFilter('ALL');
-                                    setDivisionFilter('ALL');
-                                    setStatusFilter('ALL');
-                                    setCurrentPage(1);
-                                }}
-                                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 active:scale-95 px-4 py-2 text-xs font-bold text-slate-700 shadow-sm transition cursor-pointer"
-                            >
-                                Reset
-                            </button>
-                        )}
-
-                        {/* Data Counter */}
-                        <div className="text-xs text-slate-500 font-medium whitespace-nowrap">
-                            <span className="font-bold text-slate-900">{filteredUsers.length}</span> dari {users.length} data
-                        </div>
-                    </div>
-
-                    {/* Dedicated Action Button on the Right */}
-                    <div>
-                        <button
-                            type="button"
-                            onClick={openCreateModal}
-                            className="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 active:scale-95 px-4 py-2 text-xs font-bold text-white shadow-sm transition cursor-pointer whitespace-nowrap"
-                        >
-                            <Plus className="h-4 w-4" />
-                            Tambah Pengguna
-                        </button>
-                    </div>
-                </div>
-
-                {/* Table View */}
-                <div className="overflow-x-auto">
-                    <table className="min-w-full divide-y divide-slate-100">
-                        <thead className="bg-slate-50 font-bold border-b border-slate-200 text-slate-700 uppercase tracking-wider text-xs">
-                            <tr>
-                                <th className="w-14 px-4 py-3.5 text-center">No</th>
-                                <th className="px-5 py-3.5 text-left">Nama & Identitas</th>
-                                <th className="px-5 py-3.5 text-left">Penugasan / Unit</th>
-                                <th className="px-4 py-3.5 text-center">Peran Sistem</th>
-                                <th className="px-4 py-3.5 text-center">Status Akun</th>
-                                <th className="px-4 py-3.5 text-center">Aksi</th>
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y divide-slate-100 bg-white">
-                            {paginatedUsers.length === 0 ? (
-                                <tr>
-                                    <td colSpan={6} className="px-6 py-16 text-center bg-white">
-                                        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-400">
-                                            <Users className="h-6 w-6" />
-                                        </div>
-                                        <p className="mt-3 text-sm font-bold text-slate-800">
-                                            Tidak ada akun pengguna yang sesuai kriteria pencarian
-                                        </p>
-                                        <p className="mt-1 text-xs text-slate-500 font-medium">
-                                            Silakan atur kembali kata kunci atau opsi filter yang dipilih.
-                                        </p>
-                                    </td>
-                                </tr>
-                            ) : (
-                                paginatedUsers.map((u, idx) => {
-                                    const badge = getRoleBadge(u.role);
-                                    const isSelf = u.id === currentUserId;
-                                    const isSuper = u.role === 'super_admin';
-
-                                    return (
-                                        <tr
-                                            key={u.id}
-                                            className={`hover:bg-slate-50/80 transition-colors duration-150 ${
-                                                !u.is_active ? 'bg-slate-50/50 opacity-75' : ''
-                                            }`}
-                                        >
-                                            <td className="whitespace-nowrap px-4 py-4 text-center text-xs font-semibold text-slate-400">
-                                                #{(currentPage - 1) * itemsPerPage + idx + 1}
-                                            </td>
-
-                                            {/* Nama & Identitas */}
-                                            <td className="px-5 py-4">
-                                                <div className="flex items-center gap-1.5 font-bold text-sm text-slate-900">
-                                                    <span>{u.name}</span>
-                                                    {isSelf && (
-                                                        <span className="rounded-md bg-emerald-100 px-1.5 py-0.5 text-[10px] font-black text-emerald-800">
-                                                            Anda
-                                                        </span>
-                                                    )}
-                                                </div>
-                                                <div className="text-xs text-slate-500 font-medium mt-0.5">
-                                                    {u.email}
-                                                    {u.nip && (
-                                                        <span className="ml-2 font-mono text-slate-600">
-                                                            • NIP. {u.nip}
-                                                        </span>
-                                                    )}
-                                                </div>
-                                            </td>
-
-                                            {/* Penugasan / Unit */}
-                                            <td className="px-5 py-4">
-                                                <div className="text-xs font-bold text-slate-800">
-                                                    {u.division?.name || '-'}
-                                                </div>
-                                                <div className="text-[11px] text-slate-400 font-medium mt-0.5">
-                                                    {u.unit?.name || u.position || 'Staf Operasional'}
-                                                </div>
-                                            </td>
-
-                                            {/* Peran Sistem */}
-                                            <td className="px-4 py-4 text-center whitespace-nowrap">
-                                                <span
-                                                    className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-bold border ${badge.bg}`}
-                                                >
-                                                    <span className={`h-1.5 w-1.5 rounded-full ${badge.dot}`} />
-                                                    {badge.label}
-                                                </span>
-                                            </td>
-
-                                            {/* Status Akun */}
-                                            <td className="px-4 py-4 text-center whitespace-nowrap">
-                                                <button
-                                                    type="button"
-                                                    onClick={() => !isSelf && handleToggleStatus(u)}
-                                                    disabled={isSelf}
-                                                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold border transition ${
-                                                        u.is_active
-                                                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
-                                                            : 'bg-slate-100 text-slate-600 border-slate-300 hover:bg-slate-200'
-                                                    } ${isSelf ? 'cursor-default' : 'cursor-pointer'}`}
-                                                    title={isSelf ? 'Anda tidak dapat menonaktifkan akun sendiri' : 'Klik untuk mengubah status aktif'}
-                                                >
-                                                    <span
-                                                        className={`h-1.5 w-1.5 rounded-full ${
-                                                            u.is_active ? 'bg-emerald-500' : 'bg-slate-400'
-                                                        }`}
-                                                    />
-                                                    {u.is_active ? 'Aktif' : 'Nonaktif'}
-                                                </button>
-                                            </td>
-
-                                            {/* Aksi Root (Diselaraskan dengan Desain Admin & Unit) */}
-                                            <td className="px-4 py-4 text-center whitespace-nowrap">
-                                                <div className="flex items-center justify-center gap-1.5">
-                                                    {/* Troubleshoot / Impersonate */}
-                                                    {!isSuper && !isSelf && (
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => handleImpersonate(u)}
-                                                            className="inline-flex items-center gap-1 rounded-xl border border-teal-200 bg-teal-50 hover:bg-teal-100 hover:text-teal-900 active:scale-95 px-2.5 py-1.5 text-xs font-bold text-teal-800 shadow-sm transition cursor-pointer"
-                                                            title="Investigasi akun staf (Mode Troubleshooting)"
-                                                        >
-                                                            <Eye className="h-3.5 w-3.5" />
-                                                            Troubleshoot
-                                                        </button>
-                                                    )}
-
-                                                    {/* Edit (Standar Amber Role Lain) */}
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => openEditModal(u)}
-                                                        className="inline-flex items-center gap-1 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 hover:text-amber-900 active:scale-95 px-3 py-1.5 text-xs font-bold text-amber-800 shadow-sm transition cursor-pointer"
-                                                        title="Edit Data Pengguna"
-                                                    >
-                                                        <Pencil className="h-3.5 w-3.5" />
-                                                        Edit
-                                                    </button>
-
-                                                    {/* Reset Password */}
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => {
-                                                            clearPasswordErrors();
-                                                            setResettingUser(u);
-                                                            setPasswordData('password', '');
-                                                        }}
-                                                        className="inline-flex items-center gap-1 rounded-xl border border-amber-200 bg-amber-50 hover:bg-amber-100 hover:text-amber-900 active:scale-95 px-2.5 py-1.5 text-xs font-bold text-amber-800 shadow-sm transition cursor-pointer"
-                                                        title="Reset Kata Sandi Darurat"
-                                                    >
-                                                        <KeyRound className="h-3.5 w-3.5" />
-                                                    </button>
-
-                                                    {/* Delete */}
-                                                    {!isSelf && !isSuper && (
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => setDeletingUser(u)}
-                                                            className="inline-flex items-center gap-1 rounded-xl border border-transparent hover:border-rose-300 bg-white hover:bg-rose-50 hover:text-rose-700 active:scale-95 px-2.5 py-1.5 text-xs font-bold text-slate-400 transition cursor-pointer"
-                                                            title="Hapus Akun Pengguna"
-                                                        >
-                                                            <Trash2 className="h-3.5 w-3.5" />
-                                                        </button>
-                                                    )}
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    );
-                                })
-                            )}
-                        </tbody>
-                    </table>
-                </div>
-
-                <Pagination
-                    currentPage={currentPage}
-                    totalPages={totalPages}
-                    totalItems={filteredUsers.length}
-                    itemsPerPage={itemsPerPage}
-                    onPageChange={(p) => setCurrentPage(p)}
-                />
-            </div>
-
-            {/* Modal Tambah / Edit Pengguna */}
-            <Modal
-                show={isCreateOpen || Boolean(editingUser)}
-                onClose={() => {
-                    setIsCreateOpen(false);
-                    setEditingUser(null);
-                }}
-                maxWidth="lg"
-            >
-                <form onSubmit={handleFormSubmit} className="p-6">
-                    <div className="flex items-center justify-between border-b border-slate-200 pb-4">
-                        <div className="flex items-center gap-2.5">
-                            <div className="rounded-xl bg-teal-50 p-2 text-teal-700 border border-teal-200">
-                                <Users className="h-5 w-5" />
-                            </div>
-                            <div>
-                                <h3 className="text-base font-bold text-slate-900">
-                                    {editingUser ? `Edit Pengguna: ${editingUser.name}` : 'Tambah Pengguna Baru'}
-                                </h3>
-                                <p className="text-xs text-slate-500">
-                                    Konfigurasi kredensial, peran hak akses, dan unit penugasan pegawai
-                                </p>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div className="mt-5 space-y-4">
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            <div>
-                                <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                                    Nama Lengkap & Gelar <span className="text-rose-500">*</span>
-                                </label>
-                                <input
-                                    type="text"
-                                    value={formData.name}
-                                    onChange={(e) => setFormData('name', e.target.value)}
-                                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs font-medium text-slate-900 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 shadow-sm"
-                                    required
-                                    placeholder="Contoh: drg. Ahmad Fauzi, Sp.BM"
-                                />
-                                <InputError message={formErrors.name} />
-                            </div>
-
-                            <div>
-                                <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                                    Alamat Email <span className="text-rose-500">*</span>
-                                </label>
-                                <input
-                                    type="email"
-                                    value={formData.email}
-                                    onChange={(e) => setFormData('email', e.target.value)}
-                                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs font-medium text-slate-900 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 shadow-sm"
-                                    required
-                                    placeholder="nama@rsjtampan.riau.go.id"
-                                />
-                                <InputError message={formErrors.email} />
-                            </div>
-                        </div>
-
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            <div>
-                                <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                                    NIP (PNS / PPPK)
-                                </label>
-                                <input
-                                    type="text"
-                                    value={formData.nip}
-                                    onChange={(e) => setFormData('nip', e.target.value)}
-                                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs font-mono text-slate-900 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 shadow-sm"
-                                    placeholder="198501012010011000"
-                                />
-                                <InputError message={formErrors.nip} />
-                            </div>
-
-                            <div>
-                                <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                                    NIK (KTP)
-                                </label>
-                                <input
-                                    type="text"
-                                    value={formData.nik}
-                                    onChange={(e) => setFormData('nik', e.target.value)}
-                                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs font-mono text-slate-900 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 shadow-sm"
-                                    placeholder="1471010101850000"
-                                />
-                                <InputError message={formErrors.nik} />
-                            </div>
-                        </div>
-
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            <div>
-                                <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                                    Peran Sistem (Role) <span className="text-rose-500">*</span>
-                                </label>
-                                <select
-                                    value={formData.role}
-                                    onChange={(e) => {
-                                        const nextRole = e.target.value;
-                                        setFormData({
-                                            ...formData,
-                                            role: nextRole,
-                                            division_id: nextRole === 'divisi' ? formData.division_id : '',
-                                            unit_id: nextRole === 'divisi' ? formData.unit_id : '',
-                                        });
-                                    }}
-                                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs font-bold text-slate-900 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 shadow-sm"
-                                    required
-                                >
-                                    <option value="divisi">Unit Pemohon (Ruangan / Instalasi)</option>
-                                    <option value="perencanaan">Bagian Perencanaan</option>
-                                    <option value="keuangan">Bagian Keuangan</option>
-                                    <option value="admin">Admin SIM-RS (Operasional)</option>
-                                    <option value="super_admin">Super Admin (Root Master)</option>
-                                </select>
-                                <InputError message={formErrors.role} />
-                            </div>
-
-                            <div>
-                                <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                                    {editingUser ? 'Password Baru (Opsional)' : 'Password Awal *'}
-                                </label>
-                                <input
-                                    type="password"
-                                    value={formData.password}
-                                    onChange={(e) => setFormData('password', e.target.value)}
-                                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs font-medium text-slate-900 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 shadow-sm"
-                                    placeholder={editingUser ? 'Kosongkan jika tidak diubah' : 'Minimal 8 karakter'}
-                                    required={!editingUser}
-                                />
-                                <InputError message={formErrors.password} />
-                            </div>
-                        </div>
-
-                        {formData.role === 'divisi' && (
-                            <div className="rounded-xl bg-slate-50 p-4 border border-slate-200/80 space-y-4">
-                                <span className="text-xs font-bold text-slate-800 block">
-                                    Penugasan Unit Kerja Pemohon
-                                </span>
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                    <div>
-                                        <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                                            Bagian / Divisi Induk <span className="text-rose-500">*</span>
-                                        </label>
-                                        <select
-                                            value={formData.division_id}
-                                            onChange={(e) => {
-                                                setFormData({
-                                                    ...formData,
-                                                    division_id: e.target.value,
-                                                    unit_id: '',
-                                                });
-                                            }}
-                                            className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs font-medium text-slate-900 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 shadow-sm"
-                                            required
-                                        >
-                                            <option value="">-- Pilih Divisi --</option>
-                                            {divisions.map((d) => (
-                                                <option key={d.id} value={d.id}>
-                                                    [{d.division_code}] {d.name}
-                                                </option>
-                                            ))}
-                                        </select>
-                                        <InputError message={formErrors.division_id} />
-                                    </div>
-
-                                    <div>
-                                        <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                                            Unit Kerja / Ruangan <span className="text-rose-500">*</span>
-                                        </label>
-                                        <select
-                                            value={formData.unit_id}
-                                            onChange={(e) => setFormData('unit_id', e.target.value)}
-                                            className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs font-medium text-slate-900 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 shadow-sm disabled:bg-slate-100"
-                                            disabled={!formData.division_id}
-                                            required
-                                        >
-                                            <option value="">-- Pilih Unit Kerja --</option>
-                                            {availableUnits.map((u) => (
-                                                <option key={u.id} value={u.id}>
-                                                    [{u.unit_code}] {u.name}
-                                                </option>
-                                            ))}
-                                        </select>
-                                        <InputError message={formErrors.unit_id} />
-                                    </div>
-                                </div>
-                            </div>
-                        )}
-                    </div>
-
-                    <div className="mt-6 flex items-center justify-end gap-2.5 border-t border-slate-200 pt-4">
-                        <button
-                            type="button"
-                            onClick={() => {
-                                setIsCreateOpen(false);
-                                setEditingUser(null);
-                            }}
-                            className="rounded-xl border border-slate-300 bg-white hover:bg-slate-50 active:scale-95 px-4 py-2 text-xs font-bold text-slate-700 transition cursor-pointer shadow-sm"
-                        >
-                            Batal
-                        </button>
-                        <button
-                            type="submit"
-                            disabled={formProcessing}
-                            className="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 active:scale-95 px-4 py-2 text-xs font-bold text-white transition cursor-pointer shadow-sm disabled:opacity-50"
-                        >
-                            {formProcessing
-                                ? 'Menyimpan...'
-                                : editingUser
-                                ? 'Simpan Perubahan'
-                                : 'Buat Pengguna'}
-                        </button>
-                    </div>
-                </form>
-            </Modal>
-
-            {/* Modal Reset Password Darurat */}
-            <Modal
-                show={Boolean(resettingUser)}
-                onClose={() => {
-                    clearPasswordErrors();
-                    setResettingUser(null);
-                }}
-                maxWidth="sm"
-            >
-                <form onSubmit={handleResetPassword} className="p-6">
-                    <div className="flex items-center gap-3 border-b border-slate-200 pb-4">
-                        <div className="rounded-xl bg-amber-50 p-2.5 text-amber-700 border border-amber-200">
-                            <KeyRound className="h-5 w-5" />
-                        </div>
-                        <div>
-                            <h3 className="text-base font-bold text-slate-900">Reset Kata Sandi Darurat</h3>
-                            <p className="text-xs text-slate-500">
-                                Akun: <strong className="text-slate-800">{resettingUser?.name}</strong>
-                            </p>
-                        </div>
-                    </div>
-
-                    <div className="mt-4 space-y-3">
-                        <div className="rounded-xl bg-amber-50/70 p-3 border border-amber-200/80 text-xs text-amber-800 leading-relaxed">
-                            Password pengguna akan langsung diubah oleh Super Admin. Pastikan mengomunikasikan password baru ini kepada pemilik akun secara aman.
-                        </div>
-
-                        <div>
-                            <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                                Kata Sandi Baru <span className="text-rose-500">*</span>
-                            </label>
-                            <input
-                                type="password"
-                                value={passwordData.password}
-                                onChange={(e) => setPasswordData('password', e.target.value)}
-                                className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs font-medium text-slate-900 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 shadow-sm"
-                                placeholder="Minimal 8 karakter"
-                                required
-                            />
-                            <InputError message={passwordErrors.password} />
-                        </div>
-                    </div>
-
-                    <div className="mt-6 flex items-center justify-end gap-2.5 border-t border-slate-200 pt-4">
-                        <button
-                            type="button"
-                            onClick={() => setResettingUser(null)}
-                            className="rounded-xl border border-slate-300 bg-white hover:bg-slate-50 active:scale-95 px-4 py-2 text-xs font-bold text-slate-700 transition cursor-pointer shadow-sm"
-                        >
-                            Batal
-                        </button>
-                        <button
-                            type="submit"
-                            disabled={passwordProcessing}
-                            className="inline-flex items-center gap-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 active:scale-95 px-4 py-2 text-xs font-bold text-white transition cursor-pointer shadow-sm disabled:opacity-50"
-                        >
-                            {passwordProcessing ? 'Menyimpan...' : 'Perbarui Kata Sandi'}
-                        </button>
-                    </div>
-                </form>
-            </Modal>
-
-            {/* Modal Konfirmasi Mode Troubleshooting */}
-            <Modal
-                show={Boolean(impersonatingUser)}
-                onClose={() => !isStartingImpersonate && setImpersonatingUser(null)}
-                maxWidth="sm"
-            >
-                <div className="p-6">
-                    <div className="flex items-center gap-3 border-b border-slate-200 pb-4">
-                        <div className="rounded-xl bg-teal-50 p-2.5 text-teal-700 border border-teal-200">
-                            <Eye className="h-5 w-5" />
-                        </div>
-                        <div>
-                            <h3 className="text-base font-bold text-slate-900">Mulai Mode Troubleshooting?</h3>
-                            <p className="text-xs text-slate-500">
-                                Login sebagai: <strong className="text-slate-800">{impersonatingUser?.name}</strong>
-                            </p>
-                        </div>
-                    </div>
-
-                    <div className="mt-4 space-y-2.5 text-xs text-slate-600 leading-relaxed">
-                        <p>
-                            Anda akan masuk sementara ke tampilan akun{' '}
-                            <strong className="text-slate-800">{impersonatingUser?.name}</strong>{' '}
-                            ({impersonatingUser?.nip || impersonatingUser?.email}).
-                        </p>
-                        <div className="rounded-xl bg-teal-50/70 p-3 border border-teal-200/80 text-teal-900">
-                            Sesi troubleshooting tercatat di Audit Log dan Anda dapat kembali ke akun Super Admin kapan saja melalui banner di bagian atas halaman.
-                        </div>
-                    </div>
-
-                    <div className="mt-6 flex items-center justify-end gap-2.5 border-t border-slate-200 pt-4">
-                        <button
-                            type="button"
-                            disabled={isStartingImpersonate}
-                            onClick={() => setImpersonatingUser(null)}
-                            className="rounded-xl border border-slate-300 bg-white hover:bg-slate-50 active:scale-95 px-4 py-2 text-xs font-bold text-slate-700 transition cursor-pointer shadow-sm disabled:opacity-50"
-                        >
-                            Batal
-                        </button>
-                        <button
-                            type="button"
-                            disabled={isStartingImpersonate}
-                            onClick={confirmImpersonate}
-                            className="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 active:scale-95 px-4 py-2 text-xs font-bold text-white transition cursor-pointer shadow-sm disabled:opacity-50"
-                        >
-                            <Eye className="h-3.5 w-3.5" />
-                            {isStartingImpersonate ? 'Memproses...' : 'Mulai Troubleshoot'}
-                        </button>
-                    </div>
-                </div>
-            </Modal>
-
-            {/* Modal Konfirmasi Hapus */}
-            <DeleteConfirmationModal
-                show={Boolean(deletingUser)}
-                onClose={() => setDeletingUser(null)}
-                onConfirm={handleDelete}
-                title="Hapus Akun Pengguna?"
-                message="Akun pengguna ini akan dihapus secara permanen dari sistem E-BLUD RS Jiwa Tampan."
-                itemName={deletingUser?.name}
-                itemCode={deletingUser?.nip || deletingUser?.email}
-            />
-        </SuperAdminLayout>
+  const confirmImpersonate = () => {
+    if (!impersonatingUser || isStartingImpersonate) {
+      return;
+    }
+    router.post(
+      route("superadmin.impersonate.start", impersonatingUser.id),
+      {},
+      {
+        onStart: () => setIsStartingImpersonate(true),
+        onFinish: () => {
+          setIsStartingImpersonate(false);
+          setImpersonatingUser(null);
+        },
+      }
     );
+  };
+
+  const handleToggleStatus = (u) => {
+    router.patch(
+      route("superadmin.users.toggle-status", u.id),
+      {},
+      { preserveScroll: true }
+    );
+  };
+
+  const handleDelete = () => {
+    if (!deletingUser) {
+      return;
+    }
+    router.delete(route("superadmin.users.destroy", deletingUser.id), {
+      preserveScroll: true,
+      onSuccess: () => setDeletingUser(null),
+    });
+  };
+
+  const handleResetPassword = (e) => {
+    e.preventDefault();
+    if (!resettingUser) {
+      return;
+    }
+    postPassword(route("superadmin.users.reset-password", resettingUser.id), {
+      preserveScroll: true,
+      onSuccess: () => {
+        setResettingUser(null);
+        resetPasswordForm();
+      },
+    });
+  };
+
+  const availableUnits = useMemo(() => {
+    if (!formData.division_id) {
+      return [];
+    }
+    const div = divisions.find(
+      (d) => String(d.id) === String(formData.division_id)
+    );
+    return div?.units || [];
+  }, [divisions, formData.division_id]);
+
+  const hasFilters = Boolean(
+    search ||
+      roleFilter !== "ALL" ||
+      divisionFilter !== "ALL" ||
+      statusFilter !== "ALL"
+  );
+
+  return (
+    <SuperAdminLayout>
+      <Head title="Manajemen Akun Pengguna - Super Admin SI-BLUD" />
+
+      <div className="space-y-6">
+        <PageHeader
+          actions={
+            <Button onClick={openCreateModal}>
+              <Plus aria-hidden="true" className="h-4 w-4" strokeWidth={1.75} />
+              <span>Tambah Pengguna</span>
+            </Button>
+          }
+          description="Kelola akun pegawai, peran sistem, reset kata sandi darurat, dan mode troubleshooting."
+          title="Manajemen Akun Pengguna"
+        />
+
+        {success && (
+          <div className="flex items-center gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">
+            <CheckCircle2
+              aria-hidden="true"
+              className="h-4 w-4 shrink-0 text-emerald-600"
+              strokeWidth={1.75}
+            />
+            <span>{success}</span>
+          </div>
+        )}
+        {error && (
+          <div className="flex items-center gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-800">
+            <AlertCircle
+              aria-hidden="true"
+              className="h-4 w-4 shrink-0 text-rose-600"
+              strokeWidth={1.75}
+            />
+            <span>{error}</span>
+          </div>
+        )}
+
+        <Card className="overflow-hidden">
+          <div className="flex flex-col gap-3 border-b border-slate-100 p-4 lg:flex-row lg:items-center lg:justify-between">
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="relative w-full sm:w-64">
+                <Search
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400"
+                  strokeWidth={1.75}
+                />
+                <input
+                  className="h-9 w-full rounded-lg border border-slate-200 bg-white pr-8 pl-9 text-xs text-slate-900 placeholder:text-slate-400 focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600"
+                  onChange={(e) => {
+                    setSearch(e.target.value);
+                    setCurrentPage(1);
+                  }}
+                  placeholder="Cari nama, NIP, email..."
+                  type="text"
+                  value={search}
+                />
+                {search && (
+                  <button
+                    aria-label="Hapus pencarian"
+                    className="absolute top-1/2 right-2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700"
+                    onClick={() => {
+                      setSearch("");
+                      setCurrentPage(1);
+                    }}
+                    type="button"
+                  >
+                    <X
+                      aria-hidden="true"
+                      className="h-3.5 w-3.5"
+                      strokeWidth={1.75}
+                    />
+                  </button>
+                )}
+              </div>
+
+              <select
+                aria-label="Filter peran"
+                className="h-9 rounded-lg border border-slate-200 bg-white pr-8 pl-2.5 text-xs font-medium text-slate-700 focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600"
+                onChange={(e) => {
+                  setRoleFilter(e.target.value);
+                  setCurrentPage(1);
+                }}
+                value={roleFilter}
+              >
+                <option value="ALL">Semua Peran</option>
+                <option value="super_admin">Super Admin</option>
+                <option value="admin">Admin</option>
+                <option value="perencanaan">Perencanaan</option>
+                <option value="keuangan">Keuangan</option>
+                <option value="divisi">Unit Pengusul</option>
+              </select>
+
+              <select
+                aria-label="Filter bidang"
+                className="h-9 max-w-[200px] truncate rounded-lg border border-slate-200 bg-white pr-8 pl-2.5 text-xs font-medium text-slate-700 focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600"
+                onChange={(e) => {
+                  setDivisionFilter(e.target.value);
+                  setCurrentPage(1);
+                }}
+                value={divisionFilter}
+              >
+                <option value="ALL">Semua Bidang</option>
+                {divisions.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.name}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                aria-label="Filter status akun"
+                className="h-9 rounded-lg border border-slate-200 bg-white pr-8 pl-2.5 text-xs font-medium text-slate-700 focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600"
+                onChange={(e) => {
+                  setStatusFilter(e.target.value);
+                  setCurrentPage(1);
+                }}
+                value={statusFilter}
+              >
+                <option value="ALL">Semua Status</option>
+                <option value="ACTIVE">Aktif</option>
+                <option value="INACTIVE">Nonaktif</option>
+              </select>
+
+              {hasFilters && (
+                <Button
+                  onClick={() => {
+                    setSearch("");
+                    setRoleFilter("ALL");
+                    setDivisionFilter("ALL");
+                    setStatusFilter("ALL");
+                    setCurrentPage(1);
+                  }}
+                  size="sm"
+                  variant="secondary"
+                >
+                  Reset
+                </Button>
+              )}
+            </div>
+
+            <span className="shrink-0 text-xs text-slate-500 tabular-nums">
+              <strong className="font-semibold text-slate-900">
+                {filteredUsers.length}
+              </strong>{" "}
+              dari {users.length} pengguna
+            </span>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="min-w-full divide-y divide-slate-100 text-xs">
+              <thead className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold tracking-wide text-slate-500 uppercase">
+                <tr>
+                  <th className="w-14 px-4 py-3 text-center">No</th>
+                  <th className="px-4 py-3 text-center">Nama</th>
+                  <th className="px-4 py-3 text-center">Bidang</th>
+                  <th className="w-36 px-4 py-3 text-center">Peran</th>
+                  <th className="w-28 px-4 py-3 text-center">Status</th>
+                  <th className="w-80 px-4 py-3 text-center">Aksi</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 bg-white">
+                {paginatedUsers.length === 0 ? (
+                  <tr>
+                    <td colSpan={6}>
+                      <EmptyState
+                        description="Ubah kata kunci pencarian atau reset filter."
+                        icon={Users}
+                        title="Tidak ada pengguna yang cocok"
+                      />
+                    </td>
+                  </tr>
+                ) : (
+                  paginatedUsers.map((u, idx) => {
+                    const isSelf = u.id === currentUserId;
+                    const isSuper = u.role === "super_admin";
+
+                    return (
+                      <tr
+                        className={`even:bg-slate-50/40 hover:bg-slate-100/60 ${
+                          u.is_active ? "" : "opacity-75"
+                        }`}
+                        key={u.id}
+                      >
+                        <td className="px-4 py-3 text-center align-middle text-slate-400 tabular-nums">
+                          {(currentPage - 1) * itemsPerPage + idx + 1}
+                        </td>
+                        <td className="px-4 py-3 text-center align-middle">
+                          <div className="inline-flex items-center justify-center gap-1.5">
+                            <span className="font-semibold text-slate-900">
+                              {u.name}
+                            </span>
+                            {isSelf && <Badge tone="emerald">Anda</Badge>}
+                          </div>
+                        </td>
+                        <td className="px-4 py-3 text-center align-middle font-medium text-slate-800">
+                          {u.division?.name || "-"}
+                        </td>
+                        <td className="px-4 py-3 text-center align-middle whitespace-nowrap">
+                          <Badge tone={getRoleBadgeTone(u.role)}>
+                            {getRoleLabel(u.role)}
+                          </Badge>
+                        </td>
+                        <td className="px-4 py-3 text-center align-middle whitespace-nowrap">
+                          <button
+                            className={
+                              isSelf ? "cursor-default" : "cursor-pointer"
+                            }
+                            disabled={isSelf}
+                            onClick={() => !isSelf && handleToggleStatus(u)}
+                            title={
+                              isSelf
+                                ? "Tidak dapat menonaktifkan akun sendiri"
+                                : "Ubah status aktif"
+                            }
+                            type="button"
+                          >
+                            <Badge dot tone={u.is_active ? "emerald" : "slate"}>
+                              {u.is_active ? "Aktif" : "Nonaktif"}
+                            </Badge>
+                          </button>
+                        </td>
+                        <td className="px-4 py-3 text-center align-middle whitespace-nowrap">
+                          <div className="inline-flex items-center justify-center gap-1.5">
+                            <Button
+                              onClick={() => setDetailUser(u)}
+                              size="sm"
+                              variant="secondary"
+                            >
+                              <Eye
+                                aria-hidden="true"
+                                className="h-3.5 w-3.5"
+                                strokeWidth={1.75}
+                              />
+                              <span>Detail</span>
+                            </Button>
+                            {!(isSuper || isSelf) && (
+                              <Button
+                                onClick={() => setImpersonatingUser(u)}
+                                size="sm"
+                                title="Masuk sementara (Troubleshooting)"
+                                variant="soft"
+                              >
+                                <UserCog
+                                  aria-hidden="true"
+                                  className="h-3.5 w-3.5"
+                                  strokeWidth={1.75}
+                                />
+                                <span>Troubleshoot</span>
+                              </Button>
+                            )}
+                            <Button
+                              onClick={() => openEditModal(u)}
+                              size="sm"
+                              variant="secondary"
+                            >
+                              <Pencil
+                                aria-hidden="true"
+                                className="h-3.5 w-3.5"
+                                strokeWidth={1.75}
+                              />
+                              <span>Edit</span>
+                            </Button>
+                            <Button
+                              aria-label={`Reset kata sandi ${u.name}`}
+                              onClick={() => {
+                                clearPasswordErrors();
+                                setResettingUser(u);
+                                setPasswordData("password", "");
+                              }}
+                              size="sm"
+                              title="Reset Kata Sandi Darurat"
+                              variant="secondary"
+                            >
+                              <KeyRound
+                                aria-hidden="true"
+                                className="h-3.5 w-3.5 text-amber-600"
+                                strokeWidth={1.75}
+                              />
+                            </Button>
+                            {!(isSelf || isSuper) && (
+                              <Button
+                                aria-label={`Hapus ${u.name}`}
+                                className="border border-rose-200/80 bg-white hover:bg-rose-50"
+                                onClick={() => setDeletingUser(u)}
+                                size="sm"
+                                title="Hapus Akun"
+                                variant="ghost"
+                              >
+                                <Trash2
+                                  aria-hidden="true"
+                                  className="h-3.5 w-3.5 text-rose-600"
+                                  strokeWidth={1.75}
+                                />
+                              </Button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          <Pagination
+            currentPage={currentPage}
+            itemsPerPage={itemsPerPage}
+            onPageChange={(p) => setCurrentPage(p)}
+            totalItems={filteredUsers.length}
+            totalPages={totalPages}
+          />
+        </Card>
+      </div>
+
+      {/* Create / Edit Modal */}
+      <Modal
+        maxWidth="lg"
+        onClose={() => {
+          setIsCreateOpen(false);
+          setEditingUser(null);
+        }}
+        show={isCreateOpen || Boolean(editingUser)}
+      >
+        <form className="p-6" onSubmit={handleFormSubmit}>
+          <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+            <div>
+              <h3 className="text-base font-semibold text-slate-900">
+                {editingUser
+                  ? `Edit Pengguna: ${editingUser.name}`
+                  : "Tambah Pengguna Baru"}
+              </h3>
+              <p className="mt-0.5 text-xs text-slate-500">
+                Konfigurasi kredensial, peran sistem, dan Unit Kerja penugasan.
+              </p>
+            </div>
+            <button
+              aria-label="Tutup dialog"
+              className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+              onClick={() => {
+                setIsCreateOpen(false);
+                setEditingUser(null);
+              }}
+              type="button"
+            >
+              <X aria-hidden="true" className="h-4 w-4" strokeWidth={1.75} />
+            </button>
+          </div>
+
+          <div className="mt-5 space-y-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label
+                  className="mb-1 block text-xs font-semibold text-slate-700"
+                  htmlFor="sa-user-name"
+                >
+                  Nama Lengkap & Gelar <span className="text-rose-500">*</span>
+                </label>
+                <input
+                  className="h-9 w-full rounded-lg border border-slate-200 px-3 text-sm text-slate-900 focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600"
+                  id="sa-user-name"
+                  onChange={(e) => setFormData("name", e.target.value)}
+                  placeholder="Contoh: drg. Ahmad Fauzi, Sp.BM"
+                  required
+                  type="text"
+                  value={formData.name}
+                />
+                <InputError message={formErrors.name} />
+              </div>
+              <div>
+                <label
+                  className="mb-1 block text-xs font-semibold text-slate-700"
+                  htmlFor="sa-user-email"
+                >
+                  Alamat Email <span className="text-rose-500">*</span>
+                </label>
+                <input
+                  className="h-9 w-full rounded-lg border border-slate-200 px-3 text-sm text-slate-900 focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600"
+                  id="sa-user-email"
+                  onChange={(e) => setFormData("email", e.target.value)}
+                  placeholder="nama@rsjtampan.riau.go.id"
+                  required
+                  type="email"
+                  value={formData.email}
+                />
+                <InputError message={formErrors.email} />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label
+                  className="mb-1 block text-xs font-semibold text-slate-700"
+                  htmlFor="sa-user-nip"
+                >
+                  NIP (PNS / PPPK)
+                </label>
+                <input
+                  className="h-9 w-full rounded-lg border border-slate-200 px-3 font-mono text-xs text-slate-900 focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600"
+                  id="sa-user-nip"
+                  onChange={(e) => setFormData("nip", e.target.value)}
+                  placeholder="198501012010011000"
+                  type="text"
+                  value={formData.nip}
+                />
+                <InputError message={formErrors.nip} />
+              </div>
+              <div>
+                <label
+                  className="mb-1 block text-xs font-semibold text-slate-700"
+                  htmlFor="sa-user-nik"
+                >
+                  NIK (KTP)
+                </label>
+                <input
+                  className="h-9 w-full rounded-lg border border-slate-200 px-3 font-mono text-xs text-slate-900 focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600"
+                  id="sa-user-nik"
+                  onChange={(e) => setFormData("nik", e.target.value)}
+                  placeholder="1471010101850000"
+                  type="text"
+                  value={formData.nik}
+                />
+                <InputError message={formErrors.nik} />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label
+                  className="mb-1 block text-xs font-semibold text-slate-700"
+                  htmlFor="sa-user-role"
+                >
+                  Peran Sistem <span className="text-rose-500">*</span>
+                </label>
+                <select
+                  className="h-9 w-full rounded-lg border border-slate-200 pr-8 pl-3 text-sm font-medium text-slate-900 focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600"
+                  id="sa-user-role"
+                  onChange={(e) => {
+                    const nextRole = e.target.value;
+                    setFormData({
+                      ...formData,
+                      role: nextRole,
+                      division_id:
+                        nextRole === "divisi" ? formData.division_id : "",
+                      unit_id: nextRole === "divisi" ? formData.unit_id : "",
+                    });
+                  }}
+                  required
+                  value={formData.role}
+                >
+                  <option value="divisi">
+                    Unit Pengusul (Instalasi / Ruang)
+                  </option>
+                  <option value="perencanaan">Bagian Perencanaan</option>
+                  <option value="keuangan">Bagian Keuangan</option>
+                  <option value="admin">Admin Master Data</option>
+                  <option value="super_admin">Super Admin</option>
+                </select>
+                <InputError message={formErrors.role} />
+              </div>
+              <div>
+                <label
+                  className="mb-1 block text-xs font-semibold text-slate-700"
+                  htmlFor="sa-user-password"
+                >
+                  {editingUser
+                    ? "Kata Sandi Baru (Opsional)"
+                    : "Kata Sandi Awal *"}
+                </label>
+                <input
+                  className="h-9 w-full rounded-lg border border-slate-200 px-3 text-sm text-slate-900 focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600"
+                  id="sa-user-password"
+                  onChange={(e) => setFormData("password", e.target.value)}
+                  placeholder={
+                    editingUser
+                      ? "Kosongkan jika tidak diubah"
+                      : "Minimal 8 karakter"
+                  }
+                  required={!editingUser}
+                  type="password"
+                  value={formData.password}
+                />
+                <InputError message={formErrors.password} />
+              </div>
+            </div>
+
+            {formData.role === "divisi" && (
+              <div className="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-4">
+                <span className="block text-xs font-semibold text-slate-800">
+                  Penugasan Unit Pengusul
+                </span>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div>
+                    <label
+                      className="mb-1 block text-xs font-medium text-slate-700"
+                      htmlFor="sa-user-division"
+                    >
+                      Bidang / Bagian <span className="text-rose-500">*</span>
+                    </label>
+                    <select
+                      className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs text-slate-900 focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600"
+                      id="sa-user-division"
+                      onChange={(e) =>
+                        setFormData({
+                          ...formData,
+                          division_id: e.target.value,
+                          unit_id: "",
+                        })
+                      }
+                      required
+                      value={formData.division_id}
+                    >
+                      <option value="">Pilih Bidang</option>
+                      {divisions.map((d) => (
+                        <option key={d.id} value={d.id}>
+                          [{d.division_code}] {d.name}
+                        </option>
+                      ))}
+                    </select>
+                    <InputError message={formErrors.division_id} />
+                  </div>
+                  <div>
+                    <label
+                      className="mb-1 block text-xs font-medium text-slate-700"
+                      htmlFor="sa-user-unit"
+                    >
+                      Unit Kerja <span className="text-rose-500">*</span>
+                    </label>
+                    <select
+                      className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs text-slate-900 focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 disabled:bg-slate-100"
+                      disabled={!formData.division_id}
+                      id="sa-user-unit"
+                      onChange={(e) => setFormData("unit_id", e.target.value)}
+                      required
+                      value={formData.unit_id}
+                    >
+                      <option value="">Pilih Unit Kerja</option>
+                      {availableUnits.map((u) => (
+                        <option key={u.id} value={u.id}>
+                          [{u.unit_code}] {u.name}
+                        </option>
+                      ))}
+                    </select>
+                    <InputError message={formErrors.unit_id} />
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className="mt-6 flex items-center justify-between gap-2 border-t border-slate-100 pt-4">
+            <ProcessIndicator
+              active={formProcessing}
+              phases={["Menyimpan pengguna"]}
+            />
+            <div className="ml-auto flex items-center gap-2">
+              <Button
+                onClick={() => {
+                  setIsCreateOpen(false);
+                  setEditingUser(null);
+                }}
+                size="sm"
+                variant="secondary"
+              >
+                Batal
+              </Button>
+              <Button disabled={formProcessing} size="sm" type="submit">
+                {editingUser ? "Simpan Perubahan" : "Buat Pengguna"}
+              </Button>
+            </div>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Reset Password Modal */}
+      <Modal
+        maxWidth="sm"
+        onClose={() => {
+          clearPasswordErrors();
+          setResettingUser(null);
+        }}
+        show={Boolean(resettingUser)}
+      >
+        <form className="p-6" onSubmit={handleResetPassword}>
+          <div className="flex items-center gap-3 border-b border-slate-100 pb-4">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-50 text-amber-700">
+              <KeyRound
+                aria-hidden="true"
+                className="h-4 w-4"
+                strokeWidth={1.75}
+              />
+            </div>
+            <div>
+              <h3 className="text-sm font-semibold text-slate-900">
+                Reset Kata Sandi Darurat
+              </h3>
+              <p className="text-xs text-slate-500">
+                Akun: {resettingUser?.name}
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-4 space-y-3">
+            <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
+              Kata sandi pengguna akan langsung diperbarui dan seluruh sesi
+              aktifnya dihentikan.
+            </p>
+            <div>
+              <label
+                className="mb-1 block text-xs font-semibold text-slate-700"
+                htmlFor="reset-pw-input"
+              >
+                Kata Sandi Baru <span className="text-rose-500">*</span>
+              </label>
+              <input
+                className="h-9 w-full rounded-lg border border-slate-200 px-3 text-sm text-slate-900 focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600"
+                id="reset-pw-input"
+                onChange={(e) => setPasswordData("password", e.target.value)}
+                placeholder="Minimal 8 karakter"
+                required
+                type="password"
+                value={passwordData.password}
+              />
+              <InputError message={passwordErrors.password} />
+            </div>
+          </div>
+
+          <div className="mt-5 flex items-center justify-end gap-2 border-t border-slate-100 pt-4">
+            <Button
+              onClick={() => setResettingUser(null)}
+              size="sm"
+              variant="secondary"
+            >
+              Batal
+            </Button>
+            <Button disabled={passwordProcessing} size="sm" type="submit">
+              {passwordProcessing ? "Menyimpan..." : "Perbarui Kata Sandi"}
+            </Button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Impersonate Confirmation Modal */}
+      <Modal
+        maxWidth="sm"
+        onClose={() => !isStartingImpersonate && setImpersonatingUser(null)}
+        show={Boolean(impersonatingUser)}
+      >
+        <div className="p-6">
+          <div className="flex items-center gap-3 border-b border-slate-100 pb-4">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-teal-50 text-teal-700">
+              <Eye aria-hidden="true" className="h-4 w-4" strokeWidth={1.75} />
+            </div>
+            <div>
+              <h3 className="text-sm font-semibold text-slate-900">
+                Mulai Mode Troubleshooting?
+              </h3>
+              <p className="text-xs text-slate-500">
+                Masuk sebagai {impersonatingUser?.name}
+              </p>
+            </div>
+          </div>
+
+          <p className="mt-4 text-xs leading-relaxed text-slate-600">
+            Sesi troubleshooting dicatat pada Audit Log Sistem. Anda dapat
+            kembali ke akun Super Admin kapan saja melalui banner di bagian atas
+            halaman.
+          </p>
+
+          <div className="mt-5 flex items-center justify-end gap-2 border-t border-slate-100 pt-4">
+            <Button
+              disabled={isStartingImpersonate}
+              onClick={() => setImpersonatingUser(null)}
+              size="sm"
+              variant="secondary"
+            >
+              Batal
+            </Button>
+            <Button
+              disabled={isStartingImpersonate}
+              onClick={confirmImpersonate}
+              size="sm"
+            >
+              <Eye
+                aria-hidden="true"
+                className="h-3.5 w-3.5"
+                strokeWidth={1.75}
+              />
+              <span>
+                {isStartingImpersonate ? "Memproses..." : "Mulai Troubleshoot"}
+              </span>
+            </Button>
+          </div>
+        </div>
+      </Modal>
+
+      <Modal
+        maxWidth="md"
+        onClose={() => setDetailUser(null)}
+        show={Boolean(detailUser)}
+      >
+        <div className="p-6">
+          <div className="mb-4 flex items-center justify-between border-b border-slate-100 pb-3">
+            <div>
+              <h3 className="text-sm font-semibold text-slate-900">
+                Detail Akun Pengguna
+              </h3>
+              <p className="text-xs text-slate-500">
+                {detailUser?.name || "-"}
+              </p>
+            </div>
+            <button
+              aria-label="Tutup dialog"
+              className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+              onClick={() => setDetailUser(null)}
+              type="button"
+            >
+              <X aria-hidden="true" className="h-4 w-4" strokeWidth={1.75} />
+            </button>
+          </div>
+          <div className="grid grid-cols-2 gap-3 rounded-lg border border-slate-200 bg-slate-50 p-4 text-xs">
+            <div>
+              <span className="block text-[11px] text-slate-500">Nama</span>
+              <span className="font-semibold text-slate-900">
+                {detailUser?.name || "-"}
+              </span>
+            </div>
+            <div>
+              <span className="block text-[11px] text-slate-500">Email</span>
+              <span className="font-medium break-all text-slate-900">
+                {detailUser?.email || "-"}
+              </span>
+            </div>
+            <div>
+              <span className="block text-[11px] text-slate-500">NIP</span>
+              <span className="font-mono font-medium text-slate-900">
+                {detailUser?.nip || "-"}
+              </span>
+            </div>
+            <div>
+              <span className="block text-[11px] text-slate-500">NIK</span>
+              <span className="font-mono font-medium text-slate-900">
+                {detailUser?.nik || "-"}
+              </span>
+            </div>
+            <div>
+              <span className="block text-[11px] text-slate-500">Jabatan</span>
+              <span className="font-medium text-slate-900">
+                {detailUser?.position || "-"}
+              </span>
+            </div>
+            <div>
+              <span className="block text-[11px] text-slate-500">
+                No. Telepon
+              </span>
+              <span className="font-mono font-medium text-slate-900">
+                {detailUser?.phone || "-"}
+              </span>
+            </div>
+            <div>
+              <span className="block text-[11px] text-slate-500">Bidang</span>
+              <span className="font-medium text-slate-900">
+                {detailUser?.division?.name || "-"}
+              </span>
+            </div>
+            <div>
+              <span className="block text-[11px] text-slate-500">
+                Unit Kerja
+              </span>
+              <span className="font-medium text-slate-900">
+                {detailUser?.unit?.name || "-"}
+              </span>
+            </div>
+            <div>
+              <span className="block text-[11px] text-slate-500">Peran</span>
+              <Badge tone={getRoleBadgeTone(detailUser?.role)}>
+                {getRoleLabel(detailUser?.role)}
+              </Badge>
+            </div>
+            <div>
+              <span className="block text-[11px] text-slate-500">Status</span>
+              <Badge dot tone={detailUser?.is_active ? "emerald" : "slate"}>
+                {detailUser?.is_active ? "Aktif" : "Nonaktif"}
+              </Badge>
+            </div>
+          </div>
+          <div className="mt-5 flex justify-end border-t border-slate-100 pt-3">
+            <Button
+              onClick={() => setDetailUser(null)}
+              size="sm"
+              variant="secondary"
+            >
+              Tutup
+            </Button>
+          </div>
+        </div>
+      </Modal>
+
+      <DeleteConfirmationModal
+        itemCode={deletingUser?.nip || deletingUser?.email}
+        itemName={deletingUser?.name}
+        message="Akun pengguna ini akan dihapus permanen dari sistem SI-BLUD RS Jiwa Tampan."
+        onClose={() => setDeletingUser(null)}
+        onConfirm={handleDelete}
+        show={Boolean(deletingUser)}
+        title="Hapus Akun Pengguna?"
+      />
+    </SuperAdminLayout>
+  );
 }
