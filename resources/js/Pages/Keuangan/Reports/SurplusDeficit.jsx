@@ -1,429 +1,621 @@
-import KeuanganLayout from '@/Layouts/KeuanganLayout';
-import { Head, Link } from '@inertiajs/react';
-import { useEffect, useState } from 'react';
+import { Head, Link } from "@inertiajs/react";
+import { AlertTriangle, ArrowRight, Printer, Wallet } from "lucide-react";
+import { useEffect, useState } from "react";
 import {
-    Bar,
-    BarChart,
-    CartesianGrid,
-    Legend,
-    Pie,
-    PieChart,
-    ResponsiveContainer,
-    Tooltip,
-    XAxis,
-    YAxis,
-} from 'recharts';
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Legend,
+  Pie,
+  PieChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
+import { Badge } from "@/Components/ui/Badge";
+import { Button } from "@/Components/ui/Button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/Components/ui/Card";
+import { ChartTooltip } from "@/Components/ui/ChartTooltip";
+import { EmptyState } from "@/Components/ui/EmptyState";
+import { PageHeader } from "@/Components/ui/PageHeader";
+import KeuanganLayout from "@/Layouts/KeuanganLayout";
+import { formatRupiah, formatRupiahShort } from "@/lib/formatters";
 
-const formatRupiah = (value) =>
-    new Intl.NumberFormat('id-ID', {
-        style: 'currency',
-        currency: 'IDR',
-        minimumFractionDigits: 0,
-        maximumFractionDigits: 0,
-    }).format(Number(value || 0));
-
-const formatAxisRupiah = (val) => {
-    const num = Number(val || 0);
-    const abs = Math.abs(num);
-    const sign = num < 0 ? '-' : '';
-    if (abs >= 1e9) return `${sign}${(abs / 1e9).toFixed(1)} M`;
-    if (abs >= 1e6) return `${sign}${(abs / 1e6).toFixed(0)} Jt`;
-    if (abs >= 1e3) return `${sign}${(abs / 1e3).toFixed(0)} Rb`;
-    return `${num}`;
-};
+const PIE_COLORS = [
+  "#059669",
+  "#0d9488",
+  "#10b981",
+  "#14b8a6",
+  "#34d399",
+  "#d97706",
+  "#64748b",
+];
 
 export default function SurplusDeficit({
-    period_year = new Date().getFullYear(),
-    summary = {},
-    revenue_sources = [],
-    expense_categories = [],
+  period_year = new Date().getFullYear(),
+  summary = {},
+  revenue_sources = [],
+  expense_categories = [],
 }) {
-    const isSurplus = summary.is_surplus;
+  const isSurplus = summary.is_surplus;
+  const [pageRev, setPageRev] = useState(1);
+  const [pageExp, setPageExp] = useState(1);
+  const itemsPerPage = 5;
 
-    const [pageRev, setPageRev] = useState(1);
-    const [pageExp, setPageExp] = useState(1);
-    const itemsPerPage = 5;
+  const totalRevPages = Math.max(
+    1,
+    Math.ceil(revenue_sources.length / itemsPerPage)
+  );
+  const paginatedRevenues = revenue_sources.slice(
+    (pageRev - 1) * itemsPerPage,
+    pageRev * itemsPerPage
+  );
 
-    const totalRevPages = Math.max(1, Math.ceil(revenue_sources.length / itemsPerPage));
-    const paginatedRevenues = revenue_sources.slice((pageRev - 1) * itemsPerPage, pageRev * itemsPerPage);
+  const totalExpPages = Math.max(
+    1,
+    Math.ceil(expense_categories.length / itemsPerPage)
+  );
+  const paginatedExpenses = expense_categories.slice(
+    (pageExp - 1) * itemsPerPage,
+    pageExp * itemsPerPage
+  );
 
-    const totalExpPages = Math.max(1, Math.ceil(expense_categories.length / itemsPerPage));
-    const paginatedExpenses = expense_categories.slice((pageExp - 1) * itemsPerPage, pageExp * itemsPerPage);
+  useEffect(() => {
+    if (pageRev > totalRevPages) {
+      setPageRev(totalRevPages);
+    }
+  }, [pageRev, totalRevPages]);
 
-    useEffect(() => {
-        if (pageRev > totalRevPages) setPageRev(totalRevPages);
-    }, [pageRev, totalRevPages]);
+  useEffect(() => {
+    if (pageExp > totalExpPages) {
+      setPageExp(totalExpPages);
+    }
+  }, [pageExp, totalExpPages]);
 
-    useEffect(() => {
-        if (pageExp > totalExpPages) setPageExp(totalExpPages);
-    }, [pageExp, totalExpPages]);
+  const comparisonData = [
+    {
+      name: "Pendapatan BLUD",
+      Target_RBA: summary.target_revenue || 0,
+      Realisasi: summary.total_revenue || 0,
+    },
+    {
+      name: "Belanja Operasional",
+      Target_RBA: summary.planned_expense || 0,
+      Realisasi: summary.total_expense || 0,
+    },
+  ];
 
-    const comparisonData = [
-        {
-            name: 'Pendapatan BLUD',
-            Target_RBA: summary.target_revenue || 0,
-            Realisasi: summary.total_revenue || 0,
-        },
-        {
-            name: 'Belanja Operasional',
-            Target_RBA: summary.planned_expense || 0,
-            Realisasi: summary.total_expense || 0,
-        },
-    ];
+  const pieRevenueData = revenue_sources.map((item, index) => ({
+    name: item.source,
+    value: Number(item.total_amount || 0),
+    fill: PIE_COLORS[index % PIE_COLORS.length],
+  }));
 
-    const PIE_COLORS = ['#059669', '#0d9488', '#0284c7', '#6366f1', '#8b5cf6', '#d97706', '#e11d48'];
+  return (
+    <KeuanganLayout>
+      <Head
+        title={`Laporan Operasional Surplus/Defisit ${period_year} - SI-BLUD RSJ Tampan`}
+      />
 
-    const pieRevenueData = revenue_sources.map((item, index) => ({
-        name: item.source,
-        value: item.total_amount,
-        fill: PIE_COLORS[index % PIE_COLORS.length],
-    }));
+      <div className="space-y-6">
+        <PageHeader
+          actions={
+            <a
+              className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 text-sm font-medium text-white transition-colors hover:bg-emerald-700"
+              href={route("reports.surplus-deficit.print")}
+              rel="noreferrer"
+              target="_blank"
+            >
+              <Printer
+                aria-hidden="true"
+                className="h-4 w-4"
+                strokeWidth={1.75}
+              />
+              Cetak Laporan
+            </a>
+          }
+          description={`Evaluasi kinerja keuangan SI-BLUD Tahun Anggaran ${period_year}.`}
+          title="Laporan Operasional (Surplus / Defisit)"
+        />
 
-    return (
-        <KeuanganLayout>
-            <Head title={`Laporan Operasional Surplus/Defisit ${period_year} - E-BLUD RSJ Tampan`} />
-
-            {/* Page Header */}
-            <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                    <h1 className="text-2xl font-black tracking-tight text-slate-900 sm:text-3xl">
-                        Laporan Operasional (Surplus / Defisit)
-                    </h1>
-                    <p className="mt-1 text-xs font-semibold text-slate-500 sm:text-sm">
-                        Evaluasi komprehensif kinerja keuangan E-BLUD Tahun Anggaran {period_year}
-                    </p>
-                </div>
-
-                <div className="flex items-center gap-3">
-                    <a
-                        href={route('reports.surplus-deficit.print')}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 active:scale-95 px-4 py-2 text-xs font-bold text-white shadow-sm transition cursor-pointer whitespace-nowrap"
-                    >
-                        <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" strokeWidth={2.2} stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M6.72 13.829c-.24-1.076-.64-2.115-1.182-3.088m12.924 0c-.542.973-.942 2.012-1.182 3.088m-10.56 0A9.004 9.004 0 0112 3a9.004 9.004 0 018.72 10.829m-17.44 0a8.96 8.96 0 003.58 5.761m10.28 0a8.96 8.96 0 003.58-5.761M12 18a6 6 0 100-12 6 6 0 000 12z" />
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M6.75 12a.75.75 0 11-1.5 0 .75.75 0 011.5 0zM18.75 12a.75.75 0 11-1.5 0 .75.75 0 011.5 0z" />
-                        </svg>
-                        <span>Cetak Laporan</span>
-                    </a>
-                </div>
+        {summary.has_discrepancy && (
+          <div
+            className="flex items-start gap-3 rounded-xl border border-rose-200 bg-rose-50 p-4"
+            role="alert"
+          >
+            <AlertTriangle
+              aria-hidden="true"
+              className="mt-0.5 h-5 w-5 shrink-0 text-rose-600"
+              strokeWidth={1.75}
+            />
+            <div className="space-y-1">
+              <h3 className="text-sm font-semibold text-rose-900">
+                Perhatian: Ditemukan Selisih Data Realisasi Belanja
+              </h3>
+              <p className="text-xs text-rose-800">
+                Sistem mendeteksi selisih sebesar{" "}
+                <strong>{formatRupiah(summary.discrepancy_amount)}</strong>{" "}
+                antara total transaksi riil yang disetujui dengan selisih pagu
+                awal dan sisa di buku Pagu Anggaran.
+              </p>
             </div>
+          </div>
+        )}
 
-            {/* Discrepancy Warning Notice */}
-            {summary.has_discrepancy && (
-                <div className="mb-6 rounded-2xl border-2 border-rose-300 bg-rose-50 p-5 shadow-sm">
-                    <div className="flex items-start gap-4">
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-rose-200 text-rose-800">
-                            <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-                            </svg>
-                        </div>
-                        <div>
-                            <h3 className="text-sm font-black text-rose-900">Perhatian: Ditemukan Selisih Data Realisasi Belanja!</h3>
-                            <p className="mt-1 text-sm font-medium text-rose-800">
-                                Sistem mendeteksi adanya selisih sebesar <strong>{formatRupiah(summary.discrepancy_amount)}</strong> antara total transaksi riil yang disetujui (Requisition) dengan selisih pagu awal dan sisa di buku Pagu Anggaran (Budget).
-                            </p>
-                            <p className="mt-1 text-xs text-rose-700">
-                                Angka pengeluaran yang ditampilkan pada laporan ini menggunakan <strong>data transaksi riil (Requisition)</strong> untuk menjamin akurasi. Silakan lakukan audit terhadap tabel Pagu Anggaran.
-                            </p>
-                        </div>
-                    </div>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+          <Card className="relative overflow-hidden border-[#BCE7CE] bg-gradient-to-br from-[#F5FCF7] via-[#EAF8EF] to-[#DAF2E3] p-5 shadow-[0_6px_16px_-4px_rgba(15,23,42,0.09),0_2px_6px_-2px_rgba(15,23,42,0.05)] transition-all duration-150 [@media(hover:hover)]:hover:-translate-y-0.5 [@media(hover:hover)]:hover:shadow-[0_12px_24px_-6px_rgba(15,23,42,0.13),0_4px_10px_-3px_rgba(15,23,42,0.06)]">
+            <div
+              aria-hidden="true"
+              className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#168A47] to-[#40A845]"
+            />
+            <p className="text-[11px] font-semibold tracking-wide text-emerald-900/75 uppercase">
+              Realisasi Pendapatan
+            </p>
+            <p className="mt-1.5 truncate text-xl font-bold tracking-tight text-emerald-800 tabular-nums sm:text-2xl">
+              {formatRupiah(summary.total_revenue)}
+            </p>
+            <div className="mt-3">
+              <div className="mb-1 flex justify-between text-[11px] font-medium text-slate-700">
+                <span>Capaian RBA</span>
+                <span className="tabular-nums">
+                  {summary.revenue_achievement ?? 0}%
+                </span>
+              </div>
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/80">
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-[#168A47] to-[#40A845]"
+                  style={{
+                    width: `${Math.min(Number(summary.revenue_achievement || 0), 100)}%`,
+                  }}
+                />
+              </div>
+            </div>
+          </Card>
+
+          <Card className="relative overflow-hidden border-[#F3DC8D] bg-gradient-to-br from-[#FFFDF4] via-[#FEF8DC] to-[#FCEEC0] p-5 shadow-[0_6px_16px_-4px_rgba(15,23,42,0.09),0_2px_6px_-2px_rgba(15,23,42,0.05)] transition-all duration-150 [@media(hover:hover)]:hover:-translate-y-0.5 [@media(hover:hover)]:hover:shadow-[0_12px_24px_-6px_rgba(15,23,42,0.13),0_4px_10px_-3px_rgba(15,23,42,0.06)]">
+            <div
+              aria-hidden="true"
+              className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#E09F00] to-[#F0C020]"
+            />
+            <p className="text-[11px] font-semibold tracking-wide text-amber-950/75 uppercase">
+              Realisasi Belanja Operasional
+            </p>
+            <p className="mt-1.5 truncate text-xl font-bold tracking-tight text-amber-800 tabular-nums sm:text-2xl">
+              {formatRupiah(summary.total_expense)}
+            </p>
+            <div className="mt-3">
+              <div className="mb-1 flex justify-between text-[11px] font-medium text-slate-700">
+                <span>Serapan Pagu</span>
+                <span className="tabular-nums">
+                  {summary.expense_absorption ?? 0}%
+                </span>
+              </div>
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/80">
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-[#E09F00] to-[#F0C020]"
+                  style={{
+                    width: `${Math.min(Number(summary.expense_absorption || 0), 100)}%`,
+                  }}
+                />
+              </div>
+            </div>
+          </Card>
+
+          <Card
+            className={`relative overflow-hidden p-5 shadow-[0_6px_16px_-4px_rgba(15,23,42,0.09),0_2px_6px_-2px_rgba(15,23,42,0.05)] transition-all duration-150 [@media(hover:hover)]:hover:-translate-y-0.5 [@media(hover:hover)]:hover:shadow-[0_12px_24px_-6px_rgba(15,23,42,0.13),0_4px_10px_-3px_rgba(15,23,42,0.06)] ${
+              isSurplus
+                ? "border-[#B6E5DF] bg-gradient-to-br from-[#F3FCFB] via-[#E7F8F6] to-[#D4F1ED]"
+                : "border-[#F5C0C0] bg-gradient-to-br from-[#FFF7F7] via-[#FDEEEE] to-[#FBDCDC]"
+            }`}
+          >
+            <div
+              aria-hidden="true"
+              className={`absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${
+                isSurplus
+                  ? "from-[#0D9488] to-[#2AA876]"
+                  : "from-[#D03030] to-[#E84545]"
+              }`}
+            />
+            <div className="flex items-center justify-between gap-2">
+              <p
+                className={`text-[11px] font-semibold tracking-wide uppercase ${
+                  isSurplus ? "text-teal-900/75" : "text-rose-950/75"
+                }`}
+              >
+                Saldo Bersih Operasional
+              </p>
+              <Badge className="bg-white/90" tone={isSurplus ? "teal" : "rose"}>
+                {isSurplus ? "SURPLUS" : "DEFISIT"}
+              </Badge>
+            </div>
+            <p
+              className={`mt-1.5 truncate text-xl font-bold tracking-tight tabular-nums sm:text-2xl ${
+                isSurplus ? "text-teal-800" : "text-rose-800"
+              }`}
+            >
+              {formatRupiah(summary.surplus_deficit)}
+            </p>
+            <p className="mt-3 text-xs text-slate-600">
+              {isSurplus
+                ? "Pendapatan melampaui beban belanja."
+                : "Beban belanja melebihi penerimaan."}
+            </p>
+          </Card>
+        </div>
+
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <Card className="lg:col-span-7">
+            <CardHeader>
+              <div>
+                <CardTitle>Target RBA vs Realisasi Aktual</CardTitle>
+                <CardDescription>
+                  Perbandingan target perencanaan bisnis dengan transaksi
+                  aktual.
+                </CardDescription>
+              </div>
+              <Badge tone="slate">RBA: {summary.rba_status || "Murni"}</Badge>
+            </CardHeader>
+            <CardContent>
+              <div className="h-64 w-full">
+                <ResponsiveContainer height="100%" width="100%">
+                  <BarChart
+                    data={comparisonData}
+                    margin={{
+                      top: 12,
+                      right: 12,
+                      left: 8,
+                      bottom: 0,
+                    }}
+                  >
+                    <CartesianGrid
+                      stroke="#f1f5f9"
+                      strokeDasharray="3 3"
+                      vertical={false}
+                    />
+                    <XAxis
+                      axisLine={false}
+                      dataKey="name"
+                      tick={{
+                        fontSize: 12,
+                        fill: "#475569",
+                      }}
+                      tickLine={false}
+                    />
+                    <YAxis
+                      axisLine={false}
+                      tick={{
+                        fontSize: 11,
+                        fill: "#64748b",
+                      }}
+                      tickFormatter={formatRupiahShort}
+                      tickLine={false}
+                      width={86}
+                    />
+                    <Tooltip
+                      content={
+                        <ChartTooltip formatter={(v) => formatRupiah(v)} />
+                      }
+                    />
+                    <Legend
+                      formatter={(val) => (
+                        <span className="text-xs font-medium text-slate-600">
+                          {val === "Target_RBA"
+                            ? "Target RBA"
+                            : "Realisasi Aktual"}
+                        </span>
+                      )}
+                      height={28}
+                      iconType="circle"
+                      verticalAlign="bottom"
+                    />
+                    <Bar
+                      dataKey="Target_RBA"
+                      fill="#94a3b8"
+                      radius={[4, 4, 0, 0]}
+                    />
+                    <Bar
+                      dataKey="Realisasi"
+                      fill="#059669"
+                      radius={[4, 4, 0, 0]}
+                    />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+              <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-xs text-slate-500">
+                <span>Plafon belanja dan target dari penetapan DPA.</span>
+                <Link
+                  className="inline-flex items-center gap-1 font-medium text-emerald-700 hover:text-emerald-800"
+                  href={route("reports.index")}
+                >
+                  Lihat DPA
+                  <ArrowRight
+                    aria-hidden="true"
+                    className="h-3.5 w-3.5"
+                    strokeWidth={1.75}
+                  />
+                </Link>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="lg:col-span-5">
+            <CardHeader>
+              <div>
+                <CardTitle>Komposisi Pendapatan BLUD</CardTitle>
+                <CardDescription>
+                  Distribusi aliran kas masuk per unit penghasil.
+                </CardDescription>
+              </div>
+              <Badge tone="emerald">Per Sumber</Badge>
+            </CardHeader>
+            <CardContent>
+              {pieRevenueData.some((d) => d.value > 0) ? (
+                <>
+                  <div className="h-48 w-full">
+                    <ResponsiveContainer height="100%" width="100%">
+                      <PieChart>
+                        <Pie
+                          cx="50%"
+                          cy="50%"
+                          data={pieRevenueData}
+                          dataKey="value"
+                          innerRadius={48}
+                          isAnimationActive={false}
+                          outerRadius={76}
+                          paddingAngle={2}
+                        />
+                        <Tooltip
+                          content={
+                            <ChartTooltip formatter={(v) => formatRupiah(v)} />
+                          }
+                        />
+                      </PieChart>
+                    </ResponsiveContainer>
+                  </div>
+                  <div className="mt-3 grid max-h-28 grid-cols-1 gap-x-3 gap-y-1.5 overflow-y-auto pr-1 sm:grid-cols-2">
+                    {pieRevenueData.map((item) => (
+                      <div
+                        className="flex min-w-0 items-center justify-between gap-2 text-[11px]"
+                        key={item.name}
+                      >
+                        <span className="flex min-w-0 items-center gap-1.5 text-slate-600">
+                          <span
+                            aria-hidden="true"
+                            className="h-2 w-2 shrink-0 rounded-full"
+                            style={{ backgroundColor: item.fill }}
+                          />
+                          <span className="truncate" title={item.name}>
+                            {item.name}
+                          </span>
+                        </span>
+                        <span className="shrink-0 font-mono font-medium text-slate-800 tabular-nums">
+                          {formatRupiahShort(item.value)}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </>
+              ) : (
+                <div className="flex h-64 w-full items-center justify-center">
+                  <EmptyState icon={Wallet} title="Belum ada data penerimaan" />
                 </div>
+              )}
+              <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-xs text-slate-500">
+                <span>
+                  Total sumber: <strong>{revenue_sources.length} Unit</strong>
+                </span>
+                <Link
+                  className="font-medium text-emerald-700 hover:text-emerald-800"
+                  href={route("revenues.index")}
+                >
+                  Kelola Pendapatan
+                </Link>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <Card className="overflow-hidden">
+            <CardHeader>
+              <CardTitle>Rincian Penerimaan Kas per Sumber</CardTitle>
+              <Link
+                className="text-xs font-medium text-emerald-700 hover:text-emerald-800"
+                href={route("revenues.index", { create: true })}
+              >
+                + Catat Kas
+              </Link>
+            </CardHeader>
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse text-left text-xs text-slate-700">
+                <thead className="border-b border-slate-200 bg-slate-50">
+                  <tr>
+                    <th className="px-5 py-3 text-center text-[11px] font-semibold tracking-wide text-slate-500 uppercase">
+                      Sumber Layanan
+                    </th>
+                    <th className="w-24 px-4 py-3 text-center text-[11px] font-semibold tracking-wide text-slate-500 uppercase">
+                      Transaksi
+                    </th>
+                    <th className="px-5 py-3 text-center text-[11px] font-semibold tracking-wide text-slate-500 uppercase">
+                      Realisasi
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 bg-white">
+                  {paginatedRevenues.length > 0 ? (
+                    paginatedRevenues.map((item, idx) => (
+                      <tr
+                        className="hover:bg-slate-50/70"
+                        key={`${item.source}-${idx}`}
+                      >
+                        <td className="px-5 py-3 font-medium text-slate-800">
+                          {item.source}
+                        </td>
+                        <td className="px-4 py-3 text-center text-slate-600 tabular-nums">
+                          {item.count}
+                        </td>
+                        <td className="px-5 py-3 text-right font-mono font-semibold text-emerald-700 tabular-nums">
+                          {formatRupiah(item.total_amount)}
+                        </td>
+                      </tr>
+                    ))
+                  ) : (
+                    <tr>
+                      <td
+                        className="px-5 py-8 text-center text-slate-400"
+                        colSpan={3}
+                      >
+                        Belum ada catatan pendapatan.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+            {totalRevPages > 1 && (
+              <div className="flex items-center justify-between border-t border-slate-100 bg-slate-50 px-5 py-3">
+                <span className="text-xs text-slate-500">
+                  Halaman {pageRev} dari {totalRevPages}
+                </span>
+                <div className="flex gap-1.5">
+                  <Button
+                    disabled={pageRev === 1}
+                    onClick={() => setPageRev((p) => Math.max(1, p - 1))}
+                    size="sm"
+                    variant="secondary"
+                  >
+                    Prev
+                  </Button>
+                  <Button
+                    disabled={pageRev === totalRevPages}
+                    onClick={() =>
+                      setPageRev((p) => Math.min(totalRevPages, p + 1))
+                    }
+                    size="sm"
+                    variant="secondary"
+                  >
+                    Next
+                  </Button>
+                </div>
+              </div>
             )}
+          </Card>
 
-            {/* Top 3 Strategic Metric Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
-                {/* Total Realisasi Pendapatan */}
-                <div className="rounded-2xl border-2 border-emerald-300 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
-                    <p className="text-[11px] font-black uppercase tracking-wider text-emerald-600 block">
-                        Realisasi Pendapatan
-                    </p>
-                    <div className="mt-1 flex flex-col gap-1.5">
-                        <span className="text-xl font-black text-emerald-700 truncate">{formatRupiah(summary.total_revenue)}</span>
-                        
-                        <div className="mt-0.5">
-                            <div className="flex justify-between text-[10px] font-bold text-emerald-700 mb-1">
-                                <span>Capaian RBA</span>
-                                <span>{summary.revenue_achievement}%</span>
+          <Card className="overflow-hidden">
+            <CardHeader>
+              <CardTitle>Rincian Beban Belanja per Rekening</CardTitle>
+              <Link
+                className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 hover:text-emerald-800"
+                href={route("reports.index")}
+              >
+                Detail DPA
+                <ArrowRight
+                  aria-hidden="true"
+                  className="h-3.5 w-3.5"
+                  strokeWidth={1.75}
+                />
+              </Link>
+            </CardHeader>
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse text-left text-xs text-slate-700">
+                <thead className="border-b border-slate-200 bg-slate-50">
+                  <tr>
+                    <th className="px-5 py-3 text-center text-[11px] font-semibold tracking-wide text-slate-500 uppercase">
+                      Kode &amp; Nama Rekening
+                    </th>
+                    <th className="px-5 py-3 text-center text-[11px] font-semibold tracking-wide text-slate-500 uppercase">
+                      Beban Terpakai
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 bg-white">
+                  {paginatedExpenses.length > 0 ? (
+                    paginatedExpenses.map((cat, idx) => {
+                      const levelCount = (cat.account_code.match(/\./gu) || [])
+                        .length;
+                      const isRoot = levelCount === 0;
+                      return (
+                        <tr
+                          className="hover:bg-slate-50/70"
+                          key={`${cat.account_code}-${idx}`}
+                        >
+                          <td className="px-5 py-2.5">
+                            <div
+                              className="flex items-center gap-2.5"
+                              style={{
+                                paddingLeft: `${levelCount * 0.75}rem`,
+                              }}
+                            >
+                              <span className="w-12 shrink-0 font-mono text-[11px] font-medium text-slate-400">
+                                {cat.account_code}
+                              </span>
+                              <span
+                                className={
+                                  isRoot || levelCount === 1
+                                    ? "font-semibold text-slate-900 uppercase"
+                                    : "font-medium text-slate-700"
+                                }
+                              >
+                                {cat.account_name}
+                              </span>
                             </div>
-                            <div className="h-1.5 w-full bg-emerald-100 rounded-full overflow-hidden">
-                                <div className="h-full bg-emerald-500 rounded-full" style={{ width: `${Math.min(summary.revenue_achievement, 100)}%` }}></div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                {/* Total Realisasi Belanja */}
-                <div className="rounded-2xl border-2 border-amber-300 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
-                    <p className="text-[11px] font-black uppercase tracking-wider text-amber-600 block">
-                        Realisasi Belanja Operasional
-                    </p>
-                    <div className="mt-1 flex flex-col gap-1.5">
-                        <span className="text-xl font-black text-amber-700 truncate">{formatRupiah(summary.total_expense)}</span>
-                        
-                        <div className="mt-0.5">
-                            <div className="flex justify-between text-[10px] font-bold text-amber-700 mb-1">
-                                <span>Serapan Pagu</span>
-                                <span>{summary.expense_absorption}%</span>
-                            </div>
-                            <div className="h-1.5 w-full bg-amber-100 rounded-full overflow-hidden">
-                                <div className="h-full bg-amber-500 rounded-full" style={{ width: `${Math.min(summary.expense_absorption, 100)}%` }}></div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                {/* Saldo Bersih: Surplus / Defisit */}
-                <div className={`rounded-2xl border-2 p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md bg-white ${isSurplus ? 'border-teal-300' : 'border-rose-300'}`}>
-                    <div className="flex items-center gap-2">
-                        <p className={`text-[11px] font-black uppercase tracking-wider block ${isSurplus ? 'text-teal-600' : 'text-rose-600'}`}>
-                            Saldo Bersih Operasional
-                        </p>
-                        <span className={`rounded-md px-1.5 py-0.5 text-[9px] font-black uppercase ${isSurplus ? 'bg-teal-600 text-white' : 'bg-rose-600 text-white'}`}>
-                            {isSurplus ? 'SURPLUS' : 'DEFISIT'}
-                        </span>
-                    </div>
-                    <div className="mt-1 flex flex-col gap-1.5">
-                        <span className={`text-xl font-black truncate ${isSurplus ? 'text-teal-700' : 'text-rose-700'}`}>
-                            {formatRupiah(summary.surplus_deficit)}
-                        </span>
-                        <p className={`text-[9px] mt-0.5 font-bold ${isSurplus ? 'text-teal-700' : 'text-rose-700'}`}>
-                            {isSurplus ? 'Pendapatan melampaui beban belanja' : 'Beban belanja melebihi penerimaan'}
-                        </p>
-                    </div>
-                </div>
+                          </td>
+                          <td className="px-5 py-2.5 text-right font-mono font-semibold text-amber-700 tabular-nums">
+                            {formatRupiah(cat.spent)}
+                          </td>
+                        </tr>
+                      );
+                    })
+                  ) : (
+                    <tr>
+                      <td
+                        className="px-5 py-8 text-center text-slate-400"
+                        colSpan={2}
+                      >
+                        Belum ada realisasi belanja.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
             </div>
-
-            {/* Executive Visualizations (Recharts) */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 mb-6">
-                {/* BarChart: Target RBA vs Realisasi */}
-                <div className="lg:col-span-7 bg-white rounded-2xl shadow-md shadow-emerald-950/5 border border-emerald-100/90 p-6 flex flex-col justify-between hover:shadow-lg hover:shadow-emerald-900/10 transition-all">
-                    <div>
-                        <div className="flex items-center justify-between mb-1">
-                            <h4 className="text-base font-bold text-slate-900">
-                                Evaluasi Kinerja Anggaran (Target RBA vs Realisasi)
-                            </h4>
-                            <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-bold text-slate-700">
-                                RBA: {summary.rba_status}
-                            </span>
-                        </div>
-                        <p className="text-xs text-slate-500">
-                            Perbandingan antara target perencanaan bisnis dengan realisasi transaksi aktual
-                        </p>
-                    </div>
-
-                    <div className="h-64 w-full my-3">
-                        <ResponsiveContainer width="100%" height="100%">
-                            <BarChart data={comparisonData} margin={{ top: 20, right: 20, left: 20, bottom: 5 }}>
-                                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                                <XAxis dataKey="name" tick={{ fontSize: 12, fill: '#475569' }} />
-                                <YAxis
-                                    tick={{ fontSize: 10, fill: '#64748b' }}
-                                    tickFormatter={formatAxisRupiah}
-                                />
-                                <Tooltip
-                                    formatter={(value) => [formatRupiah(value), '']}
-                                    contentStyle={{ borderRadius: '0.75rem', border: '1px solid #e2e8f0', boxShadow: '0 4px 6px -1px rgba(0,0,0,0.1)' }}
-                                />
-                                <Legend
-                                    verticalAlign="bottom"
-                                    height={36}
-                                    iconType="circle"
-                                    formatter={(val) => <span className="text-xs font-bold text-slate-700">{val === 'Target_RBA' ? 'Target RBA' : 'Realisasi Aktual'}</span>}
-                                />
-                                <Bar dataKey="Target_RBA" fill="#94a3b8" radius={[4, 4, 0, 0]} />
-                                <Bar dataKey="Realisasi" fill="#059669" radius={[4, 4, 0, 0]} />
-                            </BarChart>
-                        </ResponsiveContainer>
-                    </div>
-
-                    <div className="border-t border-slate-100 pt-3 flex items-center justify-between text-xs text-slate-500">
-                        <span>Plafon belanja dan target penerimaan dari penetapan DPA.</span>
-                        <Link href={route('reports.index')} className="font-bold text-emerald-700 hover:text-emerald-800 transition hover:underline">
-                            Lihat DPA &rarr;
-                        </Link>
-                    </div>
+            {totalExpPages > 1 && (
+              <div className="flex items-center justify-between border-t border-slate-100 bg-slate-50 px-5 py-3">
+                <span className="text-xs text-slate-500">
+                  Halaman {pageExp} dari {totalExpPages}
+                </span>
+                <div className="flex gap-1.5">
+                  <Button
+                    disabled={pageExp === 1}
+                    onClick={() => setPageExp((p) => Math.max(1, p - 1))}
+                    size="sm"
+                    variant="secondary"
+                  >
+                    Prev
+                  </Button>
+                  <Button
+                    disabled={pageExp === totalExpPages}
+                    onClick={() =>
+                      setPageExp((p) => Math.min(totalExpPages, p + 1))
+                    }
+                    size="sm"
+                    variant="secondary"
+                  >
+                    Next
+                  </Button>
                 </div>
-
-                {/* Donut Chart: Komposisi Sumber Pendapatan */}
-                <div className="lg:col-span-5 bg-white rounded-2xl shadow-md shadow-emerald-950/5 border border-emerald-100/90 p-6 flex flex-col justify-between hover:shadow-lg hover:shadow-emerald-900/10 transition-all">
-                    <div>
-                        <div className="flex items-center justify-between mb-1">
-                            <h4 className="text-base font-bold text-slate-900">
-                                Komposisi Pendapatan BLUD
-                            </h4>
-                            <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-700">
-                                Per Sumber
-                            </span>
-                        </div>
-                        <p className="text-xs text-slate-500">
-                            Distribusi aliran kas masuk berdasarkan unit penghasil
-                        </p>
-                    </div>
-
-                    <div className="h-64 w-full my-3 flex items-center justify-center">
-                        {pieRevenueData.some((d) => Number(d.value || 0) > 0) ? (
-                            <ResponsiveContainer width="100%" height="100%">
-                                <PieChart>
-                                    <Pie
-                                        data={pieRevenueData}
-                                        cx="50%"
-                                        cy="50%"
-                                        innerRadius={50}
-                                        outerRadius={80}
-                                        paddingAngle={3}
-                                        dataKey="value"
-                                        isAnimationActive={false}
-                                    />
-                                    <Tooltip
-                                        formatter={(value) => [formatRupiah(value), 'Penerimaan']}
-                                        contentStyle={{ borderRadius: '0.75rem', border: '1px solid #e2e8f0' }}
-                                    />
-                                    <Legend
-                                        verticalAlign="bottom"
-                                        height={42}
-                                        iconType="circle"
-                                        formatter={(val) => <span className="text-[11px] font-bold text-slate-700">{val}</span>}
-                                    />
-                                </PieChart>
-                            </ResponsiveContainer>
-                        ) : (
-                            <div className="text-center text-xs text-slate-400 font-medium">Belum ada data penerimaan</div>
-                        )}
-                    </div>
-
-                    <div className="border-t border-slate-100 pt-3 flex items-center justify-between text-xs text-slate-500">
-                        <span>Total sumber penerimaan: <strong>{revenue_sources.length} Unit</strong></span>
-                        <Link href={route('revenues.index')} className="font-bold text-emerald-700 hover:text-emerald-800 transition hover:underline">
-                            Kelola Pendapatan
-                        </Link>
-                    </div>
-                </div>
-            </div>
-
-            {/* Detailed Tables Grid */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                {/* Table: Penerimaan per Unit Layanan */}
-                <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm hover:shadow-md transition-shadow">
-                    <div className="border-b border-slate-100 bg-white px-6 py-4 flex items-center justify-between">
-                        <h4 className="text-[13px] font-bold text-slate-800">
-                            Rincian Penerimaan Kas per Sumber
-                        </h4>
-                        <Link href={route('revenues.index', { create: true })} className="text-xs font-bold text-teal-600 hover:text-teal-700 transition hover:underline">
-                            + Catat Kas
-                        </Link>
-                    </div>
-                    <div className="overflow-x-auto">
-                        <table className="w-full text-left text-xs text-slate-700 border-collapse">
-                            <thead className="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-800">
-                                <tr>
-                                    <th className="px-5 py-4">Sumber Layanan</th>
-                                    <th className="px-5 py-4 text-center w-24">Transaksi</th>
-                                    <th className="px-5 py-4 text-right">Realisasi (IDR)</th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y divide-slate-100 bg-white">
-                                {paginatedRevenues.length > 0 ? (
-                                    paginatedRevenues.map((item, idx) => (
-                                        <tr key={idx} className="hover:bg-slate-50/50 transition-colors duration-150">
-                                            <td className="px-5 py-3 font-bold text-slate-800 text-[11px]">
-                                                {item.source}
-                                            </td>
-                                            <td className="px-5 py-3 text-center font-bold text-[11px] text-slate-600">
-                                                {item.count}
-                                            </td>
-                                            <td className="px-5 py-3 text-right font-black text-xs text-emerald-600">
-                                                {formatRupiah(item.total_amount)}
-                                            </td>
-                                        </tr>
-                                    ))
-                                ) : (
-                                    <tr>
-                                        <td colSpan={3} className="px-5 py-6 text-center text-slate-400 font-medium">
-                                            Belum ada catatan pendapatan
-                                        </td>
-                                    </tr>
-                                )}
-                            </tbody>
-                        </table>
-                    </div>
-                    {/* Pagination Controls */}
-                    {totalRevPages > 1 && (
-                        <div className="border-t border-slate-100 px-6 py-3 flex items-center justify-between bg-slate-50">
-                            <span className="text-xs text-slate-500 font-medium">Halaman {pageRev} dari {totalRevPages}</span>
-                            <div className="flex gap-2">
-                                <button onClick={() => setPageRev(p => Math.max(1, p - 1))} disabled={pageRev === 1} className="px-3 py-1 text-xs font-bold bg-white border border-slate-200 rounded-md hover:bg-slate-50 disabled:opacity-50 transition cursor-pointer">Prev</button>
-                                <button onClick={() => setPageRev(p => Math.min(totalRevPages, p + 1))} disabled={pageRev === totalRevPages} className="px-3 py-1 text-xs font-bold bg-white border border-slate-200 rounded-md hover:bg-slate-50 disabled:opacity-50 transition cursor-pointer">Next</button>
-                            </div>
-                        </div>
-                    )}
-                </div>
-
-                {/* Table: Realisasi Belanja per Rekening Pagu */}
-                <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm hover:shadow-md transition-shadow">
-                    <div className="border-b border-slate-100 bg-white px-6 py-4 flex items-center justify-between">
-                        <h4 className="text-[13px] font-bold text-slate-800">
-                            Rincian Beban Belanja Pengadaan per Rekening
-                        </h4>
-                        <Link href={route('reports.index')} className="text-xs font-bold text-teal-600 hover:text-teal-700 transition hover:underline">
-                            Lihat Detail DPA &rarr;
-                        </Link>
-                    </div>
-                    <div className="overflow-x-auto">
-                        <table className="w-full text-left text-xs text-slate-700 border-collapse">
-                            <thead className="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-800">
-                                <tr>
-                                    <th className="px-5 py-4">Kode & Nama Rekening</th>
-                                    <th className="px-5 py-4 text-right">Beban Terpakai (IDR)</th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y divide-slate-100 bg-white">
-                                {paginatedExpenses.length > 0 ? (
-                                    paginatedExpenses.map((cat, idx) => {
-                                        const levelCount = (cat.account_code.match(/\./g) || []).length;
-                                        const isRoot = levelCount === 0;
-                                        const indentClass = levelCount === 0 ? '' : levelCount === 1 ? 'ml-3' : levelCount === 2 ? 'ml-6' : levelCount === 3 ? 'ml-9' : 'ml-12';
-
-                                        return (
-                                        <tr key={idx} className="hover:bg-slate-50/50 transition-colors duration-150">
-                                            <td className="px-5 py-2.5">
-                                                <div className={`flex items-center gap-3 ${indentClass}`}>
-                                                    <span className="font-mono text-[10px] font-bold text-slate-400 w-12 shrink-0">{cat.account_code}</span>
-                                                    <span className={`${isRoot || levelCount === 1 ? 'font-black text-[11px] text-slate-800 uppercase' : 'font-semibold text-[11px] text-slate-700'}`}>
-                                                        {cat.account_name}
-                                                    </span>
-                                                </div>
-                                            </td>
-                                            <td className="px-5 py-2.5 text-right font-black text-xs text-[#c25e1a]">
-                                                {formatRupiah(cat.spent)}
-                                            </td>
-                                        </tr>
-                                        );
-                                    })
-                                ) : (
-                                    <tr>
-                                        <td colSpan={2} className="px-5 py-6 text-center text-slate-400 font-medium">
-                                            Belum ada realisasi belanja
-                                        </td>
-                                    </tr>
-                                )}
-                            </tbody>
-                        </table>
-                    </div>
-                    {/* Pagination Controls */}
-                    {totalExpPages > 1 && (
-                        <div className="border-t border-slate-100 px-6 py-3 flex items-center justify-between bg-slate-50">
-                            <span className="text-xs text-slate-500 font-medium">Halaman {pageExp} dari {totalExpPages}</span>
-                            <div className="flex gap-2">
-                                <button onClick={() => setPageExp(p => Math.max(1, p - 1))} disabled={pageExp === 1} className="px-3 py-1 text-xs font-bold bg-white border border-slate-200 rounded-md hover:bg-slate-50 disabled:opacity-50 transition cursor-pointer">Prev</button>
-                                <button onClick={() => setPageExp(p => Math.min(totalExpPages, p + 1))} disabled={pageExp === totalExpPages} className="px-3 py-1 text-xs font-bold bg-white border border-slate-200 rounded-md hover:bg-slate-50 disabled:opacity-50 transition cursor-pointer">Next</button>
-                            </div>
-                        </div>
-                    )}
-                </div>
-            </div>
-        </KeuanganLayout>
-    );
+              </div>
+            )}
+          </Card>
+        </div>
+      </div>
+    </KeuanganLayout>
+  );
 }
-
